@@ -12,6 +12,7 @@ import (
 type CapacityReservation struct {
 	SaleID         uuid.UUID
 	DepartureID    uuid.UUID
+	RouteID        uuid.UUID
 	Passengers     int
 	UnitFareAmount int64 // the departure's fare, in céntimos
 	Currency       string

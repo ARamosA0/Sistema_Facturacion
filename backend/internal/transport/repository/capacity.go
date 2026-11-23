@@ -34,7 +34,7 @@ func Reserve(ctx context.Context, tx pgx.Tx, orgID, departureID, saleID uuid.UUI
 		WHERE organization_id = $1 AND id = $2
 		  AND status = 'scheduled' AND departure_at > now()
 		  AND sold_count + $3 <= capacity
-		RETURNING fare_amount, currency`, orgID, departureID, passengers).Scan(&r.UnitFareAmount, &r.Currency)
+		RETURNING fare_amount, currency, route_id`, orgID, departureID, passengers).Scan(&r.UnitFareAmount, &r.Currency, &r.RouteID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return contracts.CapacityReservation{}, whyNotReserved(ctx, tx, orgID, departureID)
 	}
@@ -61,11 +61,11 @@ func existingReservation(ctx context.Context, tx pgx.Tx, orgID, departureID, sal
 	r := contracts.CapacityReservation{SaleID: saleID}
 	var released bool
 	err := tx.QueryRow(ctx, `
-		SELECT r.departure_id, r.passengers, r.released_at IS NOT NULL, d.fare_amount, d.currency
+		SELECT r.departure_id, r.passengers, r.released_at IS NOT NULL, d.fare_amount, d.currency, d.route_id
 		FROM capacity_reservations r
 		JOIN departures d ON d.organization_id = r.organization_id AND d.id = r.departure_id
 		WHERE r.sale_id = $1 AND r.organization_id = $2`, saleID, orgID).
-		Scan(&r.DepartureID, &r.Passengers, &released, &r.UnitFareAmount, &r.Currency)
+		Scan(&r.DepartureID, &r.Passengers, &released, &r.UnitFareAmount, &r.Currency, &r.RouteID)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (released || r.DepartureID != departureID || r.Passengers != passengers)) {
 		return contracts.CapacityReservation{}, contracts.ErrConflict
 	}

@@ -12,6 +12,7 @@ type SaleConfirmed struct {
 	PointOfSaleID  uuid.UUID `json:"point_of_sale_id"`
 	SellerID       uuid.UUID `json:"seller_id"`
 	DepartureID    uuid.UUID `json:"departure_id"`
+	RouteID        uuid.UUID `json:"route_id"`
 	PassengerCount int       `json:"passenger_count"`
 	TotalAmount    int64     `json:"total_amount"` // céntimos
 	Currency       string    `json:"currency"`

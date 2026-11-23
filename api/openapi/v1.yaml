@@ -297,6 +297,22 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: "`cash_session_closed`: ya estaba cerrada" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}/reports/daily-sales:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    get:
+      summary: >
+        Ventas de un día (hora de Perú) por punto de venta, ruta, salida y medio de pago. Proyección alimentada
+        por sale_confirmed: refleja una venta segundos después de confirmarla. El trabajador solo ve su punto de venta.
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date }, description: "YYYY-MM-DD; por defecto hoy" }
+        - { name: point_of_sale_id, in: query, schema: { type: string, format: uuid }, description: "owner/admin: filtra un punto; worker: solo el suyo (otro → 403)" }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/DailySalesReport" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
   /organizations/{orgID}/sales:
     parameters: [{ $ref: "#/components/parameters/orgID" }]
     post:
@@ -422,6 +438,28 @@ components:
         payment_method: { type: string, enum: [cash] }
         status: { type: string, enum: [confirmed] }
         created_at: { type: string, format: date-time }
+    DailySalesReport:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              point_of_sale_id: { type: string, format: uuid }
+              route_id: { type: string, format: uuid }
+              departure_id: { type: string, format: uuid }
+              payment_method: { type: string, enum: [cash] }
+              sales_count: { type: integer }
+              passenger_count: { type: integer }
+              total_amount: { type: integer, description: céntimos }
+        totals:
+          type: object
+          properties:
+            sales_count: { type: integer }
+            passenger_count: { type: integer }
+            total_amount: { type: integer, description: céntimos }
     NewCredentials:
       type: object
       required: [email, password]

@@ -21,6 +21,8 @@ import (
 	identityservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/service"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/config"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/db"
+	reportinghandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/reporting/handler"
+	reportingservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/reporting/service"
 	salescashhandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/salescash/handler"
 	salescashservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/salescash/service"
 	transporthandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/transport/handler"
@@ -100,6 +102,7 @@ func newAPI(pool *pgxpool.Pool) http.Handler {
 	return newRouter(identityhandler.New(identityservice.New(pool),
 		transporthandler.New(transportSvc).Routes,
 		salescashhandler.New(salescashservice.New(pool, transportSvc)).Routes,
+		reportinghandler.New(reportingservice.New(pool)).Routes,
 	).Routes)
 }
 

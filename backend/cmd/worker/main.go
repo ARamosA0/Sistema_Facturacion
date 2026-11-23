@@ -13,6 +13,7 @@ import (
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/config"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/db"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/outbox"
+	reportingservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/reporting/service"
 )
 
 func main() {
@@ -32,8 +33,12 @@ func main() {
 	}
 	defer pool.Close()
 
-	// shortcut: events are only logged; publish to the managed queue once consumers exist (wave 2/3).
-	logEvent := func(_ context.Context, e contracts.Event) error {
+	reporting := reportingservice.New(pool)
+	// shortcut: consumers run in-process; publish to the managed queue when modules become services (wave 3).
+	publish := func(ctx context.Context, e contracts.Event) error {
+		if err := reporting.Consume(ctx, e); err != nil {
+			return err
+		}
 		logger.Info("event published", "event_id", e.ID, "name", e.Name, "organization_id", e.OrganizationID)
 		return nil
 	}
@@ -47,7 +52,7 @@ func main() {
 			logger.Info("worker stopped")
 			return
 		case <-ticker.C:
-			if _, err := outbox.DispatchPending(ctx, pool, logEvent, 100); err != nil && ctx.Err() == nil {
+			if _, err := outbox.DispatchPending(ctx, pool, publish, 100); err != nil && ctx.Err() == nil {
 				logger.Error("outbox dispatch failed", "error", err)
 			}
 		}
