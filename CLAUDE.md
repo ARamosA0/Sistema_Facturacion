@@ -54,6 +54,8 @@ Puertos ligados solo a 127.0.0.1.
 - **Eventos:** `contracts.NewEvent(...)` + `outbox.Enqueue(ctx, tx, e)` dentro de la transacción del cambio;
   el worker publica con `outbox.DispatchPending` (al menos una vez: consumidores idempotentes por `event.ID`).
 - Cada módulo expone `Routes(chi.Router)` y se monta en `cmd/api/main.go` vía `newRouter(mounts...)`.
+  Capa HTTP partida por funcionalidad (ver `internal/identity`): `http.go` solo `Handler` + tabla de rutas;
+  `http_<recurso>.go` con los handlers de cada recurso; `http_middleware.go`, `http_request.go`, `http_response.go`.
 - **Tenancy:** la organización y el punto de venta salen del `Principal` de la sesión, jamás del cliente.
   Los cuerpos JSON usan `DisallowUnknownFields` (un `organization_id` en el body → 400).
   Organización ajena → **404** (no revelar existencia); rol sin permiso en la propia organización → **403**.
