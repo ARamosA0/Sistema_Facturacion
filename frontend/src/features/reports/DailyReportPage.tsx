@@ -1,25 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, errorMessage } from "../../shared/api/client";
-import type { DailySalesRow } from "../../shared/api/schemas";
+import type { BusinessDaySummary, DailySalesRow } from "../../shared/api/schemas";
 import { useOrganizationId, usePrincipal } from "../../shared/auth/session";
 import { formatDateTime, formatSoles } from "../../shared/format";
-import { SelectField, TextField } from "../../shared/ui/fields";
+import { SelectField } from "../../shared/ui/fields";
 
-// Rows projected before route labels existed have none.
 const routeLabel = (r: DailySalesRow) => (r.route_origin ? `${r.route_origin} → ${r.route_destination}` : "—");
 const departureLabel = (r: DailySalesRow) => (r.departure_at ? formatDateTime(r.departure_at) : "—");
-const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in local (Peru) time
 
 /**
- * One day of sales. The server limits a worker to its own point of sale; the
- * owner sees every point and filters one. Route and departure filter locally.
+ * Sales of one business day (opening to Z), the most recent by default. The
+ * server limits a worker to its own point of sale; the owner sees every
+ * point's days and may narrow them to one. Route and departure filter locally.
  */
 export function DailyReportPage() {
   const orgId = useOrganizationId();
   const isOwner = usePrincipal().role === "owner";
-  const [date, setDate] = useState(today);
   const [pointId, setPointId] = useState("");
+  const [dayId, setDayId] = useState("");
   const [route, setRoute] = useState("");
   const [departureId, setDepartureId] = useState("");
 
@@ -28,10 +27,15 @@ export function DailyReportPage() {
     queryFn: () => api.listPointsOfSale(orgId),
     enabled: isOwner,
   });
+  const days = useQuery({
+    queryKey: ["organizations", orgId, "reports", "business-days", pointId],
+    queryFn: () => api.businessDays(orgId, pointId || undefined),
+  });
+  const selected = dayId || days.data?.[0]?.id || "";
   const report = useQuery({
-    queryKey: ["organizations", orgId, "reports", "daily-sales", date, pointId],
-    queryFn: () => api.dailySales(orgId, date, pointId || undefined),
-    enabled: date !== "",
+    queryKey: ["organizations", orgId, "reports", "daily-sales", selected],
+    queryFn: () => api.dailySales(orgId, selected),
+    enabled: selected !== "",
   });
 
   const all = report.data?.rows ?? [];
@@ -45,6 +49,10 @@ export function DailyReportPage() {
     { sales: 0, passengers: 0, amount: 0 },
   );
   const pointName = new Map(points.data?.map((p) => [p.id, p.name]));
+  const dayLabel = (d: BusinessDaySummary) =>
+    `${isOwner ? `${pointName.get(d.point_of_sale_id) ?? d.point_of_sale_id} · ` : ""}${formatDateTime(d.opened_at)} · ${
+      d.status === "open" ? "abierto" : "cerrado"
+    }`;
   const routes = [...new Set(all.map(routeLabel))];
   const departures = [...new Map(all.map((r) => [r.departure_id, r])).values()];
 
@@ -52,13 +60,28 @@ export function DailyReportPage() {
     <section>
       <h1>Reporte diario</h1>
       <div className="card">
-        <TextField label="Fecha" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         {isOwner && (
-          <SelectField label="Punto de venta" value={pointId} onChange={(e) => setPointId(e.target.value)}>
+          <SelectField
+            label="Punto de venta"
+            value={pointId}
+            onChange={(e) => {
+              setPointId(e.target.value);
+              setDayId(""); // the most recent day of the new choice
+            }}
+          >
             <option value="">Todos</option>
             {points.data?.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
+              </option>
+            ))}
+          </SelectField>
+        )}
+        {!!days.data?.length && (
+          <SelectField label="Día operativo" value={selected} onChange={(e) => setDayId(e.target.value)}>
+            {days.data.map((d) => (
+              <option key={d.id} value={d.id}>
+                {dayLabel(d)}
               </option>
             ))}
           </SelectField>
@@ -79,7 +102,9 @@ export function DailyReportPage() {
         </SelectField>
       </div>
 
-      {report.isPending && date !== "" && <p className="muted">Cargando…</p>}
+      {(days.isPending || (report.isPending && selected !== "")) && <p className="muted">Cargando…</p>}
+      {days.data?.length === 0 && <p className="muted">Todavía no hay días operativos.</p>}
+      {days.isError && <p role="alert" className="form-error">{errorMessage(days.error)}</p>}
       {report.isError && <p role="alert" className="form-error">{errorMessage(report.error)}</p>}
       {report.data && rows.length === 0 && <p className="muted">No hay ventas para este día.</p>}
       {rows.length > 0 && (

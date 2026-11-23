@@ -77,6 +77,44 @@ export const cashSessionSchema = z.object({
   difference_amount: z.int().nullable(),
 });
 
+export const businessDaySchema = z.object({
+  id: z.uuid(),
+  organization_id: z.uuid(),
+  point_of_sale_id: z.uuid(),
+  status: z.enum(["open", "closed"]),
+  opened_by: z.uuid(),
+  opened_at: timestamp,
+  closed_by: z.uuid().nullable(),
+  closed_at: timestamp.nullable(),
+});
+
+// Z close: the day's X closes (opening order) and their sums, in céntimos.
+const shiftCloseSchema = z.object({
+  cash_session_id: z.uuid(),
+  opened_by: z.uuid(),
+  opened_at: timestamp,
+  closed_at: timestamp,
+  opening_amount: z.int(),
+  cash_sales_amount: z.int(),
+  expected_amount: z.int(),
+  declared_amount: z.int(),
+  difference_amount: z.int(),
+  sales_count: z.int(),
+  passenger_count: z.int(),
+});
+
+export const businessDayCloseSchema = shiftCloseSchema
+  .omit({ cash_session_id: true, opening_amount: true })
+  .extend({
+    business_day_id: z.uuid(),
+    point_of_sale_id: z.uuid(),
+    closed_by: z.uuid(),
+    shifts: z.array(shiftCloseSchema),
+    currency: z.literal("PEN"),
+  });
+
+export const businessDaySummarySchema = businessDaySchema.omit({ organization_id: true });
+
 export const saleSchema = z.object({
   id: z.uuid(),
   organization_id: z.uuid(),
@@ -101,7 +139,6 @@ export const cashCloseStatusSchema = z.object({
 const totalsSchema = z.object({ sales_count: z.int(), passenger_count: z.int(), total_amount: z.int() });
 
 export const dailySalesReportSchema = z.object({
-  date: z.iso.date(),
   rows: z
     .array(
       totalsSchema.extend({
@@ -132,4 +169,6 @@ export type User = z.infer<typeof userSchema>;
 export type Route = z.infer<typeof routeSchema>;
 export type Departure = z.infer<typeof departureSchema>;
 export type CashSession = z.infer<typeof cashSessionSchema>;
+export type BusinessDayClose = z.infer<typeof businessDayCloseSchema>;
+export type BusinessDaySummary = z.infer<typeof businessDaySummarySchema>;
 export type DailySalesRow = z.output<typeof dailySalesReportSchema>["rows"][number];

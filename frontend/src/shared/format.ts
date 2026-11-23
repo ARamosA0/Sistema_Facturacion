@@ -14,6 +14,11 @@ export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" });
 }
 
+/** A cash count difference (declared − expected) labelled as shortage or surplus. */
+export function formatDifference(cents: number): string {
+  return formatSoles(cents) + (cents < 0 ? " (faltante)" : cents > 0 ? " (sobrante)" : "");
+}
+
 /** Form field for a non-negative amount typed in soles; outputs céntimos. */
 export const solesInput = (message: string) =>
   z

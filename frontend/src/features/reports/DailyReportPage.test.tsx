@@ -7,6 +7,23 @@ import { renderApp, useTestCleanup } from "../../test/render";
 useTestCleanup();
 
 const reportPath = `/v1/organizations/${ORG_ID}/reports/daily-sales`;
+// The page reports one business day, chosen from this list.
+const days = {
+  [`GET /v1/organizations/${ORG_ID}/reports/business-days`]: {
+    status: 200,
+    body: [
+      {
+        id: "01a20b10-0000-7000-8000-000000000001",
+        point_of_sale_id: POS_A,
+        status: "open",
+        opened_by: workerPrincipal.user_id,
+        opened_at: "2026-11-23T12:00:00Z",
+        closed_by: null,
+        closed_at: null,
+      },
+    ],
+  },
+};
 const row = (point: string, destination: string, passengers: number, total: number) => ({
   point_of_sale_id: point,
   route_id: destination === "Ica" ? "01a209f1-1a29-72d5-adb3-e60b01c19755" : "01a209f1-1a29-72d5-adb3-e60b01c19754",
@@ -33,6 +50,7 @@ describe("DailyReportPage", () => {
   it("shows the worker's day by route and narrows it to one route", async () => {
     mockApi({
       "GET /v1/me": { status: 200, body: workerPrincipal },
+      ...days,
       [`GET ${reportPath}`]: { status: 200, body: report([row(POS_A, "Huancayo", 2, 9000), row(POS_A, "Ica", 1, 3000)]) },
     });
     const { user } = renderApp("/reports/daily");
@@ -51,6 +69,7 @@ describe("DailyReportPage", () => {
     mockApi({
       "GET /v1/me": { status: 200, body: ownerPrincipal },
       [`GET /v1/organizations/${ORG_ID}/points-of-sale`]: { status: 200, body: [posA, posB] },
+      ...days,
       [`GET ${reportPath}`]: { status: 200, body: report([row(POS_A, "Huancayo", 2, 9000), row(POS_B, "Ica", 1, 3000)]) },
     });
     const { user } = renderApp("/reports/daily");

@@ -1,5 +1,8 @@
 import { z } from "zod";
 import {
+  businessDayCloseSchema,
+  businessDaySchema,
+  businessDaySummarySchema,
   cashCloseStatusSchema,
   cashSessionSchema,
   createdOrganizationSchema,
@@ -123,15 +126,25 @@ export const api = {
   sellableDepartures: (orgId: string) =>
     request("GET", `/v1/organizations/${id(orgId)}/departures/sellable`, z.array(sellableDepartureSchema)),
 
-  /** The open session of the worker's point of sale, or null when the register is closed. */
-  currentCashSession: async (orgId: string) => {
-    try {
-      return await request("GET", `/v1/organizations/${id(orgId)}/cash-sessions/current`, cashSessionSchema);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 404) return null;
-      throw err;
-    }
+  /** The open business day of the worker's point of sale, or null before "Abrir día". */
+  currentBusinessDay: (orgId: string) =>
+    nullIfNotFound(request("GET", `/v1/organizations/${id(orgId)}/business-days/current`, businessDaySchema)),
+  openBusinessDay: (orgId: string) =>
+    request("POST", `/v1/organizations/${id(orgId)}/business-days`, businessDaySchema),
+  /** The Z close; it requires every register of the day to have its X close. */
+  closeBusinessDay: (orgId: string, dayId: string) =>
+    request("POST", `/v1/organizations/${id(orgId)}/business-days/${id(dayId)}/close`, businessDayCloseSchema),
+  businessDayReportStatus: (orgId: string, dayId: string) =>
+    request("GET", `/v1/organizations/${id(orgId)}/business-days/${id(dayId)}/report`, cashCloseStatusSchema),
+  /** Business days, newest first; the owner may narrow them to one point of sale. */
+  businessDays: (orgId: string, pointOfSaleId?: string) => {
+    const query = pointOfSaleId ? `?${new URLSearchParams({ point_of_sale_id: pointOfSaleId })}` : "";
+    return request("GET", `/v1/organizations/${id(orgId)}/reports/business-days${query}`, z.array(businessDaySummarySchema));
   },
+
+  /** The open session of the worker's point of sale, or null when the register is closed. */
+  currentCashSession: (orgId: string) =>
+    nullIfNotFound(request("GET", `/v1/organizations/${id(orgId)}/cash-sessions/current`, cashSessionSchema)),
   openCashSession: (orgId: string, openingAmount: number) =>
     request("POST", `/v1/organizations/${id(orgId)}/cash-sessions`, cashSessionSchema, { opening_amount: openingAmount }),
   closeCashSession: (orgId: string, sessionId: string, declaredAmount: number) =>
@@ -147,12 +160,23 @@ export const api = {
   recordSale: (orgId: string, input: RecordSaleInput, idempotencyKey: string) =>
     request("POST", `/v1/organizations/${id(orgId)}/sales`, saleSchema, input, { "Idempotency-Key": idempotencyKey }),
 
-  dailySales: (orgId: string, date: string, pointOfSaleId?: string) => {
-    const query = new URLSearchParams({ date });
-    if (pointOfSaleId) query.set("point_of_sale_id", pointOfSaleId);
-    return request("GET", `/v1/organizations/${id(orgId)}/reports/daily-sales?${query}`, dailySalesReportSchema);
-  },
+  dailySales: (orgId: string, businessDayId: string) =>
+    request(
+      "GET",
+      `/v1/organizations/${id(orgId)}/reports/daily-sales?${new URLSearchParams({ business_day_id: businessDayId })}`,
+      dailySalesReportSchema,
+    ),
 };
+
+/** null when the server answers 404: nothing is open right now. */
+async function nullIfNotFound<T>(response: Promise<T>): Promise<T | null> {
+  try {
+    return await response;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
+}
 
 /** User-facing (Spanish) message for an API failure; `overrides` maps error codes. */
 export function errorMessage(err: unknown, overrides: Record<string, string> = {}): string {
@@ -173,6 +197,14 @@ export function errorMessage(err: unknown, overrides: Record<string, string> = {
         return "La salida ya partió o no está disponible para la venta.";
       case "cash_session_closed":
         return "La caja está cerrada. Abre una caja para continuar.";
+      case "cash_session_open":
+        return "Cierra la caja con el cierre X antes del cierre Z.";
+      case "business_day_open":
+        return "Ya hay un día operativo abierto en tu punto de venta.";
+      case "business_day_not_open":
+        return "Abre el día operativo antes de abrir caja.";
+      case "business_day_closed":
+        return "El día operativo ya está cerrado.";
       default:
         return "Ocurrió un error inesperado. Inténtalo de nuevo.";
     }

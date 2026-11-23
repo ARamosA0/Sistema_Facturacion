@@ -63,9 +63,10 @@ test("worker sells remaining capacity then closes a cash session", async ({ page
   await expect(page.getByRole("cell", { name: "S/ 45.00" })).toBeVisible();
   await signOut(page);
 
-  // The worker opens the register and sells both seats.
+  // The worker opens the business day and the register, then sells both seats.
   await signIn(page, workerEmail, password);
   await nav(page, /^caja$/i).click();
+  await page.getByRole("button", { name: /abrir día/i }).click();
   await page.getByLabel(/monto inicial/i).fill("50");
   await page.getByRole("button", { name: /abrir caja/i }).click();
   await expect(page.getByRole("heading", { name: /caja abierta/i })).toBeVisible();
@@ -95,6 +96,17 @@ test("worker sells remaining capacity then closes a cash session", async ({ page
   expect(pdf.status()).toBe(200);
   expect(pdf.headers()["content-type"]).toBe("application/pdf");
   expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
+
+  // With every register closed, the Z closes the day and has its own PDF.
+  await page.getByRole("button", { name: /cierre z/i }).click();
+  const z = page.getByRole("region", { name: /cierre z/i });
+  await expect(z).toContainText("-S/ 5.00 (faltante)");
+  const zLink = z.getByRole("link", { name: /descargar reporte z/i });
+  await expect(zLink).toBeVisible({ timeout: 20_000 });
+  const zPdf = await page.request.get((await zLink.getAttribute("href"))!);
+  expect(zPdf.status()).toBe(200);
+  expect(zPdf.headers()["content-type"]).toBe("application/pdf");
+  expect((await zPdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
   await signOut(page);
 
   // The owner sees the sale in the organization's daily report.

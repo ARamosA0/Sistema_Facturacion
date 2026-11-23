@@ -6,17 +6,23 @@ import { z } from "zod";
 import { api, errorMessage } from "../../shared/api/client";
 import type { CashSession } from "../../shared/api/schemas";
 import { useOrganizationId } from "../../shared/auth/session";
-import { formatDateTime, formatSoles, solesInput } from "../../shared/format";
+import { formatDateTime, formatDifference, formatSoles, solesInput } from "../../shared/format";
 import { TextField } from "../../shared/ui/fields";
+import { BusinessDayCard } from "./BusinessDayCard";
+import { useCurrentBusinessDay } from "./businessDay";
 import { currentSessionKey, useCurrentCashSession } from "./currentSession";
 
 const amountSchema = z.object({ amount: solesInput("Ingresa un monto en soles, p. ej. 50.00") });
 
-/** Worker register: open it with the counted cash, close it with the cash count. */
+/**
+ * Worker register inside the point's business day: open it with the counted
+ * cash, close it with the cash count (X close).
+ */
 export function CashPage() {
   const orgId = useOrganizationId();
   const client = useQueryClient();
   const current = useCurrentCashSession();
+  const day = useCurrentBusinessDay();
   const [closed, setClosed] = useState<CashSession | null>(null);
   const openForm = useForm({ resolver: zodResolver(amountSchema), defaultValues: { amount: "" } });
   const closeForm = useForm({ resolver: zodResolver(amountSchema), defaultValues: { amount: "" } });
@@ -45,8 +51,9 @@ export function CashPage() {
       {current.isPending && <p className="muted">Cargando…</p>}
       {current.isError && <p role="alert" className="form-error">{errorMessage(current.error)}</p>}
       {closed && <CloseSummary session={closed} />}
+      {current.isSuccess && <BusinessDayCard registerOpen={current.data !== null} />}
 
-      {current.data === null && (
+      {current.data === null && day.data && (
         <form noValidate className="card" onSubmit={openForm.handleSubmit((v) => open.mutate(v))}>
           <h2>Abrir caja</h2>
           <TextField
@@ -80,7 +87,7 @@ export function CashPage() {
           />
           {close.isError && <p role="alert" className="form-error">{errorMessage(close.error)}</p>}
           <button type="submit" disabled={close.isPending}>
-            Cerrar caja
+            Cerrar caja (cierre X)
           </button>
         </form>
       )}
@@ -96,8 +103,6 @@ function CloseSummary({ session }: { session: CashSession }) {
     queryFn: () => api.cashCloseStatus(orgId, session.id),
     refetchInterval: (q) => (q.state.data?.status === "ready" ? false : 2000),
   });
-  const difference = session.difference_amount ?? 0;
-  const label = difference < 0 ? " (faltante)" : difference > 0 ? " (sobrante)" : "";
 
   return (
     <div className="card" role="region" aria-label="Cierre de caja">
@@ -105,7 +110,7 @@ function CloseSummary({ session }: { session: CashSession }) {
       <p>Efectivo esperado: {formatSoles(session.expected_amount ?? 0)}</p>
       <p>Efectivo declarado: {formatSoles(session.declared_amount ?? 0)}</p>
       <p>
-        Diferencia: <strong>{formatSoles(difference) + label}</strong>
+        Diferencia: <strong>{formatDifference(session.difference_amount ?? 0)}</strong>
       </p>
       {status.data?.status === "ready" && status.data.document_id ? (
         <a href={api.documentDownloadUrl(orgId, status.data.document_id)}>Descargar cierre (PDF)</a>

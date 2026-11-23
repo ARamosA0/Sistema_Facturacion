@@ -17,7 +17,7 @@ docker compose --profile development up --build
 | `web` | http://localhost:5173 | React + Vite; `/v1` se reenvía a la API |
 | `api` | http://localhost:8080 | Monolito Go modular (`/healthz`, `/v1`) |
 | `migrate` | — | Aplica migraciones pendientes y termina; `api` y `worker` esperan a que acabe |
-| `worker` | — | Entrega los eventos del outbox en proceso: reporte diario y PDF de cierre de caja (en S3) |
+| `worker` | — | Entrega los eventos del outbox en proceso: reporte diario por día operativo y PDF de los cierres X y Z (en S3) |
 | `db` | localhost:5432 | PostgreSQL 18 (volumen `postgres_data`) |
 | `storage` | http://localhost:9000 | Emulador S3 (RustFS) |
 
@@ -58,7 +58,8 @@ cd backend && TEST_DATABASE_URL='postgres://facturacion:change-me-local-only@loc
 
 Las pruebas E2E (Playwright) corren contra el stack levantado (incluido el `worker`, que genera el PDF
 de cierre) y necesitan un admin existente. Recorren el alta admin → propietario → trabajador y la operación
-de agencia: abrir caja, vender, cerrar con arqueo, descargar el PDF y ver el reporte diario.
+de agencia: abrir el día y la caja, vender, cerrar con arqueo (X), cerrar el día (Z), descargar ambos PDF y ver
+el reporte diario.
 
 ```bash
 cd frontend && E2E_ADMIN_EMAIL=admin@local.test E2E_ADMIN_PASSWORD='...' \

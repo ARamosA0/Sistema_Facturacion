@@ -30,11 +30,23 @@ const closed = {
   difference_amount: -500,
 };
 const DOC_ID = "01a20a48-d062-71e8-a054-14a7f72982e6";
+// Registers open inside the point's open business day.
+const day = {
+  id: "01a20b10-0000-7000-8000-000000000001",
+  organization_id: ORG_ID,
+  point_of_sale_id: POS_A,
+  status: "open",
+  opened_by: workerPrincipal.user_id,
+  opened_at: "2026-11-23T12:00:00Z",
+  closed_by: null,
+  closed_at: null,
+};
 
 describe("CashPage", () => {
   it("opens the register, closes it with the cash count and links the PDF once generated", async () => {
     const calls = mockApi({
       "GET /v1/me": { status: 200, body: workerPrincipal },
+      [`GET ${base}/business-days/current`]: { status: 200, body: day },
       [`GET ${base}/cash-sessions/current`]: { status: 404, body: { error: "not_found" } },
       [`POST ${base}/cash-sessions`]: { status: 201, body: open },
       [`POST ${base}/cash-sessions/${open.id}/close`]: { status: 200, body: closed },

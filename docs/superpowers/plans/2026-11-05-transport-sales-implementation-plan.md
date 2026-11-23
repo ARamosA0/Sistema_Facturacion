@@ -282,6 +282,11 @@ se registra en el commit de la parte que la toca.
 | 6.3 | `frontend/src/features/reports/DailyReportPage.test.tsx` · ambas | la página carga `GET …/reports/business-days` para elegir el día | agregar ese mock con un día abierto |
 | 6.3 | `frontend/e2e/cash-sale-close.spec.ts` | el trabajador debe abrir el día antes que la caja | clic en "Abrir día" antes de abrir caja; después del PDF del X, cierre Z con su PDF |
 
+Implementado el 2026-11-23 (commits de 6.1, 6.2 y 6.3), con las 8 filas aprobadas por el usuario. Diferencias con
+el plan: `pdf.MaxLines` se agregó como constante exportada que reutiliza `maxLines`, porque `pdf_test.go` usa esa
+constante; los PDF del Z usan la tabla `cash_close_documents` (ahora X o Z); el selector "Día operativo" se oculta
+mientras no hay días.
+
 Textos de UI que se conservan porque las pruebas los buscan: "Abrir caja", "Caja abierta", "Efectivo contado", región
 "Cierre de caja", "Descargar cierre (PDF)". El botón del X pasa a "Cerrar caja (cierre X)" (sigue coincidiendo con
 `/cerrar caja/i`). Ningún texto nuevo debe contener "caja abierta" ni "descargar cierre".
