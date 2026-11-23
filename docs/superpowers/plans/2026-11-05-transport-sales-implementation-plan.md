@@ -95,6 +95,7 @@ git commit -m "feat: manage transport routes and departures"
 **Interfaces:**
 - Produces `type CapacityGateway interface { Reserve(ctx context.Context, tx pgx.Tx, departureID, saleID uuid.UUID, passengers int) (transport.CapacityReservation, error); Release(ctx context.Context, tx pgx.Tx, saleID uuid.UUID) error }`.
 - Produces `ErrInsufficientCapacity`, `ErrDepartureNotSellable` and an idempotent reservation indexed by `sale_id`.
+- Implemented 2026-11-23: the interface, `CapacityReservation` (with the departure's `UnitFareAmount`/`Currency`) and both errors live in `internal/contracts` because salescash cannot import transport; `Reserve`/`Release` also take `orgID` so every query is tenant-scoped. Migration `000005_capacity_reservations`; a released reservation is kept (`released_at`) and its `sale_id` cannot reserve again.
 
 - [ ] **Step 1: Write failing concurrency and release tests**
 
