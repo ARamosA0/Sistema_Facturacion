@@ -9,7 +9,7 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
 - Orden de entrega: `docs/superpowers/plans/2026-11-05-delivery-roadmap.md` (olas 0→3, orden obligatorio)
 - Ola 0 completa (`2026-11-05-foundation-local-development-implementation-plan.md`): stack Docker, migraciones +
   auditoría, identidad/sesión/autorización, rol `admin`, UI React por rol, contratos de eventos + outbox.
-- Ola 1 completa (`2026-11-05-transport-sales-implementation-plan.md`):
+- Ola 1, tareas 1–5 completas (`2026-11-05-transport-sales-implementation-plan.md`):
   - Tarea 1 completa: rutas y salidas (`internal/transport`, migración 000004, pantallas Rutas/Salidas del owner).
   - Tarea 2 completa: reserva de cupos (`contracts.CapacityGateway`, migración 000005, prueba concurrente).
   - Tarea 3 completa: caja y venta en efectivo idempotente (`internal/salescash`, migración 000006).
@@ -21,7 +21,9 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
   - El worker entrega los eventos en proceso a los consumidores (`reporting`); cada consumidor es idempotente
     por `event.ID` (`outbox.FirstDelivery` o efectos que se pueden repetir).
   - Las migraciones del plan (`000002_*`, `000003_*`) ya están ocupadas: usar el siguiente número libre.
-- Siguiente: Ola 2 — `docs/superpowers/plans/2026-11-05-integrations-fiscal-subscription-implementation-plan.md`.
+- Siguiente: Ola 1, Tarea 6 — día operativo, cierre X y cierre Z (partes 6.1–6.3 del plan de la Ola 1; diseño
+  `docs/superpowers/specs/2026-11-23-cierre-x-z-dia-operativo-design.md`). Después, Ola 2 —
+  `docs/superpowers/plans/2026-11-05-integrations-fiscal-subscription-implementation-plan.md`.
 - Contrato HTTP: `api/openapi/v1.yaml` — actualizarlo junto con cualquier cambio de endpoint.
 - Si un cambio altera un requisito, actualizar spec/plan en el mismo commit.
 

@@ -42,6 +42,7 @@ Una organización puede tener muchos puntos de venta; cada trabajador pertenece 
    - Apertura con fecha/hora, trabajador, caja y monto inicial; registro de ventas y movimientos autorizados; cierre con arqueo, diferencias, reporte y documento de cierre.
    - Toda venta queda ligada a organización, punto de venta, caja, trabajador, salida, cantidad de pasajeros, medio de pago y estado.
    - Primera versión (decidido 2026-11-23): una caja lógica por punto de venta, con una sola sesión abierta operada por el trabajador que la abrió; la tarifa la fija el servidor desde la salida; los datos del pasajero se definen junto con boleta/factura (Ola 2).
+   - Día operativo por punto de venta (decidido 2026-11-23): los trabajadores lo abren a mano y lo cierran con el **cierre Z**, sin hora de corte. Cada turno cierra su caja con un **cierre X**. Toda caja abierta antes del Z pertenece a ese día, aunque sea después de medianoche; sin día abierto no se abre caja y no se abre otro día hasta hacer el Z. Detalle: `2026-11-23-cierre-x-z-dia-operativo-design.md`.
    - Cobro de pasajes únicamente por efectivo o Yape/Plin.
 
 4. **Cobro de pasajes**
@@ -58,7 +59,7 @@ Una organización puede tener muchos puntos de venta; cada trabajador pertenece 
    - Almacenamiento en S3 de XML, CDR, PDF de comprobantes y documentos de cierre de caja.
 
 6. **Reportes**
-   - Reporte diario por trabajador y por caja.
+   - Reporte diario por trabajador y por caja. El "día" es el día operativo (de la apertura al cierre Z), no la fecha de calendario; el Z tiene su propio PDF.
    - Consolidado de ventas, medios de pago, cupos vendidos, efectivo esperado/declarado y diferencias por punto de venta, ruta y salida.
    - Histórico de comprobantes, pagos y cierres para el propietario.
 
