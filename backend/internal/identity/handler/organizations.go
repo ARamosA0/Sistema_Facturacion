@@ -1,6 +1,10 @@
-package identity
+package handler
 
-import "net/http"
+import (
+	"net/http"
+
+	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/model"
+)
 
 func (h *Handler) listOrganizations(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
@@ -21,7 +25,7 @@ func (h *Handler) createOrganization(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, _ := PrincipalFrom(r.Context())
-	org, owner, err := h.svc.CreateOrganization(r.Context(), p, CreateOrganizationInput{
+	org, owner, err := h.svc.CreateOrganization(r.Context(), p, model.CreateOrganizationInput{
 		LegalName: body.LegalName, TaxID: body.TaxID, OwnerEmail: body.Owner.Email, OwnerPassword: body.Owner.Password,
 	})
 	h.respond(w, r, http.StatusCreated, map[string]any{"organization": org, "owner": owner}, err)

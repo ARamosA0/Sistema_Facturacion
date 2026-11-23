@@ -16,7 +16,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity"
+	identityhandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/handler"
+	identityservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/service"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/config"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/db"
 )
@@ -53,7 +54,7 @@ func main() {
 		os.Exit(1)
 	}
 	defer pool.Close()
-	identitySvc := identity.NewService(pool)
+	identitySvc := identityservice.New(pool)
 
 	if *createAdmin {
 		u, err := identitySvc.CreateAdmin(ctx, os.Getenv("ADMIN_EMAIL"), os.Getenv("ADMIN_PASSWORD"))
@@ -67,7 +68,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           newRouter(identity.NewHandler(identitySvc).Routes),
+		Handler:           newRouter(identityhandler.New(identitySvc).Routes),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

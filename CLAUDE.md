@@ -53,9 +53,12 @@ Puertos ligados solo a 127.0.0.1.
   Detalle en `docs/architecture/module-boundaries.md`.
 - **Eventos:** `contracts.NewEvent(...)` + `outbox.Enqueue(ctx, tx, e)` dentro de la transacción del cambio;
   el worker publica con `outbox.DispatchPending` (al menos una vez: consumidores idempotentes por `event.ID`).
-- Cada módulo expone `Routes(chi.Router)` y se monta en `cmd/api/main.go` vía `newRouter(mounts...)`.
-  Capa HTTP partida por funcionalidad (ver `internal/identity`): `http.go` solo `Handler` + tabla de rutas;
-  `http_<recurso>.go` con los handlers de cada recurso; `http_middleware.go`, `http_request.go`, `http_response.go`.
+- **Estructura de un módulo** (ver `internal/identity`), con un archivo por funcionalidad en cada carpeta:
+  `model/` (tipos, errores, política de acceso), `repository/` (SQL; solo lo llama `service`),
+  `service/` (casos de uso: validación, autorización, auditoría en la transacción) y `handler/` (`handler.go`
+  con `Routes(chi.Router)`, un archivo por recurso, `middleware.go`, `request.go`, `response.go`).
+  Dependencias: `handler → service → repository → model`. Los planes listan `{model,repository,service,http}.go`:
+  usar esta estructura en su lugar. Se monta en `cmd/api/main.go` vía `newRouter(<modulo>handler.New(svc).Routes)`.
 - **Tenancy:** la organización y el punto de venta salen del `Principal` de la sesión, jamás del cliente.
   Los cuerpos JSON usan `DisallowUnknownFields` (un `organization_id` en el body → 400).
   Organización ajena → **404** (no revelar existencia); rol sin permiso en la propia organización → **403**.
@@ -68,7 +71,7 @@ Puertos ligados solo a 127.0.0.1.
 - **Secretos:** valores sensibles de config usan `config.Secret` (redactado en fmt/slog/JSON; `.Reveal()` solo
   donde se necesita). Los errores nombran la variable, nunca su valor. No loguear tokens ni contraseñas.
 - **Sesiones:** cookie opaca `sf_session` (HttpOnly, Secure, SameSite=Lax); en BD solo el SHA-256.
-  Contraseñas con Argon2id (`internal/identity/password.go`).
+  Contraseñas con Argon2id (`internal/identity/service/password.go`).
 
 ## Migraciones (`backend/migrations/`)
 

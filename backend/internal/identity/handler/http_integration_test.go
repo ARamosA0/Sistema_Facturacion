@@ -1,6 +1,6 @@
 //go:build integration
 
-package identity_test
+package handler_test
 
 import (
 	"bytes"
@@ -18,7 +18,8 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity"
+	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/handler"
+	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/service"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/db"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/db/dbtest"
 )
@@ -47,13 +48,13 @@ func newEnv(t *testing.T) *env {
 	}
 	t.Cleanup(pool.Close)
 
-	svc := identity.NewService(pool)
+	svc := service.New(pool)
 	if _, err := svc.CreateAdmin(context.Background(), adminEmail, password); err != nil {
 		t.Fatalf("CreateAdmin: %v", err)
 	}
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
-	r.Route("/v1", identity.NewHandler(svc).Routes)
+	r.Route("/v1", handler.New(svc).Routes)
 	srv := httptest.NewTLSServer(r)
 	t.Cleanup(srv.Close)
 	return &env{t: t, pool: pool, srv: srv}

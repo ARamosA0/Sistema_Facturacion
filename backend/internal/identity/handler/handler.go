@@ -1,0 +1,40 @@
+// Package handler exposes the identity use cases over HTTP.
+package handler
+
+import (
+	"github.com/go-chi/chi/v5"
+
+	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/model"
+	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/service"
+)
+
+type Handler struct {
+	svc *service.Service
+}
+
+func New(svc *service.Service) *Handler { return &Handler{svc: svc} }
+
+// Routes mounts the identity endpoints on the /v1 router.
+func (h *Handler) Routes(r chi.Router) {
+	r.Group(func(r chi.Router) {
+		r.Use(withMeta)
+		r.Post("/auth/sign-in", h.signIn)
+
+		r.Group(func(r chi.Router) {
+			r.Use(h.authenticate)
+			r.Post("/auth/sign-out", h.signOut)
+			r.Get("/me", h.me)
+			r.With(Require(model.RoleAdmin)).Get("/organizations", h.listOrganizations)
+			r.With(Require(model.RoleAdmin)).Post("/organizations", h.createOrganization)
+
+			r.Route("/organizations/{orgID}", func(r chi.Router) {
+				r.Use(h.organizationAccess)
+				r.Get("/", h.getOrganization)
+				r.With(Require(model.RoleAdmin, model.RoleOwner)).Get("/points-of-sale", h.listPointsOfSale)
+				r.With(Require(model.RoleAdmin, model.RoleOwner)).Post("/points-of-sale", h.createPointOfSale)
+				r.Get("/points-of-sale/{posID}", h.getPointOfSale)
+				r.With(Require(model.RoleAdmin, model.RoleOwner)).Post("/workers", h.createWorker)
+			})
+		})
+	})
+}

@@ -1,9 +1,11 @@
-package identity
+package handler
 
 import (
 	"net/http"
 
 	"github.com/google/uuid"
+
+	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/model"
 )
 
 func (h *Handler) createWorker(w http.ResponseWriter, r *http.Request) {
@@ -16,7 +18,7 @@ func (h *Handler) createWorker(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, _ := PrincipalFrom(r.Context())
-	u, err := h.svc.CreateWorker(r.Context(), p, orgParam(r), CreateWorkerInput{
+	u, err := h.svc.CreateWorker(r.Context(), p, orgParam(r), model.CreateWorkerInput{
 		Email: body.Email, Password: body.Password, PointOfSaleID: body.PointOfSaleID,
 	})
 	h.respond(w, r, http.StatusCreated, u, err)

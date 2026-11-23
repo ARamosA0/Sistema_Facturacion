@@ -1,4 +1,4 @@
-package identity
+package handler
 
 import (
 	"net/http"
