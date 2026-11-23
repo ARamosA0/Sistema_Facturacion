@@ -31,3 +31,11 @@ type DepartureFilter struct {
 	From *time.Time
 	To   *time.Time
 }
+
+// SellableDeparture is a scheduled departure that has not left yet, with its
+// route, as sellers see it.
+type SellableDeparture struct {
+	Departure
+	Origin      string `json:"origin"`
+	Destination string `json:"destination"`
+}

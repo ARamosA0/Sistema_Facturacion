@@ -49,3 +49,12 @@ func (s *Service) ListDepartures(ctx context.Context, p contracts.Principal, org
 	}
 	return repository.ListDepartures(ctx, s.pool, orgID, f)
 }
+
+// ListSellableDepartures is what sellers choose from: every role of the
+// organization may read it, including workers.
+func (s *Service) ListSellableDepartures(ctx context.Context, p contracts.Principal, orgID uuid.UUID) ([]model.SellableDeparture, error) {
+	if err := p.AuthorizeOrganization(orgID, contracts.RoleAdmin, contracts.RoleOwner, contracts.RoleWorker); err != nil {
+		return nil, err
+	}
+	return repository.ListSellableDepartures(ctx, s.pool, orgID)
+}

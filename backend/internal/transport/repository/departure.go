@@ -35,3 +35,13 @@ func ListDepartures(ctx context.Context, q querier, orgID uuid.UUID, f model.Dep
 		ORDER BY departure_at, id`, orgID, f.From, f.To)
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[model.Departure])
 }
+
+func ListSellableDepartures(ctx context.Context, q querier, orgID uuid.UUID) ([]model.SellableDeparture, error) {
+	rows, _ := q.Query(ctx, `
+		SELECT d.id, d.organization_id, d.route_id, d.departure_at, d.fare_amount, d.currency, d.capacity,
+		       d.sold_count, d.status, r.origin, r.destination
+		FROM departures d JOIN routes r ON r.organization_id = d.organization_id AND r.id = d.route_id
+		WHERE d.organization_id = $1 AND d.status = 'scheduled' AND d.departure_at > now()
+		ORDER BY d.departure_at, d.id`, orgID)
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[model.SellableDeparture])
+}

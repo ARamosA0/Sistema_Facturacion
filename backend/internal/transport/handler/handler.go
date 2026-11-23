@@ -24,6 +24,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/routes", h.listRoutes)
 	r.Post("/routes", h.createRoute)
 	r.Get("/departures", h.listDepartures)
+	r.Get("/departures/sellable", h.listSellableDepartures)
 	r.Post("/departures", h.createDeparture)
 }
 

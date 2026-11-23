@@ -91,7 +91,8 @@ func (s *Service) RecordCashSale(ctx context.Context, p contracts.Principal, org
 		}
 		e, err := contracts.NewEvent(contracts.EventSaleConfirmed, orgID, sale.ID, audit.RequestMetaFrom(ctx).RequestID, contracts.SaleConfirmed{
 			SaleID: sale.ID, CashSessionID: sale.CashSessionID, PointOfSaleID: sale.PointOfSaleID, SellerID: sale.SellerID,
-			DepartureID: sale.DepartureID, RouteID: r.RouteID, PassengerCount: sale.PassengerCount, TotalAmount: sale.TotalAmount,
+			DepartureID: sale.DepartureID, RouteID: r.RouteID, RouteOrigin: r.RouteOrigin, RouteDestination: r.RouteDestination,
+			DepartureAt: r.DepartureAt, PassengerCount: sale.PassengerCount, TotalAmount: sale.TotalAmount,
 			Currency: sale.Currency, PaymentMethod: sale.PaymentMethod,
 		})
 		if err != nil {

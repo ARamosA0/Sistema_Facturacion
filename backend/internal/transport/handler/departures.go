@@ -64,3 +64,13 @@ func timeParam(r *http.Request, name string) (*time.Time, error) {
 	}
 	return &t, nil
 }
+
+func (h *Handler) listSellableDepartures(w http.ResponseWriter, r *http.Request) {
+	orgID, ok := orgParam(w, r)
+	if !ok {
+		return
+	}
+	p, _ := contracts.PrincipalFrom(r.Context())
+	list, err := h.svc.ListSellableDepartures(r.Context(), p, orgID)
+	httpx.Respond(w, r, http.StatusOK, list, err)
+}

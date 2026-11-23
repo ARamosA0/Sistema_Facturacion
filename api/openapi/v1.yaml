@@ -237,6 +237,26 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}/departures/sellable:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    get:
+      summary: Salidas programadas que aún no parten, con su ruta (cualquier rol de la organización, incluido worker)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - { $ref: "#/components/schemas/Departure" }
+                    - type: object
+                      properties:
+                        origin: { type: string }
+                        destination: { type: string }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /organizations/{orgID}/cash-sessions:
     parameters: [{ $ref: "#/components/parameters/orgID" }]
     post:
@@ -484,6 +504,9 @@ components:
               sales_count: { type: integer }
               passenger_count: { type: integer }
               total_amount: { type: integer, description: céntimos }
+              route_origin: { type: string }
+              route_destination: { type: string }
+              departure_at: { type: [string, "null"], format: date-time }
         totals:
           type: object
           properties:

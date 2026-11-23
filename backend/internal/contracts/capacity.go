@@ -3,6 +3,7 @@ package contracts
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -16,6 +17,10 @@ type CapacityReservation struct {
 	Passengers     int
 	UnitFareAmount int64 // the departure's fare, in céntimos
 	Currency       string
+	// Labels for reports, which never read transport tables.
+	RouteOrigin      string
+	RouteDestination string
+	DepartureAt      time.Time
 }
 
 var (

@@ -30,11 +30,14 @@ func Reserve(ctx context.Context, tx pgx.Tx, orgID, departureID, saleID uuid.UUI
 
 	r := contracts.CapacityReservation{SaleID: saleID, DepartureID: departureID, Passengers: passengers}
 	err = tx.QueryRow(ctx, `
-		UPDATE departures SET sold_count = sold_count + $3
-		WHERE organization_id = $1 AND id = $2
-		  AND status = 'scheduled' AND departure_at > now()
-		  AND sold_count + $3 <= capacity
-		RETURNING fare_amount, currency, route_id`, orgID, departureID, passengers).Scan(&r.UnitFareAmount, &r.Currency, &r.RouteID)
+		UPDATE departures d SET sold_count = d.sold_count + $3
+		FROM routes rt
+		WHERE d.organization_id = $1 AND d.id = $2
+		  AND d.status = 'scheduled' AND d.departure_at > now()
+		  AND d.sold_count + $3 <= d.capacity
+		  AND rt.organization_id = d.organization_id AND rt.id = d.route_id
+		RETURNING d.fare_amount, d.currency, d.route_id, rt.origin, rt.destination, d.departure_at`, orgID, departureID, passengers).
+		Scan(&r.UnitFareAmount, &r.Currency, &r.RouteID, &r.RouteOrigin, &r.RouteDestination, &r.DepartureAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return contracts.CapacityReservation{}, whyNotReserved(ctx, tx, orgID, departureID)
 	}
@@ -61,11 +64,14 @@ func existingReservation(ctx context.Context, tx pgx.Tx, orgID, departureID, sal
 	r := contracts.CapacityReservation{SaleID: saleID}
 	var released bool
 	err := tx.QueryRow(ctx, `
-		SELECT r.departure_id, r.passengers, r.released_at IS NOT NULL, d.fare_amount, d.currency, d.route_id
+		SELECT r.departure_id, r.passengers, r.released_at IS NOT NULL, d.fare_amount, d.currency, d.route_id,
+		       rt.origin, rt.destination, d.departure_at
 		FROM capacity_reservations r
 		JOIN departures d ON d.organization_id = r.organization_id AND d.id = r.departure_id
+		JOIN routes rt ON rt.organization_id = d.organization_id AND rt.id = d.route_id
 		WHERE r.sale_id = $1 AND r.organization_id = $2`, saleID, orgID).
-		Scan(&r.DepartureID, &r.Passengers, &released, &r.UnitFareAmount, &r.Currency, &r.RouteID)
+		Scan(&r.DepartureID, &r.Passengers, &released, &r.UnitFareAmount, &r.Currency, &r.RouteID,
+			&r.RouteOrigin, &r.RouteDestination, &r.DepartureAt)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (released || r.DepartureID != departureID || r.Passengers != passengers)) {
 		return contracts.CapacityReservation{}, contracts.ErrConflict
 	}
