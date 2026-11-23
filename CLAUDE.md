@@ -1,0 +1,90 @@
+# CLAUDE.md
+
+Plataforma SaaS multiempresa para transporte interprovincial en Perú: venta de cupos, caja y CPE (SUNAT).
+Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para desarrollo.
+
+## Fuentes de verdad
+
+- Diseño: `docs/superpowers/specs/2026-11-04-sistema-facturacion-transporte-design.md`
+- Orden de entrega: `docs/superpowers/plans/2026-11-05-delivery-roadmap.md` (olas 0→3, orden obligatorio)
+- Plan en curso: `docs/superpowers/plans/2026-11-05-foundation-local-development-implementation-plan.md`
+  - Hecho: Tareas 1–3 (stack Docker, migraciones + auditoría, identidad/sesión/autorización, rol `admin`).
+  - Siguiente: Tarea 4 (UI React autenticada; incluir vista de organizaciones para `admin`), luego Tarea 5 (outbox).
+- Contrato HTTP: `api/openapi/v1.yaml` — actualizarlo junto con cualquier cambio de endpoint.
+- Si un cambio altera un requisito, actualizar spec/plan en el mismo commit.
+
+## Política de pruebas (obligatoria) — `docs/testing/test-governance.md`
+
+- TDD: escribir la prueba, verla fallar por la razón esperada, implementar lo mínimo, correr la suite.
+- **Nunca** editar, borrar, saltar ni debilitar una prueba existente sin aprobación explícita del usuario.
+  Si hace falta, detenerse y preguntar indicando archivo, test, fallo y cambio propuesto. Registrar la
+  aprobación en el mensaje de commit.
+- No declarar una suite en verde si se omitieron pruebas. Con controles de seguridad, conviene verificar
+  que la prueba detecta el fallo (romper temporalmente el control y restaurarlo).
+
+## Comandos
+
+```bash
+cp .env.example .env                              # una vez; COMPOSE_FILE une compose.yaml + compose.dev.yaml
+docker compose --profile development up --build -d
+docker compose restart api worker                 # Go no recarga en caliente; el frontend sí (Vite)
+
+cd backend && go vet ./... && go test ./...       # unitarias
+cd backend && TEST_DATABASE_URL='postgres://facturacion:change-me-local-only@localhost:5432/postgres?sslmode=disable' \
+  go test -tags=integration ./...                 # integración: requiere el stack levantado
+
+cd frontend && npx -y pnpm@12.18.0 test --run     # pnpm no está instalado globalmente; usar npx
+cd frontend && npx -y pnpm@12.18.0 build
+
+docker compose run --rm -e ADMIN_EMAIL=... -e ADMIN_PASSWORD=... migrate go run ./cmd/api -create-admin
+```
+
+Servicios: `web` :5173 (proxy `/v1` → api), `api` :8080, `db` :5432, `storage` :9000, `migrate` (one-shot), `worker`.
+Puertos ligados solo a 127.0.0.1.
+
+## Arquitectura y reglas del backend (`backend/`)
+
+- Módulos en `internal/<dominio>` (`identity`, luego `transport`, `salescash`, …). Un dominio puede importar
+  `internal/platform/*` y `internal/contracts`, nunca el repositorio de otro dominio.
+- Cada módulo expone `Routes(chi.Router)` y se monta en `cmd/api/main.go` vía `newRouter(mounts...)`.
+- **Tenancy:** la organización y el punto de venta salen del `Principal` de la sesión, jamás del cliente.
+  Los cuerpos JSON usan `DisallowUnknownFields` (un `organization_id` en el body → 400).
+  Organización ajena → **404** (no revelar existencia); rol sin permiso en la propia organización → **403**.
+  Toda query de datos de tenant filtra por `organization_id` además del chequeo de política en el servicio.
+- **Roles:** `admin` (plataforma, `organization_id` NULL, accede a todas las organizaciones; toda acción suya
+  sobre una organización se audita, incluidas las lecturas), `owner`, `worker` (exactamente un punto de venta).
+- **Auditoría:** las acciones sensibles se registran con `audit.NewService(tx).Record(...)` **en la misma
+  transacción** que el cambio (`Service.inTx`). Nunca incluir contraseñas, hashes ni credenciales en `Before/After`.
+  `audit_events` es append-only por triggers.
+- **Secretos:** valores sensibles de config usan `config.Secret` (redactado en fmt/slog/JSON; `.Reveal()` solo
+  donde se necesita). Los errores nombran la variable, nunca su valor. No loguear tokens ni contraseñas.
+- **Sesiones:** cookie opaca `sf_session` (HttpOnly, Secure, SameSite=Lax); en BD solo el SHA-256.
+  Contraseñas con Argon2id (`internal/identity/password.go`).
+
+## Migraciones (`backend/migrations/`)
+
+- golang-migrate, embebidas en el binario (`api -migrate`). Numeración `00000N_nombre.{up,down}.sql`.
+- **No modificar migraciones ya committeadas**: crear una nueva. Las `down` son solo para entornos desechables.
+- Preferir restricciones en BD (CHECK, FK compuestas `(organization_id, id)`) para invariantes de tenant.
+- Las pruebas de integración crean una base desechable por prueba con `dbtest.EmptyDatabase(t)`; nunca
+  usar la base de desarrollo. Si falta `TEST_DATABASE_URL` fallan (no se saltan).
+
+## Dependencias e imágenes
+
+- Fijar versiones exactas. Elegir versiones publicadas hace **al menos dos semanas** (cadena de suministro).
+- MinIO ya no publica imágenes Docker: el emulador S3 local es **RustFS** (`rustfs/rustfs:1.0.4`).
+- Imágenes runtime sin root: distroless `static-debian12:nonroot` (api/worker) y `nginx-unprivileged` (web).
+  Los targets `dev` corren como uid 1000.
+
+## Frontend (`frontend/`)
+
+React 19 + TypeScript 7 + Vite 8 + React Router 8; Vitest + Testing Library (jsdom). Estructura
+`src/{app,features,shared}`. Validar respuestas de API con Zod en el borde (Tarea 4); la autorización real
+es la del servidor, la UI no la sustituye.
+
+## Convenciones
+
+- Código, identificadores y mensajes de commit en inglés; documentación y UI en español.
+- Commits estilo conventional (`feat:`, `chore:`, `docs:`); no hacer push sin que el usuario lo pida.
+- Cambio mínimo que cumpla contrato y prueba (enfoque "Ponytail"), sin omitir validación, autorización,
+  idempotencia ni auditoría.
