@@ -7,10 +7,12 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
 
 - Diseño: `docs/superpowers/specs/2026-11-04-sistema-facturacion-transporte-design.md`
 - Orden de entrega: `docs/superpowers/plans/2026-11-05-delivery-roadmap.md` (olas 0→3, orden obligatorio)
-- Plan en curso: `docs/superpowers/plans/2026-11-05-foundation-local-development-implementation-plan.md`
-  - Ola 0 completa: Tareas 1–5 (stack Docker, migraciones + auditoría, identidad/sesión/autorización, rol
-    `admin`, UI React por rol, contratos de eventos + outbox).
-  - Siguiente: Ola 1 — `docs/superpowers/plans/2026-11-05-transport-sales-implementation-plan.md`.
+- Ola 0 completa (`2026-11-05-foundation-local-development-implementation-plan.md`): stack Docker, migraciones +
+  auditoría, identidad/sesión/autorización, rol `admin`, UI React por rol, contratos de eventos + outbox.
+- Plan en curso: Ola 1 — `docs/superpowers/plans/2026-11-05-transport-sales-implementation-plan.md`
+  - Tarea 1 completa: rutas y salidas (`internal/transport`, migración 000004, pantallas Rutas/Salidas del owner).
+  - Siguiente: Tarea 2 — reserva transaccional de cupos.
+  - Las migraciones del plan (`000002_*`, `000003_*`) ya están ocupadas: usar el siguiente número libre.
 - Contrato HTTP: `api/openapi/v1.yaml` — actualizarlo junto con cualquier cambio de endpoint.
 - Si un cambio altera un requisito, actualizar spec/plan en el mismo commit.
 

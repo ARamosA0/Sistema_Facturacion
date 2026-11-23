@@ -32,7 +32,7 @@ Una organización puede tener muchos puntos de venta; cada trabajador pertenece 
 
 2. **Estructura de venta y operación de transporte**
    - Administración de puntos de venta y cajas.
-   - Rutas con origen, destino y atributos operativos.
+   - Rutas con origen, destino y atributos operativos. Rutas y salidas son de toda la organización: cualquier agencia vende cualquier salida.
    - Salidas programadas con fecha/hora, vehículo o referencia operativa, tarifa y capacidad máxima.
    - Consulta de cupos disponibles y bloqueo transaccional para impedir sobreventas.
    - No habrá plano ni selección/reserva individual de asientos.

@@ -20,6 +20,8 @@ import (
 	identityservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/service"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/config"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/db"
+	transporthandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/transport/handler"
+	transportservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/transport/service"
 )
 
 func main() {
@@ -68,7 +70,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           newRouter(identityhandler.New(identitySvc).Routes),
+		Handler:           newRouter(identityhandler.New(identitySvc, transporthandler.New(transportservice.New(pool)).Routes).Routes),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

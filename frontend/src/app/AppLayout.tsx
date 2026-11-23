@@ -9,6 +9,8 @@ const navigation: Record<Role, { to: string; label: string }[]> = {
     { to: "/organization", label: "Organización" },
     { to: "/points-of-sale", label: "Puntos de venta" },
     { to: "/workers", label: "Trabajadores" },
+    { to: "/routes", label: "Rutas" },
+    { to: "/departures", label: "Salidas" },
   ],
   worker: [{ to: "/sales", label: "Ventas" }],
 };

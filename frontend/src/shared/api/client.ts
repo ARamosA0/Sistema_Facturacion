@@ -1,10 +1,12 @@
 import { z } from "zod";
 import {
   createdOrganizationSchema,
+  departureSchema,
   errorBodySchema,
   organizationSchema,
   pointOfSaleSchema,
   principalSchema,
+  routeSchema,
   userSchema,
 } from "./schemas";
 
@@ -65,6 +67,13 @@ export interface CreateWorkerInput {
   point_of_sale_id: string;
 }
 
+export interface CreateDepartureInput {
+  route_id: string;
+  departure_at: string; // ISO 8601
+  fare_amount: number; // céntimos
+  capacity: number;
+}
+
 export const api = {
   me: () => request("GET", "/v1/me", principalSchema),
   signIn: (email: string, password: string) =>
@@ -85,6 +94,15 @@ export const api = {
 
   createWorker: (orgId: string, input: CreateWorkerInput) =>
     request("POST", `/v1/organizations/${id(orgId)}/workers`, userSchema, input),
+
+  listRoutes: (orgId: string) => request("GET", `/v1/organizations/${id(orgId)}/routes`, z.array(routeSchema)),
+  createRoute: (orgId: string, origin: string, destination: string) =>
+    request("POST", `/v1/organizations/${id(orgId)}/routes`, routeSchema, { origin, destination }),
+
+  listDepartures: (orgId: string) =>
+    request("GET", `/v1/organizations/${id(orgId)}/departures`, z.array(departureSchema)),
+  createDeparture: (orgId: string, input: CreateDepartureInput) =>
+    request("POST", `/v1/organizations/${id(orgId)}/departures`, departureSchema, input),
 };
 
 /** User-facing (Spanish) message for an API failure; `overrides` maps error codes. */

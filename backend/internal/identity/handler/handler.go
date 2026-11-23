@@ -9,10 +9,15 @@ import (
 )
 
 type Handler struct {
-	svc *service.Service
+	svc       *service.Service
+	orgRoutes []func(chi.Router)
 }
 
-func New(svc *service.Service) *Handler { return &Handler{svc: svc} }
+// New builds the identity handler. orgRoutes are other modules' routes, mounted
+// under /organizations/{orgID} behind the session and the tenant check.
+func New(svc *service.Service, orgRoutes ...func(chi.Router)) *Handler {
+	return &Handler{svc: svc, orgRoutes: orgRoutes}
+}
 
 // Routes mounts the identity endpoints on the /v1 router.
 func (h *Handler) Routes(r chi.Router) {
@@ -34,6 +39,9 @@ func (h *Handler) Routes(r chi.Router) {
 				r.With(Require(model.RoleAdmin, model.RoleOwner)).Post("/points-of-sale", h.createPointOfSale)
 				r.Get("/points-of-sale/{posID}", h.getPointOfSale)
 				r.With(Require(model.RoleAdmin, model.RoleOwner)).Post("/workers", h.createWorker)
+				for _, mount := range h.orgRoutes {
+					mount(r)
+				}
 			})
 		})
 	})

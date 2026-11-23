@@ -51,10 +51,11 @@
 - Test: `backend/internal/transport/{service_test.go,repository_integration_test.go}`, `frontend/src/features/departures/DepartureForm.test.tsx`
 
 **Interfaces:**
-- Consumes `identity.Principal` and `audit.Service` from the foundation plan.
+- Consumes `contracts.Principal` (shared from identity; a domain cannot import identity) and `audit.Service`.
 - Produces `transport.Departure{ID, RouteID, DepartureAt, FareAmount, Currency, Capacity, SoldCount, Status}`.
-- Produces `transport.Service.CreateDeparture(ctx context.Context, principal identity.Principal, input CreateDepartureInput) (Departure, error)`.
-- Produces owner-only endpoints `POST /v1/routes`, `POST /v1/departures`, `GET /v1/departures?point_of_sale_id=&from=&to=`.
+- Produces `transport.Service.CreateDeparture(ctx context.Context, principal contracts.Principal, orgID uuid.UUID, input CreateDepartureInput) (Departure, error)`.
+- Produces owner/admin endpoints (admin audited, like identity) `GET|POST /v1/organizations/{orgID}/routes`, `GET|POST /v1/organizations/{orgID}/departures?from=&to=`.
+- Decided 2026-11-23: routes belong to the whole organization (any agency sells any departure), so there is no `point_of_sale_id` filter. Implemented as migration `000004_transport` in `internal/transport/{model,repository,service,handler}`.
 
 - [ ] **Step 1: Write failing tests for owner-only administration, future date and positive capacity/fare**
 

@@ -164,6 +164,79 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: El email ya existe (un trabajador no puede tener una segunda asignación) }
         "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}/routes:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    get:
+      summary: Lista las rutas de la organización (owner o admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Route" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      summary: Crea una ruta (owner o admin). Cualquier agencia de la organización vende sus salidas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [origin, destination]
+              properties:
+                origin: { type: string, minLength: 1 }
+                destination: { type: string, minLength: 1, description: distinto del origen (sin distinguir mayúsculas) }
+      responses:
+        "201":
+          description: Creada
+          content: { application/json: { schema: { $ref: "#/components/schemas/Route" } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Ya existe una ruta con ese origen y destino }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}/departures:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    get:
+      summary: Lista salidas ordenadas por fecha (owner o admin)
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time }, description: departure_at >= from }
+        - { name: to, in: query, schema: { type: string, format: date-time }, description: departure_at < to }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Departure" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    post:
+      summary: Programa una salida futura (owner o admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [route_id, departure_at, fare_amount, capacity]
+              properties:
+                route_id: { type: string, format: uuid, description: ruta de la misma organización (otra → 422 route_id) }
+                departure_at: { type: string, format: date-time, description: debe ser futura }
+                fare_amount: { type: integer, minimum: 1, description: tarifa en céntimos de sol }
+                capacity: { type: integer, minimum: 1, maximum: 1000 }
+      responses:
+        "201":
+          description: Creada
+          content: { application/json: { schema: { $ref: "#/components/schemas/Departure" } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: sf_session }
@@ -199,6 +272,25 @@ components:
         email: { type: string }
         role: { $ref: "#/components/schemas/Role" }
         point_of_sale_id: { type: [string, "null"], format: uuid }
+    Route:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        origin: { type: string }
+        destination: { type: string }
+    Departure:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        route_id: { type: string, format: uuid }
+        departure_at: { type: string, format: date-time }
+        fare_amount: { type: integer, description: céntimos de sol }
+        currency: { type: string, enum: [PEN] }
+        capacity: { type: integer }
+        sold_count: { type: integer, description: "cupos vendidos; disponibles = capacity - sold_count" }
+        status: { type: string, enum: [scheduled, cancelled] }
     NewCredentials:
       type: object
       required: [email, password]
