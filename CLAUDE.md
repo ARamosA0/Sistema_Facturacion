@@ -8,9 +8,9 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
 - Diseño: `docs/superpowers/specs/2026-11-04-sistema-facturacion-transporte-design.md`
 - Orden de entrega: `docs/superpowers/plans/2026-11-05-delivery-roadmap.md` (olas 0→3, orden obligatorio)
 - Plan en curso: `docs/superpowers/plans/2026-11-05-foundation-local-development-implementation-plan.md`
-  - Hecho: Tareas 1–4 (stack Docker, migraciones + auditoría, identidad/sesión/autorización, rol `admin`,
-    UI React autenticada con vistas por rol).
-  - Siguiente: Tarea 5 (contratos de eventos + outbox transaccional); luego Ola 1 (transporte y ventas).
+  - Ola 0 completa: Tareas 1–5 (stack Docker, migraciones + auditoría, identidad/sesión/autorización, rol
+    `admin`, UI React por rol, contratos de eventos + outbox).
+  - Siguiente: Ola 1 — `docs/superpowers/plans/2026-11-05-transport-sales-implementation-plan.md`.
 - Contrato HTTP: `api/openapi/v1.yaml` — actualizarlo junto con cualquier cambio de endpoint.
 - Si un cambio altera un requisito, actualizar spec/plan en el mismo commit.
 
@@ -48,8 +48,11 @@ Puertos ligados solo a 127.0.0.1.
 
 ## Arquitectura y reglas del backend (`backend/`)
 
-- Módulos en `internal/<dominio>` (`identity`, luego `transport`, `salescash`, …). Un dominio puede importar
-  `internal/platform/*` y `internal/contracts`, nunca el repositorio de otro dominio.
+- Módulos en `internal/<dominio>` (`identity`, luego `transport`, `salescash`, …). Un dominio solo importa
+  `internal/platform/*` y `internal/contracts`, nunca otro dominio (`internal/boundaries_test.go` lo verifica).
+  Detalle en `docs/architecture/module-boundaries.md`.
+- **Eventos:** `contracts.NewEvent(...)` + `outbox.Enqueue(ctx, tx, e)` dentro de la transacción del cambio;
+  el worker publica con `outbox.DispatchPending` (al menos una vez: consumidores idempotentes por `event.ID`).
 - Cada módulo expone `Routes(chi.Router)` y se monta en `cmd/api/main.go` vía `newRouter(mounts...)`.
 - **Tenancy:** la organización y el punto de venta salen del `Principal` de la sesión, jamás del cliente.
   Los cuerpos JSON usan `DisallowUnknownFields` (un `organization_id` en el body → 400).

@@ -17,7 +17,7 @@ docker compose --profile development up --build
 | `web` | http://localhost:5173 | React + Vite; `/v1` se reenvía a la API |
 | `api` | http://localhost:8080 | Monolito Go modular (`/healthz`, `/v1`) |
 | `migrate` | — | Aplica migraciones pendientes y termina; `api` y `worker` esperan a que acabe |
-| `worker` | — | Consumidor de tareas en segundo plano |
+| `worker` | — | Publica los eventos del outbox (por ahora, al log) |
 | `db` | localhost:5432 | PostgreSQL 18 (volumen `postgres_data`) |
 | `storage` | http://localhost:9000 | Emulador S3 (RustFS) |
 
