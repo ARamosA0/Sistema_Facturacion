@@ -16,6 +16,7 @@ docker compose --profile development up --build
 | --- | --- | --- |
 | `web` | http://localhost:5173 | React + Vite; `/v1` se reenvía a la API |
 | `api` | http://localhost:8080 | Monolito Go modular (`/healthz`, `/v1`) |
+| `migrate` | — | Aplica migraciones pendientes y termina; `api` y `worker` esperan a que acabe |
 | `worker` | — | Consumidor de tareas en segundo plano |
 | `db` | localhost:5432 | PostgreSQL 18 (volumen `postgres_data`) |
 | `storage` | http://localhost:9000 | Emulador S3 (RustFS) |
@@ -31,3 +32,14 @@ local desechable; nunca versiones `.env` ni credenciales reales.
 cd backend && go test ./...
 cd frontend && pnpm install && pnpm test --run
 ```
+
+Las pruebas de integración (`-tags=integration`) crean y eliminan una base desechable por prueba
+en el servidor indicado por `TEST_DATABASE_URL` (ver `backend/.env.example`), con el stack levantado:
+
+```bash
+cd backend && TEST_DATABASE_URL='postgres://facturacion:change-me-local-only@localhost:5432/postgres?sslmode=disable' \
+  go test -tags=integration ./...
+```
+
+Las migraciones viven en `backend/migrations/` y se embeben en el binario (`api -migrate`).
+Las migraciones `down` borran datos: úsalas solo en entornos desechables.

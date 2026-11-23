@@ -37,13 +37,22 @@ services:
       timeout: 3s
       retries: 10
 
+  # One-shot: applies pending migrations before api/worker start.
+  migrate:
+    build: { context: ./backend, target: runtime }
+    profiles: [development]
+    command: ["-migrate"]
+    environment: *app-env
+    depends_on:
+      db: { condition: service_healthy }
+
   api:
     build: { context: ./backend, target: runtime }
     profiles: [development]
     environment: *app-env
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
-      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
       storage: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "/app/api", "-healthcheck"]
@@ -57,7 +66,7 @@ services:
     entrypoint: ["/app/worker"]
     environment: *app-env
     depends_on:
-      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
 
   web:
     build: { context: ./frontend, target: runtime }

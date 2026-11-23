@@ -1,5 +1,10 @@
 # Development overrides: source bind mounts, Vite dev server on :5173.
 services:
+  migrate:
+    build: { target: dev }
+    command: ["go", "run", "./cmd/api", "-migrate"]
+    volumes: ["./backend:/src"]
+
   api:
     build: { target: dev }
     volumes: ["./backend:/src"]

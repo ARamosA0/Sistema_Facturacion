@@ -16,10 +16,12 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/config"
+	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/db"
 )
 
 func main() {
 	healthcheck := flag.Bool("healthcheck", false, "probe the local /healthz endpoint and exit")
+	runMigrations := flag.Bool("migrate", false, "apply pending database migrations and exit")
 	flag.Parse()
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 
@@ -30,6 +32,14 @@ func main() {
 	}
 	if *healthcheck {
 		os.Exit(probe("http://127.0.0.1" + cfg.HTTPAddr + "/healthz"))
+	}
+	if *runMigrations {
+		if err := db.Migrate(cfg.DatabaseURL.Reveal()); err != nil {
+			logger.Error("migrations failed", "error", err)
+			os.Exit(1)
+		}
+		logger.Info("migrations applied")
+		return
 	}
 
 	srv := &http.Server{
