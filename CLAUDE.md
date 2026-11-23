@@ -8,8 +8,9 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
 - Diseño: `docs/superpowers/specs/2026-11-04-sistema-facturacion-transporte-design.md`
 - Orden de entrega: `docs/superpowers/plans/2026-11-05-delivery-roadmap.md` (olas 0→3, orden obligatorio)
 - Plan en curso: `docs/superpowers/plans/2026-11-05-foundation-local-development-implementation-plan.md`
-  - Hecho: Tareas 1–3 (stack Docker, migraciones + auditoría, identidad/sesión/autorización, rol `admin`).
-  - Siguiente: Tarea 4 (UI React autenticada; incluir vista de organizaciones para `admin`), luego Tarea 5 (outbox).
+  - Hecho: Tareas 1–4 (stack Docker, migraciones + auditoría, identidad/sesión/autorización, rol `admin`,
+    UI React autenticada con vistas por rol).
+  - Siguiente: Tarea 5 (contratos de eventos + outbox transaccional); luego Ola 1 (transporte y ventas).
 - Contrato HTTP: `api/openapi/v1.yaml` — actualizarlo junto con cualquier cambio de endpoint.
 - Si un cambio altera un requisito, actualizar spec/plan en el mismo commit.
 
@@ -35,6 +36,9 @@ cd backend && TEST_DATABASE_URL='postgres://facturacion:change-me-local-only@loc
 
 cd frontend && npx -y pnpm@12.18.0 test --run     # pnpm no está instalado globalmente; usar npx
 cd frontend && npx -y pnpm@12.18.0 build
+cd frontend && E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium \
+  npx -y pnpm@12.18.0 e2e                         # Playwright contra el stack de Compose (:5173)
+docker compose up --build -V -d web               # tras cambiar dependencias del frontend (-V renueva node_modules)
 
 docker compose run --rm -e ADMIN_EMAIL=... -e ADMIN_PASSWORD=... migrate go run ./cmd/api -create-admin
 ```
@@ -78,9 +82,19 @@ Puertos ligados solo a 127.0.0.1.
 
 ## Frontend (`frontend/`)
 
-React 19 + TypeScript 7 + Vite 8 + React Router 8; Vitest + Testing Library (jsdom). Estructura
-`src/{app,features,shared}`. Validar respuestas de API con Zod en el borde (Tarea 4); la autorización real
-es la del servidor, la UI no la sustituye.
+React 19 + TypeScript 7 + Vite 8 + React Router 8 + TanStack Query + React Hook Form + Zod 4;
+Vitest + Testing Library (jsdom); Playwright para E2E (`e2e/`, excluido de Vitest). Estructura
+`src/{app,features,shared}`. La autorización real es la del servidor; los guards de la UI solo orientan.
+
+- Toda llamada pasa por `shared/api/client.ts` (`api.*`), que valida cada respuesta con los esquemas Zod de
+  `shared/api/schemas.ts` (espejo de `api/openapi/v1.yaml`) y lanza `ApiError` / `ContractError`.
+- La organización sale de la sesión (`useOrganizationId()`), nunca de un formulario.
+- Las rutas protegidas van bajo `RequireRole`, que entrega el principal por `PrincipalContext`; usar
+  `usePrincipal()` dentro de ellas. Un 401 en cualquier query/mutación pone la sesión a `null` (`app/queryClient.ts`).
+- Pruebas: `renderApp(path)` y `mockApi({...})` de `src/test/`; cada archivo llama `useTestCleanup()`
+  (Vitest corre sin globals, así que la limpieza automática de Testing Library no se registra).
+- Textos de UI en español; los tests buscan por rol y etiqueta accesible, así que cambiar un texto puede
+  romper pruebas existentes (pedir aprobación antes de editarlas).
 
 ## Convenciones
 

@@ -54,5 +54,15 @@ cd backend && TEST_DATABASE_URL='postgres://facturacion:change-me-local-only@loc
   go test -tags=integration ./...
 ```
 
+La prueba E2E (Playwright) recorre admin → propietario → trabajador contra el stack levantado y necesita
+un admin existente:
+
+```bash
+cd frontend && E2E_ADMIN_EMAIL=admin@local.test E2E_ADMIN_PASSWORD='...' \
+  PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium pnpm e2e   # o `pnpm exec playwright install chromium`
+```
+
+Tras cambiar dependencias del frontend, recrear el contenedor con `docker compose up --build -V -d web`.
+
 Las migraciones viven en `backend/migrations/` y se embeben en el binario (`api -migrate`).
 Las migraciones `down` borran datos: úsalas solo en entornos desechables.

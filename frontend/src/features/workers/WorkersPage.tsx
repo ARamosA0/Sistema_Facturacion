@@ -1,0 +1,82 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { Link } from "react-router";
+import { z } from "zod";
+import { api, errorMessage } from "../../shared/api/client";
+import { useOrganizationId } from "../../shared/auth/session";
+import { SelectField, TextField } from "../../shared/ui/fields";
+
+const schema = z.object({
+  email: z.email({ error: "Ingresa un correo válido" }),
+  password: z
+    .string()
+    .min(12, { error: "La contraseña debe tener al menos 12 caracteres" })
+    .max(128, { error: "La contraseña no puede superar 128 caracteres" }),
+  point_of_sale_id: z.uuid({ error: "Selecciona un punto de venta" }),
+});
+
+/** Owner: creates workers, each assigned to exactly one point of sale. */
+export function WorkersPage() {
+  const orgId = useOrganizationId();
+  const points = useQuery({
+    queryKey: ["organizations", orgId, "points-of-sale"],
+    queryFn: () => api.listPointsOfSale(orgId),
+  });
+  const form = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { email: "", password: "", point_of_sale_id: "" },
+  });
+  const { errors } = form.formState;
+  const create = useMutation({
+    // The organization comes from the session; the request body never carries it.
+    mutationFn: (v: z.output<typeof schema>) => api.createWorker(orgId, v),
+    onSuccess: () => form.reset(),
+  });
+  const noPoints = points.data?.length === 0;
+
+  return (
+    <section>
+      <h1>Trabajadores</h1>
+      {points.isError && <p role="alert" className="form-error">{errorMessage(points.error)}</p>}
+      {noPoints && (
+        <p className="muted">
+          Crea primero un punto de venta en <Link to="/points-of-sale">Puntos de venta</Link>.
+        </p>
+      )}
+
+      <h2>Nuevo trabajador</h2>
+      <form noValidate className="card" onSubmit={form.handleSubmit((v) => create.mutate(v))}>
+        <TextField label="Correo" type="email" error={errors.email?.message} {...form.register("email")} />
+        <TextField
+          label="Contraseña"
+          type="password"
+          autoComplete="new-password"
+          error={errors.password?.message}
+          {...form.register("password")}
+        />
+        <SelectField label="Punto de venta" error={errors.point_of_sale_id?.message} {...form.register("point_of_sale_id")}>
+          <option value="">Selecciona…</option>
+          {points.data?.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </SelectField>
+        {create.isError && (
+          <p role="alert" className="form-error">
+            {errorMessage(create.error, { conflict: "Ya existe un usuario con ese correo." })}
+          </p>
+        )}
+        {create.isSuccess && (
+          <p role="status" className="form-success">
+            Trabajador {create.data.email} creado.
+          </p>
+        )}
+        <button type="submit" disabled={create.isPending || !points.data?.length}>
+          Crear trabajador
+        </button>
+      </form>
+    </section>
+  );
+}
