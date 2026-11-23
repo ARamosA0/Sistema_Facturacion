@@ -24,6 +24,11 @@ Un dominio **nunca** importa a otro dominio (ni su repositorio, ni su servicio).
 - **Síncrono** (cuando ventas necesite una respuesta inmediata de transporte o pagos): una interfaz
   declarada en `internal/contracts`, implementada por el dominio dueño y conectada en `cmd/api`.
   En producción esa interfaz pasa a ser una API HTTP interna con clave de idempotencia.
+- **Sesión y política de acceso:** `identity` autentica y deja un `contracts.Principal` en el contexto;
+  los demás dominios lo leen con `contracts.PrincipalFrom` y autorizan con `Principal.AuthorizeOrganization`
+  (organización ajena → `contracts.ErrNotFound`, rol sin permiso → `contracts.ErrForbidden`).
+- **HTTP compartido:** `platform/httpx` (`DecodeJSON`, `Respond`, `Fail`, `WriteJSON`, `WriteError`) da a
+  todos los módulos el mismo formato de errores; `audit.RequestMetaFrom` da el request ID y el origen para auditar.
 
 ## Datos
 

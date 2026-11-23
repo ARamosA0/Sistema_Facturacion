@@ -19,7 +19,7 @@ func (s *Service) CreateAdmin(ctx context.Context, email, password string) (mode
 	if err != nil {
 		return model.User{}, err
 	}
-	ctx = WithRequestMeta(ctx, RequestMeta{Origin: "cli"})
+	ctx = audit.WithRequestMeta(ctx, audit.RequestMeta{Origin: "cli"})
 	err = s.inTx(ctx, func(tx pgx.Tx, a *audit.Service) error {
 		if u, err = repository.InsertUser(ctx, tx, u, hash); err != nil {
 			return err

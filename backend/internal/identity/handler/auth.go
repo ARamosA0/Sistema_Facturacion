@@ -3,6 +3,9 @@ package handler
 import (
 	"net/http"
 	"time"
+
+	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/contracts"
+	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/httpx"
 )
 
 const SessionCookie = "sf_session"
@@ -12,7 +15,7 @@ func (h *Handler) signIn(w http.ResponseWriter, r *http.Request) {
 		Email    string `json:"email"`
 		Password string `json:"password"`
 	}
-	if !decodeJSON(w, r, &body) {
+	if !httpx.DecodeJSON(w, r, &body) {
 		return
 	}
 	s, err := h.svc.SignIn(r.Context(), body.Email, body.Password)
@@ -24,11 +27,11 @@ func (h *Handler) signIn(w http.ResponseWriter, r *http.Request) {
 		Name: SessionCookie, Value: s.Token, Path: "/", Expires: s.ExpiresAt,
 		MaxAge: int(time.Until(s.ExpiresAt).Seconds()), Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode,
 	})
-	writeJSON(w, http.StatusOK, s.Principal)
+	httpx.WriteJSON(w, http.StatusOK, s.Principal)
 }
 
 func (h *Handler) signOut(w http.ResponseWriter, r *http.Request) {
-	p, _ := PrincipalFrom(r.Context())
+	p, _ := contracts.PrincipalFrom(r.Context())
 	if err := h.svc.SignOut(r.Context(), p); err != nil {
 		h.fail(w, r, err)
 		return
@@ -38,8 +41,8 @@ func (h *Handler) signOut(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
-	p, _ := PrincipalFrom(r.Context())
-	writeJSON(w, http.StatusOK, p)
+	p, _ := contracts.PrincipalFrom(r.Context())
+	httpx.WriteJSON(w, http.StatusOK, p)
 }
 
 func clearSessionCookie(w http.ResponseWriter) {

@@ -63,6 +63,8 @@ Puertos ligados solo a 127.0.0.1.
   Los cuerpos JSON usan `DisallowUnknownFields` (un `organization_id` en el body → 400).
   Organización ajena → **404** (no revelar existencia); rol sin permiso en la propia organización → **403**.
   Toda query de datos de tenant filtra por `organization_id` además del chequeo de política en el servicio.
+  Piezas compartidas (no copiar por módulo): `contracts.Principal` + `AuthorizeOrganization`/`PrincipalFrom`,
+  `contracts.Err{NotFound,Forbidden,Conflict}`/`ValidationError`, `platform/httpx`, `audit.RequestMetaFrom`.
 - **Roles:** `admin` (plataforma, `organization_id` NULL, accede a todas las organizaciones; toda acción suya
   sobre una organización se audita, incluidas las lecturas), `owner`, `worker` (exactamente un punto de venta).
 - **Auditoría:** las acciones sensibles se registran con `audit.NewService(tx).Record(...)` **en la misma
