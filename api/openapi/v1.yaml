@@ -297,6 +297,36 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: "`cash_session_closed`: ya estaba cerrada" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}/cash-sessions/{sessionID}/report:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: sessionID, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: >
+        Estado del documento de cierre: `pending` hasta que el worker lo genere (segundos después del cierre),
+        luego `ready` con su `document_id`. El trabajador solo ve los de su punto de venta.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [pending, ready] }
+                  document_id: { type: [string, "null"], format: uuid }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizations/{orgID}/documents/{documentID}/download:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: documentID, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Redirige a un enlace firmado (válido 5 minutos) del PDF de cierre almacenado en S3
+      responses:
+        "302": { description: "`Location`: enlace firmado de descarga" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /organizations/{orgID}/reports/daily-sales:
     parameters: [{ $ref: "#/components/parameters/orgID" }]
     get:

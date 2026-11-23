@@ -86,7 +86,7 @@ func newWorld(t *testing.T) *world {
 	})
 	must(err)
 
-	srv := httptest.NewTLSServer(newAPI(pool))
+	srv := httptest.NewTLSServer(newAPI(pool, nil))
 	t.Cleanup(srv.Close)
 	return &world{t: t, pool: pool, srv: srv, org: org.ID, posA: posA.ID, departure: dep.ID}
 }

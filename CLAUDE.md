@@ -13,8 +13,12 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
   - Tarea 1 completa: rutas y salidas (`internal/transport`, migración 000004, pantallas Rutas/Salidas del owner).
   - Tarea 2 completa: reserva de cupos (`contracts.CapacityGateway`, migración 000005, prueba concurrente).
   - Tarea 3 completa: caja y venta en efectivo idempotente (`internal/salescash`, migración 000006).
-  - Siguiente: Tarea 4 — arqueo, cierre y documento diario.
-  - Pruebas HTTP que cruzan módulos van en `cmd/api/*_integration_test.go` contra `newAPI(pool)`.
+  - Tarea 4 completa: cierre con arqueo (000007), reporte diario como proyección de eventos (`internal/reporting`,
+    000008) y PDF de cierre en S3 con enlace firmado (000009).
+  - Siguiente: Tarea 5 — pantallas React de caja/venta/cierre y E2E `cash-sale-close`.
+  - Pruebas HTTP que cruzan módulos van en `cmd/api/*_integration_test.go` contra `newAPI(pool, store)`.
+  - El worker entrega los eventos en proceso a los consumidores (`reporting`); cada consumidor es idempotente
+    por `event.ID` (`outbox.FirstDelivery` o efectos que se pueden repetir).
   - Las migraciones del plan (`000002_*`, `000003_*`) ya están ocupadas: usar el siguiente número libre.
 - Contrato HTTP: `api/openapi/v1.yaml` — actualizarlo junto con cualquier cambio de endpoint.
 - Si un cambio altera un requisito, actualizar spec/plan en el mismo commit.
@@ -37,6 +41,7 @@ docker compose restart api worker                 # Go no recarga en caliente; e
 
 cd backend && go vet ./... && go test ./...       # unitarias
 cd backend && TEST_DATABASE_URL='postgres://facturacion:change-me-local-only@localhost:5432/postgres?sslmode=disable' \
+  TEST_S3_ENDPOINT=http://localhost:9000 TEST_S3_ACCESS_KEY=local-access-key TEST_S3_SECRET_KEY=change-me-local-only \
   go test -tags=integration ./...                 # integración: requiere el stack levantado
 
 cd frontend && npx -y pnpm@12.18.0 test --run     # pnpm no está instalado globalmente; usar npx
@@ -92,6 +97,8 @@ Puertos ligados solo a 127.0.0.1.
 
 - Fijar versiones exactas. Elegir versiones publicadas hace **al menos dos semanas** (cadena de suministro).
 - MinIO ya no publica imágenes Docker: el emulador S3 local es **RustFS** (`rustfs/rustfs:1.0.4`).
+  Cliente S3: `aws-sdk-go-v2` (`internal/platform/storage`); los enlaces firmados usan `S3_PUBLIC_ENDPOINT`
+  (el que alcanza el navegador). PDFs: `internal/platform/pdf` (texto de una página, sin dependencia).
 - Imágenes runtime sin root: distroless `static-debian12:nonroot` (api/worker) y `nginx-unprivileged` (web).
   Los targets `dev` corren como uid 1000.
 

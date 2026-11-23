@@ -182,6 +182,7 @@ git commit -m "feat: add cash sessions and idempotent cash sales"
 - Produces `reporting.BuildCashClose(ctx context.Context, sessionID uuid.UUID) (CashCloseReport, error)` and `storage.Put(ctx context.Context, key string, data []byte, mediaType string) (string, error)`.
 - Produces `reporting.QueryDailySales(ctx context.Context, principal identity.Principal, filter DailySalesFilter) (DailySalesReport, error)` grouped by point, route, departure and payment method.
 - Produces `POST /v1/cash-sessions/{id}/close`, `GET /v1/cash-sessions/{id}/report`, `GET /v1/reports/daily-sales`, `GET /v1/documents/{id}/download`.
+- Implemented 2026-11-23 under `/v1/organizations/{orgID}/…`: `CloseSession(ctx, principal, orgID, sessionID, declared)` returns the closed `CashSession` (expected, declared, difference = declared − expected; migration 000007); `reporting` keeps `daily_sales` (000008) from `sale_confirmed` via in-process, idempotent consumers in the worker; the worker renders the PDF from the `cash_session_closed` snapshot (IDs, not names, for now) with `internal/platform/pdf`, stores it through `internal/platform/storage` (aws-sdk-go-v2) and records it in `cash_close_documents` (000009); downloads redirect to a 5-minute signed link. Only the worker who opened a session closes it.
 
 - [ ] **Step 1: Write failing tests for expected cash, difference, immutable closure and generated PDF**
 

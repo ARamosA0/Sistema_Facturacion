@@ -17,7 +17,7 @@ docker compose --profile development up --build
 | `web` | http://localhost:5173 | React + Vite; `/v1` se reenvía a la API |
 | `api` | http://localhost:8080 | Monolito Go modular (`/healthz`, `/v1`) |
 | `migrate` | — | Aplica migraciones pendientes y termina; `api` y `worker` esperan a que acabe |
-| `worker` | — | Publica los eventos del outbox (por ahora, al log) |
+| `worker` | — | Entrega los eventos del outbox en proceso: reporte diario y PDF de cierre de caja (en S3) |
 | `db` | localhost:5432 | PostgreSQL 18 (volumen `postgres_data`) |
 | `storage` | http://localhost:9000 | Emulador S3 (RustFS) |
 
@@ -47,10 +47,12 @@ cd frontend && pnpm install && pnpm test --run
 ```
 
 Las pruebas de integración (`-tags=integration`) crean y eliminan una base desechable por prueba
-en el servidor indicado por `TEST_DATABASE_URL` (ver `backend/.env.example`), con el stack levantado:
+en el servidor indicado por `TEST_DATABASE_URL`, y un bucket desechable en el S3 local indicado por
+`TEST_S3_*` (ver `backend/.env.example`), con el stack levantado:
 
 ```bash
 cd backend && TEST_DATABASE_URL='postgres://facturacion:change-me-local-only@localhost:5432/postgres?sslmode=disable' \
+  TEST_S3_ENDPOINT=http://localhost:9000 TEST_S3_ACCESS_KEY=local-access-key TEST_S3_SECRET_KEY=change-me-local-only \
   go test -tags=integration ./...
 ```
 

@@ -13,6 +13,7 @@ import (
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/config"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/db"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/outbox"
+	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/storage"
 	reportingservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/reporting/service"
 )
 
@@ -33,10 +34,24 @@ func main() {
 	}
 	defer pool.Close()
 
+	store, err := storage.New(cfg)
+	if err != nil {
+		logger.Error("invalid storage configuration", "error", err)
+		os.Exit(1)
+	}
+	if err := store.EnsureBucket(ctx); err != nil {
+		logger.Error("document storage unavailable", "error", err)
+		os.Exit(1)
+	}
+
 	reporting := reportingservice.New(pool)
+	documents := reportingservice.NewDocuments(pool, store)
 	// shortcut: consumers run in-process; publish to the managed queue when modules become services (wave 3).
 	publish := func(ctx context.Context, e contracts.Event) error {
 		if err := reporting.Consume(ctx, e); err != nil {
+			return err
+		}
+		if err := documents.Consume(ctx, e); err != nil {
 			return err
 		}
 		logger.Info("event published", "event_id", e.ID, "name", e.Name, "organization_id", e.OrganizationID)

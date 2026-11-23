@@ -3,6 +3,7 @@
 package config
 
 import (
+	"cmp"
 	"errors"
 	"log/slog"
 	"net/url"
@@ -25,6 +26,12 @@ type Config struct {
 	HTTPAddr    string
 	DatabaseURL Secret
 	S3Endpoint  string
+	// S3PublicEndpoint is the host browsers reach for signed links (default: S3Endpoint).
+	S3PublicEndpoint string
+	S3Region         string // default us-east-1
+	S3Bucket         string // default sf-documents
+	S3AccessKey      string
+	S3SecretKey      Secret
 }
 
 func Load() (Config, error) {
@@ -50,8 +57,17 @@ func Load() (Config, error) {
 		errs = append(errs, errors.New("S3_ENDPOINT must be an http(s) URL"))
 	}
 
+	public := cmp.Or(os.Getenv("S3_PUBLIC_ENDPOINT"), s3)
+	if u, err := url.Parse(public); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		errs = append(errs, errors.New("S3_PUBLIC_ENDPOINT must be an http(s) URL"))
+	}
+
 	if len(errs) > 0 {
 		return Config{}, errors.Join(errs...)
 	}
-	return Config{HTTPAddr: ":" + port, DatabaseURL: Secret(dbURL), S3Endpoint: s3}, nil
+	return Config{
+		HTTPAddr: ":" + port, DatabaseURL: Secret(dbURL), S3Endpoint: s3, S3PublicEndpoint: public,
+		S3Region: cmp.Or(os.Getenv("S3_REGION"), "us-east-1"), S3Bucket: cmp.Or(os.Getenv("S3_BUCKET"), "sf-documents"),
+		S3AccessKey: os.Getenv("S3_ACCESS_KEY"), S3SecretKey: Secret(os.Getenv("S3_SECRET_KEY")),
+	}, nil
 }

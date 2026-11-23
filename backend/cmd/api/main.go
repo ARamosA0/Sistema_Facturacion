@@ -21,6 +21,7 @@ import (
 	identityservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/service"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/config"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/db"
+	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/storage"
 	reportinghandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/reporting/handler"
 	reportingservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/reporting/service"
 	salescashhandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/salescash/handler"
@@ -61,6 +62,11 @@ func main() {
 		os.Exit(1)
 	}
 	defer pool.Close()
+	store, err := storage.New(cfg)
+	if err != nil {
+		logger.Error("invalid storage configuration", "error", err)
+		os.Exit(1)
+	}
 	if *createAdmin {
 		u, err := identityservice.New(pool).CreateAdmin(ctx, os.Getenv("ADMIN_EMAIL"), os.Getenv("ADMIN_PASSWORD"))
 		if err != nil {
@@ -73,7 +79,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           newAPI(pool),
+		Handler:           newAPI(pool, store),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -97,12 +103,12 @@ func main() {
 
 // newAPI wires every module on one pool. identity mounts the other modules'
 // routes under /organizations/{orgID}, behind its session and tenant checks.
-func newAPI(pool *pgxpool.Pool) http.Handler {
+func newAPI(pool *pgxpool.Pool, store reportingservice.Storage) http.Handler {
 	transportSvc := transportservice.New(pool)
 	return newRouter(identityhandler.New(identityservice.New(pool),
 		transporthandler.New(transportSvc).Routes,
 		salescashhandler.New(salescashservice.New(pool, transportSvc)).Routes,
-		reportinghandler.New(reportingservice.New(pool)).Routes,
+		reportinghandler.New(reportingservice.New(pool), reportingservice.NewDocuments(pool, store)).Routes,
 	).Routes)
 }
 
