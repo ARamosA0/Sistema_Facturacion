@@ -224,6 +224,7 @@ git commit -m "feat: close cash sessions and generate daily reports"
 **Interfaces:**
 - Consumes the cash/sales/report endpoints from tasks 3–4.
 - Produces worker routes `/cash`, `/sales/new`, `/sales/history`, `/reports/daily`; owner routes retain read-only history of every point.
+- Implemented 2026-11-23: worker routes `/cash`, `/sales/new`, `/reports/daily` (the existing `/sales` landing links to them); `/sales/history` (one row per sale) was not built: owners and workers read history through the daily report by date, with point of sale (owner), route and departure filters. Workers choose from `GET /departures/sellable` (route names included) since the departure list stays owner-only.
 
 - [ ] **Step 1: Write failing UI/e2e tests for open → sell → close and capacity conflict**
 

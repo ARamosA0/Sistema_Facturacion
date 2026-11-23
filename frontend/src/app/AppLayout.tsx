@@ -11,8 +11,14 @@ const navigation: Record<Role, { to: string; label: string }[]> = {
     { to: "/workers", label: "Trabajadores" },
     { to: "/routes", label: "Rutas" },
     { to: "/departures", label: "Salidas" },
+    { to: "/reports/daily", label: "Reporte diario" },
   ],
-  worker: [{ to: "/sales", label: "Ventas" }],
+  worker: [
+    { to: "/sales", label: "Ventas" },
+    { to: "/cash", label: "Caja" },
+    { to: "/sales/new", label: "Vender" },
+    { to: "/reports/daily", label: "Reporte diario" },
+  ],
 };
 
 export function AppLayout() {
@@ -25,7 +31,7 @@ export function AppLayout() {
         <span className="brand">Sistema de Facturación</span>
         <nav aria-label="Principal">
           {navigation[principal.role].map((item) => (
-            <NavLink key={item.to} to={item.to}>
+            <NavLink key={item.to} to={item.to} end>
               {item.label}
             </NavLink>
           ))}

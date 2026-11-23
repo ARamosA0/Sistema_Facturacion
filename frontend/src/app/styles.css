@@ -37,6 +37,7 @@ h2 { font-size: 1.1rem; margin: 2rem 0 0.75rem; }
 .auth-page .card { width: min(100%, 24rem); }
 
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; max-width: 32rem; }
+.card > h2:first-child { margin-top: 0; }
 
 .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 0.75rem 1rem; background: var(--surface); border-bottom: 1px solid var(--border); }
 .brand { font-weight: 600; }
@@ -45,7 +46,7 @@ h2 { font-size: 1.1rem; margin: 2rem 0 0.75rem; }
 .topbar nav a.active { color: var(--text); border-bottom-color: var(--accent); }
 .content { padding: 1.5rem 1rem; max-width: 60rem; margin: 0 auto; }
 
-.field { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; margin-bottom: 0.9rem; }
 .field label { font-weight: 500; font-size: 0.9rem; }
 .field input, .field select { font: inherit; padding: 0.5rem 0.6rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
 .field [aria-invalid="true"] { border-color: var(--danger); }

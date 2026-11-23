@@ -1,12 +1,17 @@
 import { z } from "zod";
 import {
+  cashCloseStatusSchema,
+  cashSessionSchema,
   createdOrganizationSchema,
+  dailySalesReportSchema,
   departureSchema,
   errorBodySchema,
   organizationSchema,
   pointOfSaleSchema,
   principalSchema,
   routeSchema,
+  saleSchema,
+  sellableDepartureSchema,
   userSchema,
 } from "./schemas";
 
@@ -33,8 +38,14 @@ export class ContractError extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, schema: z.ZodType<T> | null, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+async function request<T>(
+  method: string,
+  path: string,
+  schema: z.ZodType<T> | null,
+  body?: unknown,
+  extraHeaders: Record<string, string> = {},
+): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json", ...extraHeaders };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const res = await fetch(path, {
     method,
@@ -74,6 +85,12 @@ export interface CreateDepartureInput {
   capacity: number;
 }
 
+export interface RecordSaleInput {
+  cash_session_id: string;
+  departure_id: string;
+  passenger_count: number;
+}
+
 export const api = {
   me: () => request("GET", "/v1/me", principalSchema),
   signIn: (email: string, password: string) =>
@@ -103,6 +120,38 @@ export const api = {
     request("GET", `/v1/organizations/${id(orgId)}/departures`, z.array(departureSchema)),
   createDeparture: (orgId: string, input: CreateDepartureInput) =>
     request("POST", `/v1/organizations/${id(orgId)}/departures`, departureSchema, input),
+  sellableDepartures: (orgId: string) =>
+    request("GET", `/v1/organizations/${id(orgId)}/departures/sellable`, z.array(sellableDepartureSchema)),
+
+  /** The open session of the worker's point of sale, or null when the register is closed. */
+  currentCashSession: async (orgId: string) => {
+    try {
+      return await request("GET", `/v1/organizations/${id(orgId)}/cash-sessions/current`, cashSessionSchema);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return null;
+      throw err;
+    }
+  },
+  openCashSession: (orgId: string, openingAmount: number) =>
+    request("POST", `/v1/organizations/${id(orgId)}/cash-sessions`, cashSessionSchema, { opening_amount: openingAmount }),
+  closeCashSession: (orgId: string, sessionId: string, declaredAmount: number) =>
+    request("POST", `/v1/organizations/${id(orgId)}/cash-sessions/${id(sessionId)}/close`, cashSessionSchema, {
+      declared_amount: declaredAmount,
+    }),
+  cashCloseStatus: (orgId: string, sessionId: string) =>
+    request("GET", `/v1/organizations/${id(orgId)}/cash-sessions/${id(sessionId)}/report`, cashCloseStatusSchema),
+  /** Navigating here redirects to a short-lived signed link to the stored PDF. */
+  documentDownloadUrl: (orgId: string, documentId: string) =>
+    `/v1/organizations/${id(orgId)}/documents/${id(documentId)}/download`,
+
+  recordSale: (orgId: string, input: RecordSaleInput, idempotencyKey: string) =>
+    request("POST", `/v1/organizations/${id(orgId)}/sales`, saleSchema, input, { "Idempotency-Key": idempotencyKey }),
+
+  dailySales: (orgId: string, date: string, pointOfSaleId?: string) => {
+    const query = new URLSearchParams({ date });
+    if (pointOfSaleId) query.set("point_of_sale_id", pointOfSaleId);
+    return request("GET", `/v1/organizations/${id(orgId)}/reports/daily-sales?${query}`, dailySalesReportSchema);
+  },
 };
 
 /** User-facing (Spanish) message for an API failure; `overrides` maps error codes. */
@@ -118,6 +167,12 @@ export function errorMessage(err: unknown, overrides: Record<string, string> = {
         return "Ya existe un registro con esos datos.";
       case "validation_failed":
         return `Revisa el campo ${err.field ?? "indicado"}.`;
+      case "insufficient_capacity":
+        return "No hay cupos suficientes en esta salida.";
+      case "departure_not_sellable":
+        return "La salida ya partió o no está disponible para la venta.";
+      case "cash_session_closed":
+        return "La caja está cerrada. Abre una caja para continuar.";
       default:
         return "Ocurrió un error inesperado. Inténtalo de nuevo.";
     }

@@ -4,17 +4,10 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { api, errorMessage } from "../../shared/api/client";
 import { useOrganizationId } from "../../shared/auth/session";
+import { formatDateTime, formatSoles, toCents } from "../../shared/format";
 import { SelectField, TextField } from "../../shared/ui/fields";
 
 const capacityError = "Ingresa una capacidad entre 1 y 1000";
-
-// Exact string arithmetic: "45.5" → 4550 céntimos, no floating point.
-function toCents(soles: string): number {
-  const [whole, fraction = ""] = soles.split(".");
-  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
-}
-
-const soles = (cents: number) => `S/ ${(cents / 100).toFixed(2)}`;
 
 const schema = z.object({
   route_id: z.string().min(1, { error: "Elige una ruta" }),
@@ -81,8 +74,8 @@ export function DeparturesPage() {
             {departures.data.map((d) => (
               <tr key={d.id}>
                 <td>{routeName.get(d.route_id) ?? "—"}</td>
-                <td>{new Date(d.departure_at).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" })}</td>
-                <td>{soles(d.fare_amount)}</td>
+                <td>{formatDateTime(d.departure_at)}</td>
+                <td>{formatSoles(d.fare_amount)}</td>
                 <td>{d.capacity}</td>
                 <td>{d.sold_count}</td>
                 <td>{d.capacity - d.sold_count}</td>

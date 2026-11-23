@@ -56,8 +56,9 @@ cd backend && TEST_DATABASE_URL='postgres://facturacion:change-me-local-only@loc
   go test -tags=integration ./...
 ```
 
-La prueba E2E (Playwright) recorre admin → propietario → trabajador contra el stack levantado y necesita
-un admin existente:
+Las pruebas E2E (Playwright) corren contra el stack levantado (incluido el `worker`, que genera el PDF
+de cierre) y necesitan un admin existente. Recorren el alta admin → propietario → trabajador y la operación
+de agencia: abrir caja, vender, cerrar con arqueo, descargar el PDF y ver el reporte diario.
 
 ```bash
 cd frontend && E2E_ADMIN_EMAIL=admin@local.test E2E_ADMIN_PASSWORD='...' \

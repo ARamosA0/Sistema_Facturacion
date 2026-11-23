@@ -54,6 +54,71 @@ export const departureSchema = z.object({
   status: z.enum(["scheduled", "cancelled"]),
 });
 
+export const sellableDepartureSchema = departureSchema.extend({
+  origin: z.string(),
+  destination: z.string(),
+});
+
+const timestamp = z.iso.datetime({ offset: true });
+
+export const cashSessionSchema = z.object({
+  id: z.uuid(),
+  organization_id: z.uuid(),
+  point_of_sale_id: z.uuid(),
+  opened_by: z.uuid(),
+  opening_amount: z.int(), // céntimos
+  currency: z.literal("PEN"),
+  status: z.enum(["open", "closed"]),
+  opened_at: timestamp,
+  closed_at: timestamp.nullable(),
+  // Set at close; difference = declared - expected (negative: shortage).
+  expected_amount: z.int().nullable(),
+  declared_amount: z.int().nullable(),
+  difference_amount: z.int().nullable(),
+});
+
+export const saleSchema = z.object({
+  id: z.uuid(),
+  organization_id: z.uuid(),
+  cash_session_id: z.uuid(),
+  point_of_sale_id: z.uuid(),
+  seller_id: z.uuid(),
+  departure_id: z.uuid(),
+  passenger_count: z.int(),
+  unit_fare_amount: z.int(),
+  total_amount: z.int(),
+  currency: z.literal("PEN"),
+  payment_method: z.enum(["cash"]),
+  status: z.enum(["confirmed"]),
+  created_at: timestamp,
+});
+
+export const cashCloseStatusSchema = z.object({
+  status: z.enum(["pending", "ready"]),
+  document_id: z.uuid().nullable(),
+});
+
+const totalsSchema = z.object({ sales_count: z.int(), passenger_count: z.int(), total_amount: z.int() });
+
+export const dailySalesReportSchema = z.object({
+  date: z.iso.date(),
+  rows: z
+    .array(
+      totalsSchema.extend({
+        point_of_sale_id: z.uuid(),
+        route_id: z.uuid(),
+        departure_id: z.uuid(),
+        payment_method: z.enum(["cash"]),
+        route_origin: z.string(),
+        route_destination: z.string(),
+        departure_at: timestamp.nullable(),
+      }),
+    )
+    .nullable()
+    .transform((rows) => rows ?? []),
+  totals: totalsSchema,
+});
+
 export const errorBodySchema = z.object({
   error: z.string(),
   field: z.string().optional(),
@@ -66,3 +131,5 @@ export type PointOfSale = z.infer<typeof pointOfSaleSchema>;
 export type User = z.infer<typeof userSchema>;
 export type Route = z.infer<typeof routeSchema>;
 export type Departure = z.infer<typeof departureSchema>;
+export type CashSession = z.infer<typeof cashSessionSchema>;
+export type DailySalesRow = z.output<typeof dailySalesReportSchema>["rows"][number];

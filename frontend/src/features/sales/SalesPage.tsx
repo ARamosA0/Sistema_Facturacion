@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router";
 import { api, errorMessage } from "../../shared/api/client";
 import { useOrganizationId, usePrincipal } from "../../shared/auth/session";
 
-/** Worker landing. Cash sessions and ticket sales arrive in wave 1. */
+/** Worker landing: its point of sale and the way to the register and to selling. */
 export function SalesPage() {
   const orgId = useOrganizationId();
   const posId = usePrincipal().point_of_sale_id ?? "";
@@ -21,7 +22,9 @@ export function SalesPage() {
           Punto de venta: <strong>{pos.data.name}</strong>
         </p>
       )}
-      <p className="muted">La apertura de caja y la venta de pasajes estarán disponibles próximamente.</p>
+      <p>
+        Abre tu <Link to="/cash">caja</Link> y luego <Link to="/sales/new">vende pasajes</Link>.
+      </p>
     </section>
   );
 }

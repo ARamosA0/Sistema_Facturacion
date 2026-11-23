@@ -1,10 +1,13 @@
 import { Navigate, type RouteObject } from "react-router";
 import { SignInPage } from "../features/auth/SignInPage";
+import { CashPage } from "../features/cash/CashPage";
 import { DeparturesPage } from "../features/departures/DeparturesPage";
 import { OrganizationPage } from "../features/organization/OrganizationPage";
 import { OrganizationsPage } from "../features/organization/OrganizationsPage";
 import { PointsOfSalePage } from "../features/points-of-sale/PointsOfSalePage";
+import { DailyReportPage } from "../features/reports/DailyReportPage";
 import { RoutesPage } from "../features/routes/RoutesPage";
+import { NewSalePage } from "../features/sales/NewSalePage";
 import { SalesPage } from "../features/sales/SalesPage";
 import { WorkersPage } from "../features/workers/WorkersPage";
 import { HomeRedirect, RequireRole } from "../shared/auth/guards";
@@ -35,7 +38,15 @@ export const routes: RouteObject[] = [
           },
           {
             element: <RequireRole roles={["worker"]} />,
-            children: [{ path: "/sales", element: <SalesPage /> }],
+            children: [
+              { path: "/sales", element: <SalesPage /> },
+              { path: "/sales/new", element: <NewSalePage /> },
+              { path: "/cash", element: <CashPage /> },
+            ],
+          },
+          {
+            element: <RequireRole roles={["owner", "worker"]} />,
+            children: [{ path: "/reports/daily", element: <DailyReportPage /> }],
           },
         ],
       },

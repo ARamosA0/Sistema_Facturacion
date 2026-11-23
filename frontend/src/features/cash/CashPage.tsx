@@ -1,0 +1,117 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { api, errorMessage } from "../../shared/api/client";
+import type { CashSession } from "../../shared/api/schemas";
+import { useOrganizationId } from "../../shared/auth/session";
+import { formatDateTime, formatSoles, solesInput } from "../../shared/format";
+import { TextField } from "../../shared/ui/fields";
+import { currentSessionKey, useCurrentCashSession } from "./currentSession";
+
+const amountSchema = z.object({ amount: solesInput("Ingresa un monto en soles, p. ej. 50.00") });
+
+/** Worker register: open it with the counted cash, close it with the cash count. */
+export function CashPage() {
+  const orgId = useOrganizationId();
+  const client = useQueryClient();
+  const current = useCurrentCashSession();
+  const [closed, setClosed] = useState<CashSession | null>(null);
+  const openForm = useForm({ resolver: zodResolver(amountSchema), defaultValues: { amount: "" } });
+  const closeForm = useForm({ resolver: zodResolver(amountSchema), defaultValues: { amount: "" } });
+
+  const open = useMutation({
+    mutationFn: (v: z.output<typeof amountSchema>) => api.openCashSession(orgId, v.amount),
+    onSuccess: (session) => {
+      setClosed(null);
+      openForm.reset();
+      client.setQueryData(currentSessionKey(orgId), session);
+    },
+  });
+  const close = useMutation({
+    mutationFn: ({ sessionId, amount }: { sessionId: string; amount: number }) =>
+      api.closeCashSession(orgId, sessionId, amount),
+    onSuccess: (session) => {
+      setClosed(session);
+      closeForm.reset();
+      client.setQueryData(currentSessionKey(orgId), null);
+    },
+  });
+
+  return (
+    <section>
+      <h1>Caja</h1>
+      {current.isPending && <p className="muted">Cargando…</p>}
+      {current.isError && <p role="alert" className="form-error">{errorMessage(current.error)}</p>}
+      {closed && <CloseSummary session={closed} />}
+
+      {current.data === null && (
+        <form noValidate className="card" onSubmit={openForm.handleSubmit((v) => open.mutate(v))}>
+          <h2>Abrir caja</h2>
+          <TextField
+            label="Monto inicial (S/)"
+            inputMode="decimal"
+            error={openForm.formState.errors.amount?.message}
+            {...openForm.register("amount")}
+          />
+          {open.isError && <p role="alert" className="form-error">{errorMessage(open.error, { conflict: "Ya hay una caja abierta en tu punto de venta." })}</p>}
+          <button type="submit" disabled={open.isPending}>
+            Abrir caja
+          </button>
+        </form>
+      )}
+
+      {current.data && (
+        <form
+          noValidate
+          className="card"
+          onSubmit={closeForm.handleSubmit((v) => close.mutate({ sessionId: current.data!.id, amount: v.amount }))}
+        >
+          <h2>Caja abierta</h2>
+          <p>
+            Desde {formatDateTime(current.data.opened_at)} con {formatSoles(current.data.opening_amount)} iniciales.
+          </p>
+          <TextField
+            label="Efectivo contado (S/)"
+            inputMode="decimal"
+            error={closeForm.formState.errors.amount?.message}
+            {...closeForm.register("amount")}
+          />
+          {close.isError && <p role="alert" className="form-error">{errorMessage(close.error)}</p>}
+          <button type="submit" disabled={close.isPending}>
+            Cerrar caja
+          </button>
+        </form>
+      )}
+    </section>
+  );
+}
+
+/** Totals of a closed session; the PDF link appears once the worker has generated it. */
+function CloseSummary({ session }: { session: CashSession }) {
+  const orgId = useOrganizationId();
+  const status = useQuery({
+    queryKey: ["organizations", orgId, "cash-sessions", session.id, "report"],
+    queryFn: () => api.cashCloseStatus(orgId, session.id),
+    refetchInterval: (q) => (q.state.data?.status === "ready" ? false : 2000),
+  });
+  const difference = session.difference_amount ?? 0;
+  const label = difference < 0 ? " (faltante)" : difference > 0 ? " (sobrante)" : "";
+
+  return (
+    <div className="card" role="region" aria-label="Cierre de caja">
+      <h2>Caja cerrada</h2>
+      <p>Efectivo esperado: {formatSoles(session.expected_amount ?? 0)}</p>
+      <p>Efectivo declarado: {formatSoles(session.declared_amount ?? 0)}</p>
+      <p>
+        Diferencia: <strong>{formatSoles(difference) + label}</strong>
+      </p>
+      {status.data?.status === "ready" && status.data.document_id ? (
+        <a href={api.documentDownloadUrl(orgId, status.data.document_id)}>Descargar cierre (PDF)</a>
+      ) : (
+        <p className="muted">Generando el documento de cierre…</p>
+      )}
+    </div>
+  );
+}
