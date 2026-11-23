@@ -25,6 +25,7 @@ func New(svc *service.Service) *Handler { return &Handler{svc: svc} }
 func (h *Handler) Routes(r chi.Router) {
 	r.Post("/cash-sessions", h.openSession)
 	r.Get("/cash-sessions/current", h.currentSession)
+	r.Post("/cash-sessions/{sessionID}/close", h.closeSession)
 	r.Post("/sales", h.recordSale)
 }
 

@@ -11,7 +11,8 @@ import (
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/salescash/model"
 )
 
-const sessionColumns = `id, organization_id, point_of_sale_id, opened_by, opening_amount, currency, status, opened_at, closed_at`
+const sessionColumns = `id, organization_id, point_of_sale_id, opened_by, opening_amount, currency, status, opened_at, closed_at,
+	expected_amount, declared_amount, difference_amount`
 
 // InsertSession reports a point of sale that already has an open session as a conflict.
 func InsertSession(ctx context.Context, q querier, orgID, posID, openedBy uuid.UUID, openingAmount int64) (model.CashSession, error) {
@@ -36,6 +37,39 @@ func FindOpenSession(ctx context.Context, q querier, orgID, posID uuid.UUID) (mo
 func LockSession(ctx context.Context, tx pgx.Tx, orgID, id uuid.UUID) (model.CashSession, error) {
 	rows, _ := tx.Query(ctx, `SELECT `+sessionColumns+` FROM cash_sessions
 		WHERE organization_id = $1 AND id = $2 FOR SHARE`, orgID, id)
+	return oneSession(rows)
+}
+
+// LockSessionForClose takes the exclusive lock: it waits for in-flight sales
+// (which hold share locks) and makes later sales wait and see it closed.
+func LockSessionForClose(ctx context.Context, tx pgx.Tx, orgID, id uuid.UUID) (model.CashSession, error) {
+	rows, _ := tx.Query(ctx, `SELECT `+sessionColumns+` FROM cash_sessions
+		WHERE organization_id = $1 AND id = $2 FOR UPDATE`, orgID, id)
+	return oneSession(rows)
+}
+
+// SessionTotals are the persisted cash movements and sales of a session.
+type SessionTotals struct {
+	CashSalesAmount int64
+	SalesCount      int
+	PassengerCount  int
+}
+
+func Totals(ctx context.Context, tx pgx.Tx, orgID, id uuid.UUID) (SessionTotals, error) {
+	var t SessionTotals
+	err := tx.QueryRow(ctx, `
+		SELECT (SELECT coalesce(sum(amount), 0) FROM cash_movements WHERE organization_id = $1 AND cash_session_id = $2),
+		       count(*), coalesce(sum(passenger_count), 0)
+		FROM sales WHERE organization_id = $1 AND cash_session_id = $2`, orgID, id).
+		Scan(&t.CashSalesAmount, &t.SalesCount, &t.PassengerCount)
+	return t, err
+}
+
+func CloseSession(ctx context.Context, tx pgx.Tx, orgID, id uuid.UUID, expected, declared int64) (model.CashSession, error) {
+	rows, _ := tx.Query(ctx, `
+		UPDATE cash_sessions SET status = 'closed', closed_at = now(),
+			expected_amount = $3::bigint, declared_amount = $4::bigint, difference_amount = $4::bigint - $3::bigint
+		WHERE organization_id = $1 AND id = $2 RETURNING `+sessionColumns, orgID, id, expected, declared)
 	return oneSession(rows)
 }
 

@@ -63,6 +63,19 @@ func TestRecordCashSaleValidatesInputBeforeTouchingData(t *testing.T) {
 	}
 }
 
+func TestCloseSessionRejectsNegativeDeclaredAmountAndNonWorkers(t *testing.T) {
+	org := uuid.New()
+	_, err := New(nil, nil).CloseSession(context.Background(), worker(org), org, uuid.New(), -1)
+	var v contracts.ValidationError
+	if !errors.As(err, &v) || v.Field != "declared_amount" {
+		t.Fatalf("err = %v, want validation error on declared_amount", err)
+	}
+	owner := contracts.Principal{UserID: uuid.New(), Role: contracts.RoleOwner, OrganizationID: uuid.NullUUID{UUID: org, Valid: true}}
+	if _, err := New(nil, nil).CloseSession(context.Background(), owner, org, uuid.New(), 0); !errors.Is(err, contracts.ErrForbidden) {
+		t.Fatalf("owner close err = %v, want forbidden", err)
+	}
+}
+
 func TestOpenSessionRejectsNegativeOpeningAmount(t *testing.T) {
 	org := uuid.New()
 	_, err := New(nil, nil).OpenSession(context.Background(), worker(org), org, model.OpenSessionInput{OpeningAmount: -1})

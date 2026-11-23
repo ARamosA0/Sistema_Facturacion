@@ -270,6 +270,33 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/CashSession" } } }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /organizations/{orgID}/cash-sessions/{sessionID}/close:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: sessionID, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: >
+        Arqueo y cierre (solo el trabajador que abrió la caja). Esperado = monto inicial + movimientos de caja;
+        diferencia = declarado − esperado (negativa: faltante). Bloquea nuevas ventas y publica cash_session_closed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [declared_amount]
+              properties:
+                declared_amount: { type: integer, minimum: 0, description: efectivo contado en céntimos }
+      responses:
+        "200":
+          description: Cerrada
+          content: { application/json: { schema: { $ref: "#/components/schemas/CashSession" } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "`cash_session_closed`: ya estaba cerrada" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
   /organizations/{orgID}/sales:
     parameters: [{ $ref: "#/components/parameters/orgID" }]
     post:
@@ -376,6 +403,9 @@ components:
         status: { type: string, enum: [open, closed] }
         opened_at: { type: string, format: date-time }
         closed_at: { type: [string, "null"], format: date-time }
+        expected_amount: { type: [integer, "null"], description: al cierre; inicial + movimientos }
+        declared_amount: { type: [integer, "null"], description: al cierre; efectivo contado }
+        difference_amount: { type: [integer, "null"], description: al cierre; declarado − esperado }
     Sale:
       type: object
       properties:

@@ -21,6 +21,10 @@ type CashSession struct {
 	Status         string     `json:"status"`
 	OpenedAt       time.Time  `json:"opened_at"`
 	ClosedAt       *time.Time `json:"closed_at"`
+	// Set at close; DifferenceAmount = DeclaredAmount - ExpectedAmount (negative: shortage).
+	ExpectedAmount   *int64 `json:"expected_amount"`
+	DeclaredAmount   *int64 `json:"declared_amount"`
+	DifferenceAmount *int64 `json:"difference_amount"`
 }
 
 const SessionOpen = "open"

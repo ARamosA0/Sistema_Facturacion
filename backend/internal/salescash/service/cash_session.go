@@ -8,6 +8,7 @@ import (
 
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/contracts"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/audit"
+	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/outbox"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/salescash/model"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/salescash/repository"
 )
@@ -30,6 +31,53 @@ func (s *Service) OpenSession(ctx context.Context, p contracts.Principal, orgID 
 		return a.Record(ctx, event(ctx, p, orgID, "cash_session.opened", "cash_session", cs.ID, cs))
 	})
 	return cs, err
+}
+
+// CloseSession counts the register: expected cash comes only from the opening
+// amount and the session's persisted movements. Closing blocks later sales in
+// the same transaction and publishes the snapshot for the closing document.
+func (s *Service) CloseSession(ctx context.Context, p contracts.Principal, orgID, sessionID uuid.UUID, declared int64) (model.CashSession, error) {
+	if _, err := sellerPoint(p, orgID); err != nil {
+		return model.CashSession{}, err
+	}
+	if declared < 0 {
+		return model.CashSession{}, contracts.ValidationError{Field: "declared_amount"}
+	}
+	var closed model.CashSession
+	err := s.inTx(ctx, func(tx pgx.Tx, a *audit.Service) error {
+		open, err := repository.LockSessionForClose(ctx, tx, orgID, sessionID)
+		switch {
+		case err != nil:
+			return err
+		case open.OpenedBy != p.UserID:
+			return contracts.ErrForbidden
+		case open.Status != model.SessionOpen:
+			return model.ErrCashSessionClosed
+		}
+		totals, err := repository.Totals(ctx, tx, orgID, sessionID)
+		if err != nil {
+			return err
+		}
+		expected := open.OpeningAmount + totals.CashSalesAmount
+		if closed, err = repository.CloseSession(ctx, tx, orgID, sessionID, expected, declared); err != nil {
+			return err
+		}
+		e, err := contracts.NewEvent(contracts.EventCashSessionClosed, orgID, sessionID, audit.RequestMetaFrom(ctx).RequestID, contracts.CashSessionClosed{
+			CashSessionID: closed.ID, PointOfSaleID: closed.PointOfSaleID, OpenedBy: closed.OpenedBy,
+			OpenedAt: closed.OpenedAt, ClosedAt: *closed.ClosedAt, OpeningAmount: closed.OpeningAmount,
+			CashSalesAmount: totals.CashSalesAmount, ExpectedAmount: expected, DeclaredAmount: declared,
+			DifferenceAmount: *closed.DifferenceAmount, SalesCount: totals.SalesCount, PassengerCount: totals.PassengerCount,
+			Currency: closed.Currency,
+		})
+		if err != nil {
+			return err
+		}
+		if err := outbox.Enqueue(ctx, tx, e); err != nil {
+			return err
+		}
+		return a.Record(ctx, event(ctx, p, orgID, "cash_session.closed", "cash_session", closed.ID, closed))
+	})
+	return closed, err
 }
 
 // CurrentSession returns the open session of the worker's point of sale.
