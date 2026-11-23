@@ -126,4 +126,34 @@ describe("CashPage business day", () => {
     expect(link).toHaveAttribute("href", `${base}/documents/${DOC_ID}/download`);
     expect(screen.getByRole("button", { name: /abrir día/i })).toBeVisible(); // the next day can open
   });
+
+  // Any worker of the point may close the day: a stale page must catch up instead of getting stuck.
+  it("refreshes the day when another worker already closed it", async () => {
+    mockApi({
+      ...me,
+      ...noRegister,
+      [`GET ${base}/business-days/current`]: (_body, n) =>
+        n === 0 ? { status: 200, body: day } : { status: 404, body: { error: "not_found" } },
+      [`POST ${base}/business-days/${DAY_ID}/close`]: { status: 409, body: { error: "business_day_closed" } },
+    });
+    const { user } = renderApp("/cash");
+
+    await user.click(await screen.findByRole("button", { name: /cierre z/i }));
+    expect(await screen.findByRole("button", { name: /abrir día/i })).toBeVisible();
+  });
+
+  it("refreshes the day when opening a register finds it closed", async () => {
+    mockApi({
+      ...me,
+      ...noRegister,
+      [`GET ${base}/business-days/current`]: (_body, n) =>
+        n === 0 ? { status: 200, body: day } : { status: 404, body: { error: "not_found" } },
+      [`POST ${base}/cash-sessions`]: { status: 409, body: { error: "business_day_not_open" } },
+    });
+    const { user } = renderApp("/cash");
+
+    await user.type(await screen.findByLabelText(/monto inicial/i), "50");
+    await user.click(screen.getByRole("button", { name: /abrir caja/i }));
+    expect(await screen.findByRole("button", { name: /abrir día/i })).toBeVisible();
+  });
 });

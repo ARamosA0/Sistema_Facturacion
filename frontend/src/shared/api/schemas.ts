@@ -169,6 +169,7 @@ export type User = z.infer<typeof userSchema>;
 export type Route = z.infer<typeof routeSchema>;
 export type Departure = z.infer<typeof departureSchema>;
 export type CashSession = z.infer<typeof cashSessionSchema>;
+export type BusinessDay = z.infer<typeof businessDaySchema>;
 export type BusinessDayClose = z.infer<typeof businessDayCloseSchema>;
 export type BusinessDaySummary = z.infer<typeof businessDaySummarySchema>;
 export type DailySalesRow = z.output<typeof dailySalesReportSchema>["rows"][number];

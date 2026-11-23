@@ -1,0 +1,1 @@
+DROP INDEX cash_sessions_business_day;

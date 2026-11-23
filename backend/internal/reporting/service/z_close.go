@@ -16,6 +16,8 @@ import (
 // storeZClose renders the Z from its snapshot and the day's sales projection.
 // The worker delivers events in order and stops on a failure, so every sale
 // of the day is already projected when its Z arrives.
+// shortcut: that order is occurred_at from one API clock and one worker; with
+// several API replicas or workers, build the Z once its sales are projected.
 func (d *Documents) storeZClose(ctx context.Context, e contracts.Event) error {
 	var z contracts.BusinessDayClosed
 	if err := json.Unmarshal(e.Payload, &z); err != nil {
@@ -50,8 +52,8 @@ func ZClosePDF(z contracts.BusinessDayClosed, rows []model.DailySalesRow) ([]byt
 	for i, x := range z.Shifts {
 		lines = append(lines,
 			fmt.Sprintf("Turno %d: %s, %s a %s", i+1, x.OpenedBy, peru(x.OpenedAt), peru(x.ClosedAt)),
-			fmt.Sprintf("  Inicial %s · Ventas %s · Esperado %s · Declarado %s · Diferencia %s", soles(x.OpeningAmount),
-				soles(x.CashSalesAmount), soles(x.ExpectedAmount), soles(x.DeclaredAmount), difference(x.DifferenceAmount)))
+			fmt.Sprintf("  Inicial %s · Ventas %s · Esperado %s", soles(x.OpeningAmount), soles(x.CashSalesAmount), soles(x.ExpectedAmount)),
+			fmt.Sprintf("  Declarado %s · Diferencia %s", soles(x.DeclaredAmount), difference(x.DifferenceAmount)))
 	}
 	var byDeparture int64
 	for _, r := range rows {

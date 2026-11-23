@@ -9,7 +9,7 @@ import { useOrganizationId } from "../../shared/auth/session";
 import { formatDateTime, formatDifference, formatSoles, solesInput } from "../../shared/format";
 import { TextField } from "../../shared/ui/fields";
 import { BusinessDayCard } from "./BusinessDayCard";
-import { useCurrentBusinessDay } from "./businessDay";
+import { currentDayKey, useCurrentBusinessDay } from "./businessDay";
 import { currentSessionKey, useCurrentCashSession } from "./currentSession";
 
 const amountSchema = z.object({ amount: solesInput("Ingresa un monto en soles, p. ej. 50.00") });
@@ -34,6 +34,8 @@ export function CashPage() {
       openForm.reset();
       client.setQueryData(currentSessionKey(orgId), session);
     },
+    // business_day_not_open: another worker may have closed the day meanwhile.
+    onError: () => client.invalidateQueries({ queryKey: currentDayKey(orgId) }),
   });
   const close = useMutation({
     mutationFn: ({ sessionId, amount }: { sessionId: string; amount: number }) =>
@@ -51,7 +53,8 @@ export function CashPage() {
       {current.isPending && <p className="muted">Cargando…</p>}
       {current.isError && <p role="alert" className="form-error">{errorMessage(current.error)}</p>}
       {closed && <CloseSummary session={closed} />}
-      {current.isSuccess && <BusinessDayCard registerOpen={current.data !== null} />}
+      {day.isError && <p role="alert" className="form-error">{errorMessage(day.error)}</p>}
+      {current.isSuccess && day.isSuccess && <BusinessDayCard day={day.data} registerOpen={current.data !== null} />}
 
       {current.data === null && day.data && (
         <form noValidate className="card" onSubmit={openForm.handleSubmit((v) => open.mutate(v))}>

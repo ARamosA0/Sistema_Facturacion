@@ -73,3 +73,24 @@ func TestZClosePDFFitsOnePageWithManyDepartures(t *testing.T) {
 		t.Errorf("the total must cover every departure, also the ones cut")
 	}
 }
+
+// Helvetica 11pt fits about 90 characters between the margins: the shift's
+// difference, the key number of a Z, must not run off the page.
+func TestZClosePDFShiftDifferenceFitsThePageWidth(t *testing.T) {
+	opened, _ := time.Parse(time.RFC3339, "2026-11-23T13:00:00Z")
+	z := zClose(opened)
+	z.Shifts[0].OpeningAmount, z.Shifts[0].CashSalesAmount, z.Shifts[0].ExpectedAmount = 1_000_000, 9_999_900, 10_999_900
+	z.Shifts[0].DeclaredAmount, z.Shifts[0].DifferenceAmount = 10_999_000, -900
+	doc, err := ZClosePDF(z, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(doc, []byte("(  Declarado S/ 109990.00 \xb7 Diferencia -S/ 9.00 \\(faltante\\)) Tj")) {
+		t.Fatal("the shift's declared cash and difference must have a line of their own")
+	}
+	for _, line := range bytes.Split(doc, []byte(" Tj")) {
+		if i := bytes.LastIndexByte(line, '('); i >= 0 && len(line)-i > 90 {
+			t.Errorf("line too wide for the page: %s", line[i:])
+		}
+	}
+}

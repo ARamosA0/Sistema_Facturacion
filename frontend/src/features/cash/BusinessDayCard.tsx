@@ -1,20 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, errorMessage } from "../../shared/api/client";
-import type { BusinessDayClose } from "../../shared/api/schemas";
+import type { BusinessDay, BusinessDayClose } from "../../shared/api/schemas";
 import { useOrganizationId } from "../../shared/auth/session";
 import { formatDateTime, formatDifference, formatSoles } from "../../shared/format";
-import { currentDayKey, useCurrentBusinessDay } from "./businessDay";
+import { currentDayKey } from "./businessDay";
 
 /**
  * The point's operational day: opened by hand, closed with the Z once every
  * register of the day had its X close. There is no cut-off time.
  */
-export function BusinessDayCard({ registerOpen }: { registerOpen: boolean }) {
+export function BusinessDayCard({ day, registerOpen }: { day: BusinessDay | null; registerOpen: boolean }) {
   const orgId = useOrganizationId();
   const client = useQueryClient();
-  const day = useCurrentBusinessDay();
   const [closed, setClosed] = useState<BusinessDayClose | null>(null);
+  // Any worker of the point opens or closes the day: on a conflict this page is stale.
+  const refreshDay = () => client.invalidateQueries({ queryKey: currentDayKey(orgId) });
 
   const open = useMutation({
     mutationFn: () => api.openBusinessDay(orgId),
@@ -22,6 +23,7 @@ export function BusinessDayCard({ registerOpen }: { registerOpen: boolean }) {
       setClosed(null);
       client.setQueryData(currentDayKey(orgId), opened);
     },
+    onError: refreshDay,
   });
   const close = useMutation({
     mutationFn: (dayId: string) => api.closeBusinessDay(orgId, dayId),
@@ -29,13 +31,13 @@ export function BusinessDayCard({ registerOpen }: { registerOpen: boolean }) {
       setClosed(z);
       client.setQueryData(currentDayKey(orgId), null);
     },
+    onError: refreshDay,
   });
 
   return (
     <>
       {closed && <ZCloseSummary close={closed} />}
-      {day.isError && <p role="alert" className="form-error">{errorMessage(day.error)}</p>}
-      {day.data === null && (
+      {day === null && (
         <div className="card">
           <h2>Día operativo</h2>
           <p>No hay un día operativo abierto en tu punto de venta.</p>
@@ -45,13 +47,13 @@ export function BusinessDayCard({ registerOpen }: { registerOpen: boolean }) {
           </button>
         </div>
       )}
-      {day.data && (
+      {day && (
         <div className="card">
           <h2>Día operativo</h2>
-          <p>Abierto desde {formatDateTime(day.data.opened_at)}.</p>
+          <p>Abierto desde {formatDateTime(day.opened_at)}.</p>
           {registerOpen && <p className="muted">Cierra la caja con el cierre X antes del cierre Z.</p>}
           {close.isError && <p role="alert" className="form-error">{errorMessage(close.error)}</p>}
-          <button type="button" disabled={registerOpen || close.isPending} onClick={() => close.mutate(day.data!.id)}>
+          <button type="button" disabled={registerOpen || close.isPending} onClick={() => close.mutate(day.id)}>
             Cierre Z
           </button>
         </div>

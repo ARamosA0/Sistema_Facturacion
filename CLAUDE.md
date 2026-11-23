@@ -18,7 +18,7 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
   - Tarea 5 completa: pantallas del trabajador Caja/Vender/Reporte diario (owner: reporte con filtros),
     `GET /departures/sellable`, E2E `cash-sale-close` (necesita el worker corriendo para el PDF).
   - Tarea 6 completa: día operativo por punto de venta (000011), cierre X por caja y cierre Z del día con su PDF;
-    el reporte diario es por día operativo, no por fecha (000012). Abrir caja exige un día abierto.
+    el reporte diario es por día operativo, no por fecha (000012, índice en 000013). Abrir caja exige un día abierto.
   - Pruebas HTTP que cruzan módulos van en `cmd/api/*_integration_test.go` contra `newAPI(pool, store)`.
   - El worker entrega los eventos en proceso a los consumidores (`reporting`); cada consumidor es idempotente
     por `event.ID` (`outbox.FirstDelivery` o efectos que se pueden repetir).

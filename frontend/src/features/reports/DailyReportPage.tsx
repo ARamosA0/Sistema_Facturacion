@@ -32,6 +32,12 @@ export function DailyReportPage() {
     queryFn: () => api.businessDays(orgId, pointId || undefined),
   });
   const selected = dayId || days.data?.[0]?.id || "";
+  // Another day may lack the chosen route or departure.
+  const changeDay = (id: string) => {
+    setDayId(id);
+    setRoute("");
+    setDepartureId("");
+  };
   const report = useQuery({
     queryKey: ["organizations", orgId, "reports", "daily-sales", selected],
     queryFn: () => api.dailySales(orgId, selected),
@@ -66,7 +72,7 @@ export function DailyReportPage() {
             value={pointId}
             onChange={(e) => {
               setPointId(e.target.value);
-              setDayId(""); // the most recent day of the new choice
+              changeDay(""); // the most recent day of the new choice
             }}
           >
             <option value="">Todos</option>
@@ -78,7 +84,7 @@ export function DailyReportPage() {
           </SelectField>
         )}
         {!!days.data?.length && (
-          <SelectField label="Día operativo" value={selected} onChange={(e) => setDayId(e.target.value)}>
+          <SelectField label="Día operativo" value={selected} onChange={(e) => changeDay(e.target.value)}>
             {days.data.map((d) => (
               <option key={d.id} value={d.id}>
                 {dayLabel(d)}
