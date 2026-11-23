@@ -9,12 +9,14 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"slices"
 	"syscall"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/config"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/db"
 )
@@ -22,6 +24,7 @@ import (
 func main() {
 	healthcheck := flag.Bool("healthcheck", false, "probe the local /healthz endpoint and exit")
 	runMigrations := flag.Bool("migrate", false, "apply pending database migrations and exit")
+	createAdmin := flag.Bool("create-admin", false, "create a platform admin from ADMIN_EMAIL and ADMIN_PASSWORD and exit")
 	flag.Parse()
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 
@@ -42,13 +45,31 @@ func main() {
 		return
 	}
 
-	srv := &http.Server{
-		Addr:              cfg.HTTPAddr,
-		Handler:           newRouter(),
-		ReadHeaderTimeout: 5 * time.Second,
-	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	pool, err := db.Connect(ctx, cfg.DatabaseURL.Reveal())
+	if err != nil {
+		logger.Error("database unavailable", "error", err)
+		os.Exit(1)
+	}
+	defer pool.Close()
+	identitySvc := identity.NewService(pool)
+
+	if *createAdmin {
+		u, err := identitySvc.CreateAdmin(ctx, os.Getenv("ADMIN_EMAIL"), os.Getenv("ADMIN_PASSWORD"))
+		if err != nil {
+			logger.Error("create admin failed", "error", err)
+			os.Exit(1)
+		}
+		logger.Info("admin created", "user_id", u.ID)
+		return
+	}
+
+	srv := &http.Server{
+		Addr:              cfg.HTTPAddr,
+		Handler:           newRouter(identity.NewHandler(identitySvc).Routes),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
 
 	go func() {
 		logger.Info("api listening", "addr", cfg.HTTPAddr)
@@ -68,7 +89,8 @@ func main() {
 	logger.Info("api stopped")
 }
 
-func newRouter() http.Handler {
+// newRouter builds the HTTP router; each v1 function mounts a module's routes.
+func newRouter(v1 ...func(chi.Router)) http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, middleware.Recoverer)
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -80,6 +102,9 @@ func newRouter() http.Handler {
 			w.WriteHeader(http.StatusNotFound)
 			_, _ = w.Write([]byte(`{"error":"not_found"}`))
 		})
+		for mount := range slices.Values(v1) {
+			mount(r)
+		}
 	})
 	return r
 }

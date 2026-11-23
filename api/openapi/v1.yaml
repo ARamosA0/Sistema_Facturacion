@@ -1,0 +1,229 @@
+openapi: 3.1.0
+info:
+  title: Sistema de Facturación API
+  version: "1.0.0"
+  description: |
+    API pública versionada. La organización y el punto de venta del actor se derivan
+    siempre de la sesión (cookie `sf_session`), nunca del cuerpo de la solicitud.
+    Los cuerpos JSON rechazan campos desconocidos (400) y las mutaciones exigen
+    `Content-Type: application/json` (415). Los recursos de una organización ajena
+    responden 404 para no revelar su existencia. Toda acción del rol `admin` sobre
+    una organización queda auditada.
+servers:
+  - url: /v1
+security:
+  - session: []
+paths:
+  /auth/sign-in:
+    post:
+      summary: Inicia sesión y emite la cookie de sesión
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200":
+          description: Sesión creada. `Set-Cookie sf_session` (HttpOnly, Secure, SameSite=Lax).
+          content: { application/json: { schema: { $ref: "#/components/schemas/Principal" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "415": { $ref: "#/components/responses/Error" }
+  /auth/sign-out:
+    post:
+      summary: Revoca la sesión actual y borra la cookie
+      responses:
+        "204": { description: Sesión revocada }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /me:
+    get:
+      summary: Principal autenticado
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/Principal" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /organizations:
+    get:
+      summary: Lista todas las organizaciones (solo admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Organization" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Crea una organización con su primer propietario (solo admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [legal_name, owner]
+              properties:
+                legal_name: { type: string, minLength: 1 }
+                tax_id: { type: [string, "null"], pattern: "^[0-9]{11}$", description: RUC }
+                owner: { $ref: "#/components/schemas/NewCredentials" }
+      responses:
+        "201":
+          description: Creada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  organization: { $ref: "#/components/schemas/Organization" }
+                  owner: { $ref: "#/components/schemas/User" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    get:
+      summary: Organización del actor (cualquier miembro) o cualquiera (admin)
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/Organization" } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizations/{orgID}/points-of-sale:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    get:
+      summary: Lista puntos de venta (owner o admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/PointOfSale" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      summary: Crea un punto de venta (owner o admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1 }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/PointOfSale" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}/points-of-sale/{posID}:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: posID, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Punto de venta. Un trabajador solo puede leer el suyo (403 para cualquier otro).
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/PointOfSale" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizations/{orgID}/workers:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    post:
+      summary: Crea un trabajador asignado a un único punto de venta (owner o admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: "#/components/schemas/NewCredentials" }
+                - type: object
+                  required: [point_of_sale_id]
+                  properties:
+                    point_of_sale_id: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: El email ya existe (un trabajador no puede tener una segunda asignación) }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: sf_session }
+  parameters:
+    orgID: { name: orgID, in: path, required: true, schema: { type: string, format: uuid } }
+  schemas:
+    Role: { type: string, enum: [admin, owner, worker] }
+    Principal:
+      type: object
+      required: [user_id, role, organization_id, point_of_sale_id]
+      properties:
+        user_id: { type: string, format: uuid }
+        role: { $ref: "#/components/schemas/Role" }
+        organization_id: { type: [string, "null"], format: uuid, description: null para admin }
+        point_of_sale_id: { type: [string, "null"], format: uuid, description: solo para worker }
+    Organization:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        legal_name: { type: string }
+        tax_id: { type: [string, "null"] }
+    PointOfSale:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        name: { type: string }
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: [string, "null"], format: uuid }
+        email: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        point_of_sale_id: { type: [string, "null"], format: uuid }
+    NewCredentials:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 12, maxLength: 128 }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        field: { type: string }
+  responses:
+    Error:
+      description: Error
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Unauthorized:
+      description: Sin sesión válida; la cookie de sesión se borra
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Forbidden:
+      description: Rol sin permiso
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    NotFound:
+      description: No existe o pertenece a otra organización
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    ValidationFailed:
+      description: Campo inválido (`field` lo nombra)
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }

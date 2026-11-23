@@ -26,6 +26,19 @@ los contenedores; el frontend recarga en caliente y la API/worker se reinician c
 `docker compose restart api worker`. Los valores de `.env.example` son marcadores para un entorno
 local desechable; nunca versiones `.env` ni credenciales reales.
 
+## Primer acceso
+
+El rol `admin` (operador de plataforma) no pertenece a ninguna organización y solo se crea por
+línea de comandos. Con el stack levantado:
+
+```bash
+docker compose run --rm -e ADMIN_EMAIL=admin@local.test -e ADMIN_PASSWORD='una-clave-de-12+' \
+  migrate go run ./cmd/api -create-admin
+```
+
+El admin da de alta cada organización junto con su propietario (`POST /v1/organizations`); el
+propietario crea puntos de venta y trabajadores. Contrato HTTP: [`api/openapi/v1.yaml`](api/openapi/v1.yaml).
+
 ## Pruebas
 
 ```bash
