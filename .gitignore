@@ -1,0 +1,11 @@
+.env
+*.local
+.claude/settings.local.json
+node_modules/
+frontend/dist/
+backend/bin/
+*.test
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo

@@ -1,0 +1,33 @@
+# Sistema de Facturación — transporte interprovincial
+
+Plataforma multiempresa para venta de pasajes, caja y comprobantes electrónicos.
+Diseño y planes: [`docs/superpowers/`](docs/superpowers/). Política de pruebas: [`docs/testing/test-governance.md`](docs/testing/test-governance.md).
+
+## Desarrollo local
+
+Requisitos: Docker con Compose v2.
+
+```bash
+cp .env.example .env
+docker compose --profile development up --build
+```
+
+| Servicio | URL (solo localhost) | Descripción |
+| --- | --- | --- |
+| `web` | http://localhost:5173 | React + Vite; `/v1` se reenvía a la API |
+| `api` | http://localhost:8080 | Monolito Go modular (`/healthz`, `/v1`) |
+| `worker` | — | Consumidor de tareas en segundo plano |
+| `db` | localhost:5432 | PostgreSQL 18 (volumen `postgres_data`) |
+| `storage` | http://localhost:9000 | Emulador S3 (RustFS) |
+
+`.env` selecciona `compose.yaml` + `compose.dev.yaml` mediante `COMPOSE_FILE`: el código se monta en
+los contenedores; el frontend recarga en caliente y la API/worker se reinician con
+`docker compose restart api worker`. Los valores de `.env.example` son marcadores para un entorno
+local desechable; nunca versiones `.env` ni credenciales reales.
+
+## Pruebas
+
+```bash
+cd backend && go test ./...
+cd frontend && pnpm install && pnpm test --run
+```
