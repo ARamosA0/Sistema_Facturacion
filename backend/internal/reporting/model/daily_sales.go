@@ -7,10 +7,10 @@ import (
 	"github.com/google/uuid"
 )
 
-// DailySalesFilter selects one Peru calendar day (YYYY-MM-DD, empty = today)
-// and optionally one point of sale (uuid.Nil = every point).
+// DailySalesFilter selects one business day. Without it (uuid.Nil), the most
+// recent day of PointOfSaleID, or of the organization when that is uuid.Nil too.
 type DailySalesFilter struct {
-	Date          string
+	BusinessDayID uuid.UUID
 	PointOfSaleID uuid.UUID
 }
 
@@ -25,7 +25,7 @@ type DailySalesRow struct {
 	TotalAmount      int64      `json:"total_amount"`
 	RouteOrigin      string     `json:"route_origin"`
 	RouteDestination string     `json:"route_destination"`
-	DepartureAt      *time.Time `json:"departure_at"` // nil for rows projected before labels existed
+	DepartureAt      *time.Time `json:"departure_at"`
 }
 
 type DailySalesTotals struct {
@@ -34,8 +34,10 @@ type DailySalesTotals struct {
 	TotalAmount    int64 `json:"total_amount"`
 }
 
+// DailySalesReport is one business day's sales; BusinessDayID is nil while
+// the point (or organization) has no business day yet.
 type DailySalesReport struct {
-	Date   string           `json:"date"`
-	Rows   []DailySalesRow  `json:"rows"`
-	Totals DailySalesTotals `json:"totals"`
+	BusinessDayID *uuid.UUID       `json:"business_day_id"`
+	Rows          []DailySalesRow  `json:"rows"`
+	Totals        DailySalesTotals `json:"totals"`
 }

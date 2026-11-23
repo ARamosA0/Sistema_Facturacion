@@ -2,11 +2,12 @@ package model
 
 import "github.com/google/uuid"
 
-// CashCloseDocument field order matches the repository's column order.
+// CashCloseDocument is an X close (CashSessionID set) or a Z close document.
+// Field order matches the repository's column order.
 type CashCloseDocument struct {
 	ID             uuid.UUID
 	OrganizationID uuid.UUID
-	CashSessionID  uuid.UUID
+	CashSessionID  uuid.NullUUID
 	PointOfSaleID  uuid.UUID
 	ObjectKey      string
 }
@@ -16,7 +17,7 @@ const (
 	DocumentReady   = "ready"
 )
 
-// CashCloseStatus is "pending" until the worker stores the closing document.
+// CashCloseStatus is "pending" until the worker stores the closing document (X or Z).
 type CashCloseStatus struct {
 	Status     string     `json:"status"`
 	DocumentID *uuid.UUID `json:"document_id"`

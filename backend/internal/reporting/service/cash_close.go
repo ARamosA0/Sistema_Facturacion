@@ -25,7 +25,7 @@ type Storage interface {
 // downloadTTL bounds how long a signed download link works.
 const downloadTTL = 5 * time.Minute
 
-// Documents builds cash-close documents and hands out their download links.
+// Documents builds the X and Z closing documents and hands out their download links.
 type Documents struct {
 	pool  *pgxpool.Pool
 	store Storage
@@ -35,12 +35,20 @@ func NewDocuments(pool *pgxpool.Pool, store Storage) *Documents {
 	return &Documents{pool: pool, store: store}
 }
 
-// Consume builds the closing PDF from the cash_session_closed snapshot and
-// stores it. Redelivery rewrites the same object and keeps the first row.
+// Consume builds a closing PDF from the cash_session_closed (X) or
+// business_day_closed (Z) snapshot and stores it. Redelivery rewrites the
+// same object and keeps the first row.
 func (d *Documents) Consume(ctx context.Context, e contracts.Event) error {
-	if e.Name != contracts.EventCashSessionClosed {
-		return nil
+	switch e.Name {
+	case contracts.EventCashSessionClosed:
+		return d.storeCashClose(ctx, e)
+	case contracts.EventBusinessDayClosed:
+		return d.storeZClose(ctx, e)
 	}
+	return nil
+}
+
+func (d *Documents) storeCashClose(ctx context.Context, e contracts.Event) error {
 	var c contracts.CashSessionClosed
 	if err := json.Unmarshal(e.Payload, &c); err != nil {
 		return fmt.Errorf("decode event %s: %w", e.ID, err)
@@ -59,28 +67,37 @@ func (d *Documents) Consume(ctx context.Context, e contracts.Event) error {
 // CashClosePDF renders the closing snapshot; times in Peru time.
 // shortcut: shows IDs, not names; add a directory contract when owners ask for names.
 func CashClosePDF(c contracts.CashSessionClosed) ([]byte, error) {
-	difference := soles(c.DifferenceAmount)
-	switch {
-	case c.DifferenceAmount < 0:
-		difference += " (faltante)"
-	case c.DifferenceAmount > 0:
-		difference += " (sobrante)"
+	lines := []string{"Caja: " + c.CashSessionID.String()}
+	if c.BusinessDayID.Valid {
+		lines = append(lines, "Día operativo: "+c.BusinessDayID.UUID.String())
 	}
-	const layout = "02/01/2006 15:04"
-	return pdf.Text("Cierre de caja", []string{
-		"Caja: " + c.CashSessionID.String(),
-		"Punto de venta: " + c.PointOfSaleID.String(),
-		"Cajero: " + c.OpenedBy.String(),
-		"Apertura: " + c.OpenedAt.In(lima).Format(layout) + " (hora de Perú)",
-		"Cierre: " + c.ClosedAt.In(lima).Format(layout) + " (hora de Perú)",
+	return pdf.Text("Cierre de caja (X)", append(lines,
+		"Punto de venta: "+c.PointOfSaleID.String(),
+		"Cajero: "+c.OpenedBy.String(),
+		"Apertura: "+peru(c.OpenedAt)+" (hora de Perú)",
+		"Cierre: "+peru(c.ClosedAt)+" (hora de Perú)",
 		"",
 		fmt.Sprintf("Ventas: %d (%d pasajeros)", c.SalesCount, c.PassengerCount),
-		"Monto inicial: " + soles(c.OpeningAmount),
-		"Ventas en efectivo: " + soles(c.CashSalesAmount),
-		"Efectivo esperado: " + soles(c.ExpectedAmount),
-		"Efectivo declarado: " + soles(c.DeclaredAmount),
-		"Diferencia: " + difference,
-	})
+		"Monto inicial: "+soles(c.OpeningAmount),
+		"Ventas en efectivo: "+soles(c.CashSalesAmount),
+		"Efectivo esperado: "+soles(c.ExpectedAmount),
+		"Efectivo declarado: "+soles(c.DeclaredAmount),
+		"Diferencia: "+difference(c.DifferenceAmount),
+	))
+}
+
+// peru prints t as a Peru date and time.
+func peru(t time.Time) string { return t.In(lima).Format("02/01/2006 15:04") }
+
+// difference labels a cash count difference as shortage or surplus.
+func difference(cents int64) string {
+	switch {
+	case cents < 0:
+		return soles(cents) + " (faltante)"
+	case cents > 0:
+		return soles(cents) + " (sobrante)"
+	}
+	return soles(cents)
 }
 
 func soles(cents int64) string {
@@ -93,9 +110,14 @@ func soles(cents int64) string {
 
 // Status says whether a session's closing document is ready.
 func (d *Documents) Status(ctx context.Context, p contracts.Principal, orgID, sessionID uuid.UUID) (model.CashCloseStatus, error) {
-	doc, err := d.authorizedDocument(ctx, p, orgID, func() (model.CashCloseDocument, error) {
+	return d.status(ctx, p, orgID, func() (model.CashCloseDocument, error) {
 		return repository.FindDocumentBySession(ctx, d.pool, orgID, sessionID)
 	})
+}
+
+// status is "pending" while find finds no document yet.
+func (d *Documents) status(ctx context.Context, p contracts.Principal, orgID uuid.UUID, find func() (model.CashCloseDocument, error)) (model.CashCloseStatus, error) {
+	doc, err := d.authorizedDocument(ctx, p, orgID, find)
 	if errors.Is(err, contracts.ErrNotFound) {
 		return model.CashCloseStatus{Status: model.DocumentPending}, nil
 	}

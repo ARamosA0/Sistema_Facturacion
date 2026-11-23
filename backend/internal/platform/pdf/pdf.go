@@ -13,6 +13,9 @@ import (
 // maxLines fit on one A4 page below the title.
 const maxLines = 45
 
+// MaxLines lets a document that may grow cut itself to one page instead of failing.
+const MaxLines = maxLines
+
 // Text renders a title and lines on one A4 page. Characters outside
 // Windows-1252 (the font's WinAnsi encoding) print as '?'.
 func Text(title string, lines []string) ([]byte, error) {

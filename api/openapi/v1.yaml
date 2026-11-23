@@ -388,7 +388,7 @@ paths:
       - { $ref: "#/components/parameters/orgID" }
       - { name: documentID, in: path, required: true, schema: { type: string, format: uuid } }
     get:
-      summary: Redirige a un enlace firmado (válido 5 minutos) del PDF de cierre almacenado en S3
+      summary: Redirige a un enlace firmado (válido 5 minutos) del PDF de cierre (X o Z) almacenado en S3
       responses:
         "302": { description: "`Location`: enlace firmado de descarga" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -397,11 +397,12 @@ paths:
     parameters: [{ $ref: "#/components/parameters/orgID" }]
     get:
       summary: >
-        Ventas de un día (hora de Perú) por punto de venta, ruta, salida y medio de pago. Proyección alimentada
-        por sale_confirmed: refleja una venta segundos después de confirmarla. El trabajador solo ve su punto de venta.
+        Ventas de un día operativo (de la apertura al cierre Z) por ruta, salida y medio de pago. Proyección
+        alimentada por sale_confirmed: refleja una venta segundos después de confirmarla. El trabajador solo ve
+        los días de su punto de venta.
       parameters:
-        - { name: date, in: query, schema: { type: string, format: date }, description: "YYYY-MM-DD; por defecto hoy" }
-        - { name: point_of_sale_id, in: query, schema: { type: string, format: uuid }, description: "owner/admin: filtra un punto; worker: solo el suyo (otro → 403)" }
+        - { name: business_day_id, in: query, schema: { type: string, format: uuid }, description: "por defecto, el día más reciente (del punto, si se indica)" }
+        - { name: point_of_sale_id, in: query, schema: { type: string, format: uuid }, description: "elige el día más reciente de ese punto; worker: solo el suyo (otro → 403)" }
       responses:
         "200":
           description: OK
@@ -409,6 +410,41 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}/reports/business-days:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    get:
+      summary: >
+        Días operativos, del más reciente al más antiguo. Proyección de business_day_opened/closed. El trabajador
+        solo ve los de su punto de venta; owner/admin, los de toda la organización.
+      parameters:
+        - { name: point_of_sale_id, in: query, schema: { type: string, format: uuid }, description: "filtra un punto; worker: solo el suyo (otro → 403)" }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/BusinessDaySummary" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}/business-days/{dayID}/report:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: dayID, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: >
+        Estado del PDF del cierre Z: `pending` hasta que el worker lo genere, luego `ready` con su `document_id`
+        (se descarga con /documents/{documentID}/download). El trabajador solo ve los de su punto de venta.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [pending, ready] }
+                  document_id: { type: [string, "null"], format: uuid }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /organizations/{orgID}/sales:
     parameters: [{ $ref: "#/components/parameters/orgID" }]
     post:
@@ -583,10 +619,20 @@ components:
         payment_method: { type: string, enum: [cash] }
         status: { type: string, enum: [confirmed] }
         created_at: { type: string, format: date-time }
+    BusinessDaySummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        point_of_sale_id: { type: string, format: uuid }
+        status: { type: string, enum: [open, closed] }
+        opened_by: { type: string, format: uuid }
+        opened_at: { type: string, format: date-time }
+        closed_by: { type: [string, "null"], format: uuid }
+        closed_at: { type: [string, "null"], format: date-time }
     DailySalesReport:
       type: object
       properties:
-        date: { type: string, format: date }
+        business_day_id: { type: [string, "null"], format: uuid, description: el día reportado; null si aún no hay días }
         rows:
           type: array
           items:

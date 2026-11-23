@@ -27,7 +27,9 @@ func New(svc *service.Service, docs *service.Documents) *Handler {
 // Routes registers paths relative to /organizations/{orgID}.
 func (h *Handler) Routes(r chi.Router) {
 	r.Get("/reports/daily-sales", h.dailySales)
+	r.Get("/reports/business-days", h.businessDays)
 	r.Get("/cash-sessions/{sessionID}/report", h.cashCloseStatus)
+	r.Get("/business-days/{dayID}/report", h.dayCloseStatus)
 	r.Get("/documents/{documentID}/download", h.download)
 }
 
@@ -50,17 +52,43 @@ func (h *Handler) dailySales(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	f := model.DailySalesFilter{Date: r.URL.Query().Get("date")}
-	if v := r.URL.Query().Get("point_of_sale_id"); v != "" {
-		var err error
-		if f.PointOfSaleID, err = uuid.Parse(v); err != nil {
-			httpx.Fail(w, r, contracts.ValidationError{Field: "point_of_sale_id"})
-			return
-		}
+	var f model.DailySalesFilter
+	if !queryID(w, r, "business_day_id", &f.BusinessDayID) || !queryID(w, r, "point_of_sale_id", &f.PointOfSaleID) {
+		return
 	}
 	p, _ := contracts.PrincipalFrom(r.Context())
 	report, err := h.svc.DailySales(r.Context(), p, orgID, f)
 	httpx.Respond(w, r, http.StatusOK, report, err)
+}
+
+func (h *Handler) businessDays(w http.ResponseWriter, r *http.Request) {
+	orgID, _, ok := pathIDs(w, r, "")
+	if !ok {
+		return
+	}
+	var pointID uuid.UUID
+	if !queryID(w, r, "point_of_sale_id", &pointID) {
+		return
+	}
+	p, _ := contracts.PrincipalFrom(r.Context())
+	days, err := h.svc.BusinessDays(r.Context(), p, orgID, pointID)
+	httpx.Respond(w, r, http.StatusOK, days, err)
+}
+
+// queryID parses an optional UUID query parameter into dst (uuid.Nil when
+// absent); a malformed one is a validation error.
+func queryID(w http.ResponseWriter, r *http.Request, name string, dst *uuid.UUID) bool {
+	v := r.URL.Query().Get(name)
+	if v == "" {
+		return true
+	}
+	id, err := uuid.Parse(v)
+	if err != nil {
+		httpx.Fail(w, r, contracts.ValidationError{Field: name})
+		return false
+	}
+	*dst = id
+	return true
 }
 
 func (h *Handler) cashCloseStatus(w http.ResponseWriter, r *http.Request) {
@@ -70,6 +98,16 @@ func (h *Handler) cashCloseStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	p, _ := contracts.PrincipalFrom(r.Context())
 	status, err := h.docs.Status(r.Context(), p, orgID, sessionID)
+	httpx.Respond(w, r, http.StatusOK, status, err)
+}
+
+func (h *Handler) dayCloseStatus(w http.ResponseWriter, r *http.Request) {
+	orgID, dayID, ok := pathIDs(w, r, "dayID")
+	if !ok {
+		return
+	}
+	p, _ := contracts.PrincipalFrom(r.Context())
+	status, err := h.docs.DayStatus(r.Context(), p, orgID, dayID)
 	httpx.Respond(w, r, http.StatusOK, status, err)
 }
 

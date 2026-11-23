@@ -73,15 +73,13 @@ func TestDailySalesLimitsWorkerToOwnPointAndLetsOwnerFilterAllPoints(t *testing.
 	}
 	w.dailySales(a1, "?point_of_sale_id="+posB, http.StatusForbidden)
 
-	all := w.dailySales(owner, "", http.StatusOK)
-	if len(all.Rows) != 2 || all.Totals.SalesCount != 3 || all.Totals.PassengerCount != 3 || all.Totals.TotalAmount != 13500 {
-		t.Fatalf("owner report: %+v", all)
+	onlyB := w.dailySales(owner, "?point_of_sale_id="+posB, http.StatusOK)
+	if len(onlyB.Rows) != 1 || onlyB.Totals.SalesCount != 1 || onlyB.Totals.PassengerCount != 1 || onlyB.Totals.TotalAmount != 4500 {
+		t.Fatalf("owner report filtered by point B: %+v", onlyB)
 	}
-	onlyA := w.dailySales(owner, "?point_of_sale_id="+w.posA.String()+"&date="+all.Date, http.StatusOK)
+	onlyA := w.dailySales(owner, "?point_of_sale_id="+w.posA.String(), http.StatusOK)
 	if len(onlyA.Rows) != 1 || onlyA.Totals.TotalAmount != 9000 {
 		t.Fatalf("owner report filtered by point A: %+v", onlyA)
 	}
-	if other := w.dailySales(owner, "?date=2020-01-01", http.StatusOK); len(other.Rows) != 0 {
-		t.Fatalf("another day must be empty: %+v", other)
-	}
+	w.dailySales(owner, "?business_day_id="+uuid.NewString(), http.StatusNotFound)
 }

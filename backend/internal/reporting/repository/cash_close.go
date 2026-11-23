@@ -22,6 +22,20 @@ func InsertCashCloseDocument(ctx context.Context, pool *pgxpool.Pool, orgID, ses
 	return err
 }
 
+// InsertZCloseDocument keeps the first row of a business day: redelivery is a no-op.
+func InsertZCloseDocument(ctx context.Context, pool *pgxpool.Pool, orgID, dayID, posID uuid.UUID, key string) error {
+	_, err := pool.Exec(ctx, `
+		INSERT INTO cash_close_documents (organization_id, business_day_id, point_of_sale_id, object_key)
+		VALUES ($1, $2, $3, $4) ON CONFLICT (business_day_id) DO NOTHING`, orgID, dayID, posID, key)
+	return err
+}
+
+func FindDocumentByDay(ctx context.Context, pool *pgxpool.Pool, orgID, dayID uuid.UUID) (model.CashCloseDocument, error) {
+	rows, _ := pool.Query(ctx, `SELECT `+documentColumns+` FROM cash_close_documents
+		WHERE organization_id = $1 AND business_day_id = $2`, orgID, dayID)
+	return oneDocument(rows)
+}
+
 func FindDocumentBySession(ctx context.Context, pool *pgxpool.Pool, orgID, sessionID uuid.UUID) (model.CashCloseDocument, error) {
 	rows, _ := pool.Query(ctx, `SELECT `+documentColumns+` FROM cash_close_documents
 		WHERE organization_id = $1 AND cash_session_id = $2`, orgID, sessionID)

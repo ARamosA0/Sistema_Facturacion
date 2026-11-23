@@ -33,3 +33,16 @@ func TestCashReportPDFContainsSessionAndTotals(t *testing.T) {
 		}
 	}
 }
+
+func TestCashReportPDFNamesItsBusinessDay(t *testing.T) {
+	day := uuid.New()
+	doc, err := CashClosePDF(contracts.CashSessionClosed{
+		CashSessionID: uuid.New(), BusinessDayID: uuid.NullUUID{UUID: day, Valid: true}, Currency: "PEN",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(doc, []byte("D\xeda operativo: "+day.String())) {
+		t.Fatalf("PDF does not name business day %s", day)
+	}
+}
