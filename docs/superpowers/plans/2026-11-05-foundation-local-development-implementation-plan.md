@@ -138,6 +138,7 @@ git commit -m "feat: add tenant identity schema and immutable audit log"
 **Interfaces:**
 - Consumes: `audit.Service.Record`, PostgreSQL migrated in task 2.
 - Produces: `identity.Principal{UserID, OrganizationID, Role, PointOfSaleID}`.
+- Roles: `admin` (plataforma, sin organización; accede a todas con auditoría obligatoria — migración `000002_admin_role`), `owner`, `worker`. Para `admin`, `OrganizationID` del principal es nulo y la organización objetivo se toma de la ruta, siempre auditada.
 - Produces: `identity.Service.SignIn(ctx context.Context, email, password string) (identity.Session, error)` and `Require(role ...identity.Role) func(http.Handler) http.Handler`.
 - Produces endpoints `POST /v1/auth/sign-in`, `POST /v1/auth/sign-out`, `GET /v1/me`, `POST /v1/organizations`, `POST /v1/organizations/{id}/workers`.
 

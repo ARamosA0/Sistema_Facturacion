@@ -4,11 +4,16 @@ package db
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 	"testing"
+
+	"github.com/golang-migrate/migrate/v4/source/iofs"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/db/dbtest"
+	"github.com/ARamosA0/Sistema_Facturacion/backend/migrations"
 )
 
 func migratedPool(t *testing.T) *pgxpool.Pool {
@@ -72,8 +77,8 @@ func TestMigrateTwiceIsNoOp(t *testing.T) {
 	if err := pool.QueryRow(context.Background(), "SELECT version, dirty FROM schema_migrations").Scan(&version, &dirty); err != nil {
 		t.Fatalf("read schema_migrations: %v", err)
 	}
-	if version != 1 || dirty {
-		t.Fatalf("version=%d dirty=%v, want 1 clean", version, dirty)
+	if want := latestEmbeddedVersion(t); version != want || dirty {
+		t.Fatalf("version=%d dirty=%v, want %d clean", version, dirty, want)
 	}
 }
 
@@ -106,7 +111,7 @@ func TestUserConstraintsRejectInvalidAssignments(t *testing.T) {
 		{"owner with point of sale", orgA, "o2@example.test", "owner", &posA},
 		{"worker with point of another organization", orgA, "w2@example.test", "worker", &posB},
 		{"email already used, different case", orgB, "TAKEN@example.test", "owner", nil},
-		{"unknown role", orgA, "x@example.test", "admin", nil},
+		{"unknown role", orgA, "x@example.test", "superuser", nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -116,5 +121,28 @@ func TestUserConstraintsRejectInvalidAssignments(t *testing.T) {
 				t.Fatal("expected a constraint violation")
 			}
 		})
+	}
+}
+
+// latestEmbeddedVersion returns the highest migration version shipped in the binary.
+func latestEmbeddedVersion(t *testing.T) int {
+	t.Helper()
+	src, err := iofs.New(migrations.FS, ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := src.First()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for {
+		next, err := src.Next(v)
+		if errors.Is(err, fs.ErrNotExist) {
+			return int(v)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		v = next
 	}
 }

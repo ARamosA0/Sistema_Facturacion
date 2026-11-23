@@ -16,7 +16,7 @@ El objetivo no es ser, inicialmente, un sistema de despacho ni de asignación de
 | --- | --- |
 | Propietario de organización | Acceso total a su organización: perfil y datos tributarios, puntos de venta, trabajadores, rutas, salidas, métodos/credenciales de cobro, historial de ventas, cajas, reportes, documentos, configuración de SUNAT y suscripción. |
 | Trabajador | Está asignado exactamente a un punto de venta. Ve su perfil, abre/cierra sus sesiones de caja, registra ventas de ese punto y emite su reporte diario. No administra usuarios, organización, credenciales ni suscripción. |
-| Operador de plataforma | Rol interno, separado de las organizaciones, para soporte, configuración de planes, estado de suscripciones e incidencias. No podrá alterar ventas ni documentos tributarios de una organización sin dejar una auditoría explícita. |
+| Admin (operador de plataforma) | Rol interno (`admin`), sin organización propia, con acceso de lectura y modificación a todas las organizaciones: soporte, configuración de planes, estado de suscripciones e incidencias. Toda acción de un admin sobre una organización queda en auditoría con el admin como actor y la organización afectada; no podrá alterar ventas ni documentos tributarios sin esa auditoría explícita. Solo se crea mediante un comando interno, nunca desde la API pública. |
 
 Una organización puede tener muchos puntos de venta; cada trabajador pertenece a uno solo. Cada punto puede tener una o más cajas lógicas y credenciales de cobro propias.
 
