@@ -84,3 +84,22 @@ func TestOpenSessionRejectsNegativeOpeningAmount(t *testing.T) {
 		t.Fatalf("err = %v, want validation error on opening_amount", err)
 	}
 }
+
+func TestOnlyWorkersOperateBusinessDays(t *testing.T) {
+	org := uuid.New()
+	svc := New(nil, nil)
+	for _, p := range []contracts.Principal{
+		{UserID: uuid.New(), Role: contracts.RoleOwner, OrganizationID: uuid.NullUUID{UUID: org, Valid: true}},
+		{UserID: uuid.New(), Role: contracts.RoleAdmin},
+	} {
+		if _, err := svc.OpenBusinessDay(context.Background(), p, org); !errors.Is(err, contracts.ErrForbidden) {
+			t.Errorf("%s OpenBusinessDay err = %v, want forbidden", p.Role, err)
+		}
+		if _, err := svc.CurrentBusinessDay(context.Background(), p, org); !errors.Is(err, contracts.ErrForbidden) {
+			t.Errorf("%s CurrentBusinessDay err = %v, want forbidden", p.Role, err)
+		}
+		if _, err := svc.CloseBusinessDay(context.Background(), p, org, uuid.New()); !errors.Is(err, contracts.ErrForbidden) {
+			t.Errorf("%s CloseBusinessDay err = %v, want forbidden", p.Role, err)
+		}
+	}
+}

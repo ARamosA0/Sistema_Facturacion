@@ -13,6 +13,7 @@ const EventSaleConfirmed = "sale_confirmed"
 type SaleConfirmed struct {
 	SaleID           uuid.UUID `json:"sale_id"`
 	CashSessionID    uuid.UUID `json:"cash_session_id"`
+	BusinessDayID    uuid.UUID `json:"business_day_id"`
 	PointOfSaleID    uuid.UUID `json:"point_of_sale_id"`
 	SellerID         uuid.UUID `json:"seller_id"`
 	DepartureID      uuid.UUID `json:"departure_id"`

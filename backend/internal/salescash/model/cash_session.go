@@ -25,6 +25,8 @@ type CashSession struct {
 	ExpectedAmount   *int64 `json:"expected_amount"`
 	DeclaredAmount   *int64 `json:"declared_amount"`
 	DifferenceAmount *int64 `json:"difference_amount"`
+	// nil for registers opened before business days existed.
+	BusinessDayID *uuid.UUID `json:"business_day_id"`
 }
 
 const SessionOpen = "open"

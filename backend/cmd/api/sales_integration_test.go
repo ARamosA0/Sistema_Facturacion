@@ -156,6 +156,10 @@ type session struct {
 
 func (w *world) openSession(c *http.Client) session {
 	w.t.Helper()
+	// Registers open inside the point's business day, which may already be open.
+	if r := w.do(c, http.MethodPost, w.path("business-days"), nil); r.status != http.StatusCreated {
+		expectError(w.t, w.expect(r, http.StatusConflict), "business_day_open")
+	}
 	var s session
 	w.expect(w.do(c, http.MethodPost, w.path("cash-sessions"), map[string]any{"opening_amount": 5000}), http.StatusCreated).decode(w.t, &s)
 	return s
@@ -299,7 +303,7 @@ func TestFailedSaleDoesNotConsumeCapacity(t *testing.T) {
 	expectError(t, w.expect(w.sell(a1, uuid.NewString(), s.ID, 1), http.StatusConflict), "departure_not_sellable")
 
 	if w.soldCount() != 2 || w.count(`SELECT count(*) FROM sales`) != 1 || w.count(`SELECT count(*) FROM cash_movements`) != 1 ||
-		w.count(`SELECT count(*) FROM capacity_reservations`) != 1 || w.count(`SELECT count(*) FROM outbox_events`) != 1 {
+		w.count(`SELECT count(*) FROM capacity_reservations`) != 1 || w.count(`SELECT count(*) FROM outbox_events WHERE name = 'sale_confirmed'`) != 1 {
 		t.Fatalf("a failed sale left data behind (sold_count=%d)", w.soldCount())
 	}
 }

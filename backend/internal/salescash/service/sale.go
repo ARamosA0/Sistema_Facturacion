@@ -65,6 +65,8 @@ func (s *Service) RecordCashSale(ctx context.Context, p contracts.Principal, org
 			return contracts.ErrForbidden
 		case session.Status != model.SessionOpen:
 			return model.ErrCashSessionClosed
+		case session.BusinessDayID == nil: // opened before business days: the sale would count in no day
+			return model.ErrBusinessDayNotOpen
 		}
 
 		saleID, err := uuid.NewV7()
@@ -90,7 +92,8 @@ func (s *Service) RecordCashSale(ctx context.Context, p contracts.Principal, org
 			return err
 		}
 		e, err := contracts.NewEvent(contracts.EventSaleConfirmed, orgID, sale.ID, audit.RequestMetaFrom(ctx).RequestID, contracts.SaleConfirmed{
-			SaleID: sale.ID, CashSessionID: sale.CashSessionID, PointOfSaleID: sale.PointOfSaleID, SellerID: sale.SellerID,
+			SaleID: sale.ID, CashSessionID: sale.CashSessionID, BusinessDayID: *session.BusinessDayID,
+			PointOfSaleID: sale.PointOfSaleID, SellerID: sale.SellerID,
 			DepartureID: sale.DepartureID, RouteID: r.RouteID, RouteOrigin: r.RouteOrigin, RouteDestination: r.RouteDestination,
 			DepartureAt: r.DepartureAt, PassengerCount: sale.PassengerCount, TotalAmount: sale.TotalAmount,
 			Currency: sale.Currency, PaymentMethod: sale.PaymentMethod,

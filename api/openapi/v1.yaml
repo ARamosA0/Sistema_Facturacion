@@ -257,10 +257,54 @@ paths:
                         destination: { type: string }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /organizations/{orgID}/business-days:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    post:
+      summary: >
+        Abre el día operativo del punto de venta del trabajador (solo worker; sin cuerpo). No hay hora de corte:
+        el día dura hasta su cierre Z. Publica business_day_opened.
+      responses:
+        "201":
+          description: Abierto
+          content: { application/json: { schema: { $ref: "#/components/schemas/BusinessDay" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`business_day_open`: el punto de venta tiene un día sin cierre Z"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /organizations/{orgID}/business-days/current:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    get:
+      summary: Día operativo abierto del punto de venta del trabajador (solo worker); 404 si no hay ninguno
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/BusinessDay" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizations/{orgID}/business-days/{dayID}/close:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: dayID, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: >
+        Cierre Z (cualquier trabajador del punto de venta del día; sin cuerpo). Exige que todas las cajas del día
+        tengan su cierre X. Publica business_day_closed con el resumen que devuelve.
+      responses:
+        "200":
+          description: Cerrado
+          content: { application/json: { schema: { $ref: "#/components/schemas/BusinessDayClose" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`cash_session_open` (falta el cierre X de una caja) o `business_day_closed` (ya tenía Z)"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /organizations/{orgID}/cash-sessions:
     parameters: [{ $ref: "#/components/parameters/orgID" }]
     post:
-      summary: Abre la caja del punto de venta del trabajador (solo worker). Una sesión abierta por punto de venta.
+      summary: >
+        Abre la caja del punto de venta del trabajador (solo worker) dentro de su día operativo abierto.
+        Una sesión abierta por punto de venta.
       requestBody:
         required: true
         content:
@@ -278,7 +322,9 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: El punto de venta ya tiene una caja abierta }
+        "409":
+          description: "`conflict` (el punto de venta ya tiene una caja abierta) o `business_day_not_open`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "422": { $ref: "#/components/responses/ValidationFailed" }
   /organizations/{orgID}/cash-sessions/current:
     parameters: [{ $ref: "#/components/parameters/orgID" }]
@@ -296,7 +342,7 @@ paths:
       - { name: sessionID, in: path, required: true, schema: { type: string, format: uuid } }
     post:
       summary: >
-        Arqueo y cierre (solo el trabajador que abrió la caja). Esperado = monto inicial + movimientos de caja;
+        Cierre X: arqueo y cierre (solo el trabajador que abrió la caja). Esperado = monto inicial + movimientos de caja;
         diferencia = declarado − esperado (negativa: faltante). Bloquea nuevas ventas y publica cash_session_closed.
       requestBody:
         required: true
@@ -399,7 +445,8 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: >
-            `cash_session_closed`, `insufficient_capacity`, `departure_not_sellable` (partió o no está programada)
+            `cash_session_closed`, `business_day_not_open` (caja abierta antes de existir los días operativos),
+            `insufficient_capacity`, `departure_not_sellable` (partió o no está programada)
             o `conflict` (la Idempotency-Key ya se usó para otra venta)
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "422": { $ref: "#/components/responses/ValidationFailed" }
@@ -472,6 +519,54 @@ components:
         expected_amount: { type: [integer, "null"], description: al cierre; inicial + movimientos }
         declared_amount: { type: [integer, "null"], description: al cierre; efectivo contado }
         difference_amount: { type: [integer, "null"], description: al cierre; declarado − esperado }
+        business_day_id: { type: [string, "null"], format: uuid, description: null en cajas previas a los días operativos }
+    BusinessDay:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        point_of_sale_id: { type: string, format: uuid }
+        status: { type: string, enum: [open, closed] }
+        opened_by: { type: string, format: uuid }
+        opened_at: { type: string, format: date-time }
+        closed_by: { type: [string, "null"], format: uuid }
+        closed_at: { type: [string, "null"], format: date-time }
+    ShiftClose:
+      type: object
+      description: Cierre X de una caja del día (montos en céntimos)
+      properties:
+        cash_session_id: { type: string, format: uuid }
+        business_day_id: { type: string, format: uuid }
+        point_of_sale_id: { type: string, format: uuid }
+        opened_by: { type: string, format: uuid }
+        opened_at: { type: string, format: date-time }
+        closed_at: { type: string, format: date-time }
+        opening_amount: { type: integer }
+        cash_sales_amount: { type: integer }
+        expected_amount: { type: integer }
+        declared_amount: { type: integer }
+        difference_amount: { type: integer, description: declarado − esperado }
+        sales_count: { type: integer }
+        passenger_count: { type: integer }
+        currency: { type: string, enum: [PEN] }
+    BusinessDayClose:
+      type: object
+      description: Resumen del cierre Z; los montos son la suma de los cierres X del día (céntimos)
+      properties:
+        business_day_id: { type: string, format: uuid }
+        point_of_sale_id: { type: string, format: uuid }
+        opened_by: { type: string, format: uuid }
+        opened_at: { type: string, format: date-time }
+        closed_by: { type: string, format: uuid }
+        closed_at: { type: string, format: date-time }
+        shifts: { type: array, items: { $ref: "#/components/schemas/ShiftClose" }, description: en orden de apertura }
+        cash_sales_amount: { type: integer }
+        expected_amount: { type: integer }
+        declared_amount: { type: integer }
+        difference_amount: { type: integer }
+        sales_count: { type: integer }
+        passenger_count: { type: integer }
+        currency: { type: string, enum: [PEN] }
     Sale:
       type: object
       properties:

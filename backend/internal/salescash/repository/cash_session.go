@@ -12,13 +12,13 @@ import (
 )
 
 const sessionColumns = `id, organization_id, point_of_sale_id, opened_by, opening_amount, currency, status, opened_at, closed_at,
-	expected_amount, declared_amount, difference_amount`
+	expected_amount, declared_amount, difference_amount, business_day_id`
 
 // InsertSession reports a point of sale that already has an open session as a conflict.
-func InsertSession(ctx context.Context, q querier, orgID, posID, openedBy uuid.UUID, openingAmount int64) (model.CashSession, error) {
+func InsertSession(ctx context.Context, q querier, orgID, posID, dayID, openedBy uuid.UUID, openingAmount int64) (model.CashSession, error) {
 	rows, _ := q.Query(ctx, `
-		INSERT INTO cash_sessions (organization_id, point_of_sale_id, opened_by, opening_amount)
-		VALUES ($1, $2, $3, $4) RETURNING `+sessionColumns, orgID, posID, openedBy, openingAmount)
+		INSERT INTO cash_sessions (organization_id, point_of_sale_id, business_day_id, opened_by, opening_amount)
+		VALUES ($1, $2, $3, $4, $5) RETURNING `+sessionColumns, orgID, posID, dayID, openedBy, openingAmount)
 	s, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[model.CashSession])
 	if pgCode(err) == pgUniqueViolation {
 		return model.CashSession{}, contracts.ErrConflict

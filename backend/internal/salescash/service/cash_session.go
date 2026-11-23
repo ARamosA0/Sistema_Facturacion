@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -14,7 +15,8 @@ import (
 )
 
 // OpenSession opens the register of the worker's point of sale with the cash
-// counted at opening. A point with an open session is a conflict.
+// counted at opening, inside the point's open business day. A point with an
+// open session is a conflict.
 func (s *Service) OpenSession(ctx context.Context, p contracts.Principal, orgID uuid.UUID, in model.OpenSessionInput) (model.CashSession, error) {
 	posID, err := sellerPoint(p, orgID)
 	if err != nil {
@@ -25,7 +27,14 @@ func (s *Service) OpenSession(ctx context.Context, p contracts.Principal, orgID 
 	}
 	var cs model.CashSession
 	err = s.inTx(ctx, func(tx pgx.Tx, a *audit.Service) error {
-		if cs, err = repository.InsertSession(ctx, tx, orgID, posID, p.UserID, in.OpeningAmount); err != nil {
+		day, err := repository.LockOpenDay(ctx, tx, orgID, posID)
+		if errors.Is(err, contracts.ErrNotFound) {
+			return model.ErrBusinessDayNotOpen
+		}
+		if err != nil {
+			return err
+		}
+		if cs, err = repository.InsertSession(ctx, tx, orgID, posID, day.ID, p.UserID, in.OpeningAmount); err != nil {
 			return err
 		}
 		return a.Record(ctx, event(ctx, p, orgID, "cash_session.opened", "cash_session", cs.ID, cs))
@@ -63,7 +72,7 @@ func (s *Service) CloseSession(ctx context.Context, p contracts.Principal, orgID
 			return err
 		}
 		e, err := contracts.NewEvent(contracts.EventCashSessionClosed, orgID, sessionID, audit.RequestMetaFrom(ctx).RequestID, contracts.CashSessionClosed{
-			CashSessionID: closed.ID, PointOfSaleID: closed.PointOfSaleID, OpenedBy: closed.OpenedBy,
+			CashSessionID: closed.ID, BusinessDayID: nullable(closed.BusinessDayID), PointOfSaleID: closed.PointOfSaleID, OpenedBy: closed.OpenedBy,
 			OpenedAt: closed.OpenedAt, ClosedAt: *closed.ClosedAt, OpeningAmount: closed.OpeningAmount,
 			CashSalesAmount: totals.CashSalesAmount, ExpectedAmount: expected, DeclaredAmount: declared,
 			DifferenceAmount: *closed.DifferenceAmount, SalesCount: totals.SalesCount, PassengerCount: totals.PassengerCount,
@@ -87,4 +96,11 @@ func (s *Service) CurrentSession(ctx context.Context, p contracts.Principal, org
 		return model.CashSession{}, err
 	}
 	return repository.FindOpenSession(ctx, s.pool, orgID, posID)
+}
+
+func nullable(id *uuid.UUID) uuid.NullUUID {
+	if id == nil {
+		return uuid.NullUUID{}
+	}
+	return uuid.NullUUID{UUID: *id, Valid: true}
 }

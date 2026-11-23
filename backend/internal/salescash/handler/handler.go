@@ -23,6 +23,9 @@ func New(svc *service.Service) *Handler { return &Handler{svc: svc} }
 
 // Routes registers paths relative to /organizations/{orgID}.
 func (h *Handler) Routes(r chi.Router) {
+	r.Post("/business-days", h.openBusinessDay)
+	r.Get("/business-days/current", h.currentBusinessDay)
+	r.Post("/business-days/{dayID}/close", h.closeBusinessDay)
 	r.Post("/cash-sessions", h.openSession)
 	r.Get("/cash-sessions/current", h.currentSession)
 	r.Post("/cash-sessions/{sessionID}/close", h.closeSession)
@@ -38,11 +41,22 @@ func orgParam(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 	return id, true
 }
 
+// conflicts are salescash's own business conflicts and their error codes.
+var conflicts = map[error]string{
+	model.ErrCashSessionClosed:  "cash_session_closed",
+	model.ErrCashSessionOpen:    "cash_session_open",
+	model.ErrBusinessDayOpen:    "business_day_open",
+	model.ErrBusinessDayNotOpen: "business_day_not_open",
+	model.ErrBusinessDayClosed:  "business_day_closed",
+}
+
 // fail maps salescash's own errors; the shared ones go through httpx.Fail.
 func fail(w http.ResponseWriter, r *http.Request, err error) {
-	if errors.Is(err, model.ErrCashSessionClosed) {
-		httpx.WriteError(w, http.StatusConflict, "cash_session_closed")
-		return
+	for target, code := range conflicts {
+		if errors.Is(err, target) {
+			httpx.WriteError(w, http.StatusConflict, code)
+			return
+		}
 	}
 	httpx.Fail(w, r, err)
 }
