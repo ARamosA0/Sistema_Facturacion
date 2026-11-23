@@ -33,6 +33,10 @@ func Fail(w http.ResponseWriter, r *http.Request, err error) {
 		WriteError(w, http.StatusNotFound, "not_found")
 	case errors.Is(err, contracts.ErrConflict):
 		WriteError(w, http.StatusConflict, "conflict")
+	case errors.Is(err, contracts.ErrInsufficientCapacity):
+		WriteError(w, http.StatusConflict, "insufficient_capacity")
+	case errors.Is(err, contracts.ErrDepartureNotSellable):
+		WriteError(w, http.StatusConflict, "departure_not_sellable")
 	default:
 		slog.ErrorContext(r.Context(), "request failed", "error", err, "request_id", middleware.GetReqID(r.Context()))
 		WriteError(w, http.StatusInternalServerError, "internal_error")

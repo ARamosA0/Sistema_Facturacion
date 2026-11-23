@@ -15,11 +15,14 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	identityhandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/handler"
 	identityservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/service"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/config"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/db"
+	salescashhandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/salescash/handler"
+	salescashservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/salescash/service"
 	transporthandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/transport/handler"
 	transportservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/transport/service"
 )
@@ -56,10 +59,8 @@ func main() {
 		os.Exit(1)
 	}
 	defer pool.Close()
-	identitySvc := identityservice.New(pool)
-
 	if *createAdmin {
-		u, err := identitySvc.CreateAdmin(ctx, os.Getenv("ADMIN_EMAIL"), os.Getenv("ADMIN_PASSWORD"))
+		u, err := identityservice.New(pool).CreateAdmin(ctx, os.Getenv("ADMIN_EMAIL"), os.Getenv("ADMIN_PASSWORD"))
 		if err != nil {
 			logger.Error("create admin failed", "error", err)
 			os.Exit(1)
@@ -70,7 +71,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           newRouter(identityhandler.New(identitySvc, transporthandler.New(transportservice.New(pool)).Routes).Routes),
+		Handler:           newAPI(pool),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -90,6 +91,16 @@ func main() {
 		os.Exit(1)
 	}
 	logger.Info("api stopped")
+}
+
+// newAPI wires every module on one pool. identity mounts the other modules'
+// routes under /organizations/{orgID}, behind its session and tenant checks.
+func newAPI(pool *pgxpool.Pool) http.Handler {
+	transportSvc := transportservice.New(pool)
+	return newRouter(identityhandler.New(identityservice.New(pool),
+		transporthandler.New(transportSvc).Routes,
+		salescashhandler.New(salescashservice.New(pool, transportSvc)).Routes,
+	).Routes)
 }
 
 // newRouter builds the HTTP router; each v1 function mounts a module's routes.

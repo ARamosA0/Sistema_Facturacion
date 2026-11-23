@@ -139,6 +139,7 @@ git commit -m "feat: reserve departure capacity atomically"
 - Produces `salescash.Service.RecordCashSale(ctx context.Context, principal identity.Principal, key string, input CreateSaleInput) (Sale, error)`.
 - `CreateSaleInput` contains `CashSessionID`, `DepartureID`, `PassengerCount`, `UnitFareAmount`, `PassengerData`; the server calculates total and records `PaymentMethodCash`.
 - Produces `POST /v1/cash-sessions`, `POST /v1/sales`, `GET /v1/cash-sessions/current`.
+- Implemented 2026-11-23 with the user's decisions: one logical register per point of sale (one open session per point, operated only by the worker who opened it); no passenger data yet (only `PassengerCount`); no `UnitFareAmount` from the client, the server takes the departure's fare. Paths live under `/v1/organizations/{orgID}/…`; the `Idempotency-Key` is unique per organization (only `POST /sales` uses it) and concurrent retries are serialized with a transaction-scoped advisory lock. Migration `000006_cash_sales`; cross-module HTTP tests live in `cmd/api/sales_integration_test.go` because a domain cannot import another.
 
 - [ ] **Step 1: Write failing tests for closed/wrong-point sale, idempotency and atomic capacity rollback**
 

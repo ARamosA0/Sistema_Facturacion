@@ -12,7 +12,9 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
 - Plan en curso: Ola 1 — `docs/superpowers/plans/2026-11-05-transport-sales-implementation-plan.md`
   - Tarea 1 completa: rutas y salidas (`internal/transport`, migración 000004, pantallas Rutas/Salidas del owner).
   - Tarea 2 completa: reserva de cupos (`contracts.CapacityGateway`, migración 000005, prueba concurrente).
-  - Siguiente: Tarea 3 — apertura de caja y venta en efectivo idempotente (`internal/salescash`).
+  - Tarea 3 completa: caja y venta en efectivo idempotente (`internal/salescash`, migración 000006).
+  - Siguiente: Tarea 4 — arqueo, cierre y documento diario.
+  - Pruebas HTTP que cruzan módulos van en `cmd/api/*_integration_test.go` contra `newAPI(pool)`.
   - Las migraciones del plan (`000002_*`, `000003_*`) ya están ocupadas: usar el siguiente número libre.
 - Contrato HTTP: `api/openapi/v1.yaml` — actualizarlo junto con cualquier cambio de endpoint.
 - Si un cambio altera un requisito, actualizar spec/plan en el mismo commit.

@@ -41,6 +41,7 @@ Una organización puede tener muchos puntos de venta; cada trabajador pertenece 
    - Una venta solo puede registrarse dentro de una sesión de caja abierta por un trabajador habilitado en su punto de venta.
    - Apertura con fecha/hora, trabajador, caja y monto inicial; registro de ventas y movimientos autorizados; cierre con arqueo, diferencias, reporte y documento de cierre.
    - Toda venta queda ligada a organización, punto de venta, caja, trabajador, salida, cantidad de pasajeros, medio de pago y estado.
+   - Primera versión (decidido 2026-11-23): una caja lógica por punto de venta, con una sola sesión abierta operada por el trabajador que la abrió; la tarifa la fija el servidor desde la salida; los datos del pasajero se definen junto con boleta/factura (Ola 2).
    - Cobro de pasajes únicamente por efectivo o Yape/Plin.
 
 4. **Cobro de pasajes**

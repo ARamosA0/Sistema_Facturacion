@@ -237,6 +237,79 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}/cash-sessions:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    post:
+      summary: Abre la caja del punto de venta del trabajador (solo worker). Una sesión abierta por punto de venta.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [opening_amount]
+              properties:
+                opening_amount: { type: integer, minimum: 0, description: efectivo inicial en céntimos }
+      responses:
+        "201":
+          description: Abierta
+          content: { application/json: { schema: { $ref: "#/components/schemas/CashSession" } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: El punto de venta ya tiene una caja abierta }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}/cash-sessions/current:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    get:
+      summary: Caja abierta del punto de venta del trabajador (solo worker); 404 si no hay ninguna
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/CashSession" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizations/{orgID}/sales:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    post:
+      summary: >
+        Venta en efectivo (solo el trabajador que abrió la caja). En una sola transacción reserva cupos,
+        registra la venta y el movimiento de caja y publica sale_confirmed. La tarifa la pone el servidor.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 128 }
+          description: Única por venta en la organización; un reintento devuelve la venta original (200)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [cash_session_id, departure_id, passenger_count]
+              properties:
+                cash_session_id: { type: string, format: uuid }
+                departure_id: { type: string, format: uuid }
+                passenger_count: { type: integer, minimum: 1, maximum: 1000 }
+      responses:
+        "200":
+          description: Reintento con la misma Idempotency-Key; la venta original
+          content: { application/json: { schema: { $ref: "#/components/schemas/Sale" } } }
+        "201":
+          description: Venta confirmada
+          content: { application/json: { schema: { $ref: "#/components/schemas/Sale" } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { description: Rol sin permiso, o la caja es de otro trabajador o punto de venta }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: >
+            `cash_session_closed`, `insufficient_capacity`, `departure_not_sellable` (partió o no está programada)
+            o `conflict` (la Idempotency-Key ya se usó para otra venta)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: sf_session }
@@ -291,6 +364,34 @@ components:
         capacity: { type: integer }
         sold_count: { type: integer, description: "cupos vendidos; disponibles = capacity - sold_count" }
         status: { type: string, enum: [scheduled, cancelled] }
+    CashSession:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        point_of_sale_id: { type: string, format: uuid }
+        opened_by: { type: string, format: uuid }
+        opening_amount: { type: integer, description: céntimos }
+        currency: { type: string, enum: [PEN] }
+        status: { type: string, enum: [open, closed] }
+        opened_at: { type: string, format: date-time }
+        closed_at: { type: [string, "null"], format: date-time }
+    Sale:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        cash_session_id: { type: string, format: uuid }
+        point_of_sale_id: { type: string, format: uuid }
+        seller_id: { type: string, format: uuid }
+        departure_id: { type: string, format: uuid }
+        passenger_count: { type: integer }
+        unit_fare_amount: { type: integer, description: tarifa de la salida en céntimos }
+        total_amount: { type: integer, description: unit_fare_amount × passenger_count }
+        currency: { type: string, enum: [PEN] }
+        payment_method: { type: string, enum: [cash] }
+        status: { type: string, enum: [confirmed] }
+        created_at: { type: string, format: date-time }
     NewCredentials:
       type: object
       required: [email, password]
