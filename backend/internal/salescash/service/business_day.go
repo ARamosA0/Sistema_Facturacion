@@ -45,11 +45,15 @@ func (s *Service) CurrentBusinessDay(ctx context.Context, p contracts.Principal,
 	return repository.FindOpenDay(ctx, s.pool, orgID, posID)
 }
 
-// CloseBusinessDay is the Z close: any worker of the day's point closes it once
-// every register of the day had its X close, and publishes the day's snapshot.
-func (s *Service) CloseBusinessDay(ctx context.Context, p contracts.Principal, orgID, dayID uuid.UUID) (contracts.BusinessDayClosed, error) {
+// CloseBusinessDay is the Z close: any worker of the day's point closes it,
+// confirming its password, once every register of the day had its X close,
+// and publishes the day's snapshot.
+func (s *Service) CloseBusinessDay(ctx context.Context, p contracts.Principal, orgID, dayID uuid.UUID, password string) (contracts.BusinessDayClosed, error) {
 	posID, err := sellerPoint(p, orgID)
 	if err != nil {
+		return contracts.BusinessDayClosed{}, err
+	}
+	if err := confirmPassword(ctx, password); err != nil {
 		return contracts.BusinessDayClosed{}, err
 	}
 	var z contracts.BusinessDayClosed

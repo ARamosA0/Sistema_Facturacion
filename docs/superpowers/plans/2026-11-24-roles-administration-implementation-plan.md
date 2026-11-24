@@ -153,7 +153,7 @@ Expected: FAIL: el cuerpo con `password` se rechaza (campo desconocido) y no exi
 
 - [ ] **Step 3: Implement**
 
-Migración: `cash_sessions.closed_by uuid` (nulo en las cerradas antes). Orden en `CloseSession`: rol y punto, validación de
+Migración: `cash_sessions.closed_by uuid`; las cerradas antes toman `opened_by` (solo quien abría podía cerrar). Los eventos `cash_session_closed` anteriores traen `closed_by` vacío (`uuid.Nil`): `reporting` lo lee como `opened_by`. Orden en `CloseSession`: rol y punto, validación de
 montos y contraseña vacía, `contracts.CheckPassword`, luego la transacción actual con `closed_by = p.UserID`. `OpenSession`
 encola `cash_session_opened`. OpenAPI: cuerpos nuevos y códigos.
 

@@ -58,7 +58,7 @@ func CountOpenSessions(ctx context.Context, tx pgx.Tx, orgID, dayID uuid.UUID) (
 // all closed, in opening order. Expected cash is opening plus cash sales.
 func DayShifts(ctx context.Context, tx pgx.Tx, orgID, dayID uuid.UUID) ([]contracts.CashSessionClosed, error) {
 	rows, _ := tx.Query(ctx, `
-		SELECT s.id, s.business_day_id, s.point_of_sale_id, s.opened_by, s.opened_at, s.closed_at, s.opening_amount,
+		SELECT s.id, s.business_day_id, s.point_of_sale_id, s.opened_by, s.opened_at, s.closed_at, s.closed_by, s.opening_amount,
 		       s.expected_amount - s.opening_amount, s.expected_amount, s.declared_amount, s.difference_amount,
 		       count(sa.id)::int, coalesce(sum(sa.passenger_count), 0)::int, s.currency
 		FROM cash_sessions s

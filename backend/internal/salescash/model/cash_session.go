@@ -27,6 +27,8 @@ type CashSession struct {
 	DifferenceAmount *int64 `json:"difference_amount"`
 	// nil for registers opened before business days existed.
 	BusinessDayID *uuid.UUID `json:"business_day_id"`
+	// The worker who opened it or an owner; nil while open.
+	ClosedBy *uuid.UUID `json:"closed_by"`
 }
 
 const SessionOpen = "open"

@@ -21,7 +21,7 @@ type closedSession struct {
 
 func (w *world) closeSession(c *http.Client, sessionID string, declared int64) response {
 	w.t.Helper()
-	return w.do(c, http.MethodPost, w.path("cash-sessions/"+sessionID+"/close"), map[string]any{"declared_amount": declared})
+	return w.do(c, http.MethodPost, w.path("cash-sessions/"+sessionID+"/close"), map[string]any{"declared_amount": declared, "password": password})
 }
 
 func TestCloseSessionPersistsExpectedDeclaredAndDifference(t *testing.T) {

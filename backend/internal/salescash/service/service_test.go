@@ -65,14 +65,14 @@ func TestRecordCashSaleValidatesInputBeforeTouchingData(t *testing.T) {
 
 func TestCloseSessionRejectsNegativeDeclaredAmountAndNonWorkers(t *testing.T) {
 	org := uuid.New()
-	_, err := New(nil, nil).CloseSession(context.Background(), worker(org), org, uuid.New(), -1)
+	_, err := New(nil, nil).CloseSession(context.Background(), worker(org), org, uuid.New(), -1, "pw")
 	var v contracts.ValidationError
 	if !errors.As(err, &v) || v.Field != "declared_amount" {
 		t.Fatalf("err = %v, want validation error on declared_amount", err)
 	}
-	owner := contracts.Principal{UserID: uuid.New(), Role: contracts.RoleOwner, OrganizationID: uuid.NullUUID{UUID: org, Valid: true}}
-	if _, err := New(nil, nil).CloseSession(context.Background(), owner, org, uuid.New(), 0); !errors.Is(err, contracts.ErrForbidden) {
-		t.Fatalf("owner close err = %v, want forbidden", err)
+	admin := contracts.Principal{UserID: uuid.New(), Role: contracts.RoleAdmin}
+	if _, err := New(nil, nil).CloseSession(context.Background(), admin, org, uuid.New(), 0, "pw"); !errors.Is(err, contracts.ErrForbidden) {
+		t.Fatalf("admin close err = %v, want forbidden", err)
 	}
 }
 
@@ -98,7 +98,7 @@ func TestOnlyWorkersOperateBusinessDays(t *testing.T) {
 		if _, err := svc.CurrentBusinessDay(context.Background(), p, org); !errors.Is(err, contracts.ErrForbidden) {
 			t.Errorf("%s CurrentBusinessDay err = %v, want forbidden", p.Role, err)
 		}
-		if _, err := svc.CloseBusinessDay(context.Background(), p, org, uuid.New()); !errors.Is(err, contracts.ErrForbidden) {
+		if _, err := svc.CloseBusinessDay(context.Background(), p, org, uuid.New(), "pw"); !errors.Is(err, contracts.ErrForbidden) {
 			t.Errorf("%s CloseBusinessDay err = %v, want forbidden", p.Role, err)
 		}
 	}

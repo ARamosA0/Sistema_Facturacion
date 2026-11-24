@@ -37,20 +37,35 @@ func (s *Service) OpenSession(ctx context.Context, p contracts.Principal, orgID 
 		if cs, err = repository.InsertSession(ctx, tx, orgID, posID, day.ID, p.UserID, in.OpeningAmount); err != nil {
 			return err
 		}
+		if err := enqueue(ctx, tx, contracts.EventCashSessionOpened, orgID, cs.ID, contracts.CashSessionOpened{
+			CashSessionID: cs.ID, BusinessDayID: day.ID, PointOfSaleID: cs.PointOfSaleID, OpenedBy: cs.OpenedBy,
+			OpenedAt: cs.OpenedAt, OpeningAmount: cs.OpeningAmount, Currency: cs.Currency,
+		}); err != nil {
+			return err
+		}
 		return a.Record(ctx, event(ctx, p, orgID, "cash_session.opened", "cash_session", cs.ID, cs))
 	})
 	return cs, err
 }
 
-// CloseSession counts the register: expected cash comes only from the opening
-// amount and the session's persisted movements. Closing blocks later sales in
-// the same transaction and publishes the snapshot for the closing document.
-func (s *Service) CloseSession(ctx context.Context, p contracts.Principal, orgID, sessionID uuid.UUID, declared int64) (model.CashSession, error) {
-	if _, err := sellerPoint(p, orgID); err != nil {
+// CloseSession is the X close, by the worker who opened the register or, for
+// an abandoned one, an owner; both confirm their password. Expected cash comes
+// only from the opening amount and the session's persisted movements. Closing
+// blocks later sales in the same transaction and publishes the snapshot for
+// the closing document.
+func (s *Service) CloseSession(ctx context.Context, p contracts.Principal, orgID, sessionID uuid.UUID, declared int64, password string) (model.CashSession, error) {
+	if p.Role == contracts.RoleOwner {
+		if err := p.AuthorizeOrganization(orgID); err != nil {
+			return model.CashSession{}, err
+		}
+	} else if _, err := sellerPoint(p, orgID); err != nil {
 		return model.CashSession{}, err
 	}
 	if declared < 0 {
 		return model.CashSession{}, contracts.ValidationError{Field: "declared_amount"}
+	}
+	if err := confirmPassword(ctx, password); err != nil {
+		return model.CashSession{}, err
 	}
 	var closed model.CashSession
 	err := s.inTx(ctx, func(tx pgx.Tx, a *audit.Service) error {
@@ -58,7 +73,7 @@ func (s *Service) CloseSession(ctx context.Context, p contracts.Principal, orgID
 		switch {
 		case err != nil:
 			return err
-		case open.OpenedBy != p.UserID:
+		case p.Role == contracts.RoleWorker && open.OpenedBy != p.UserID:
 			return contracts.ErrForbidden
 		case open.Status != model.SessionOpen:
 			return model.ErrCashSessionClosed
@@ -68,12 +83,12 @@ func (s *Service) CloseSession(ctx context.Context, p contracts.Principal, orgID
 			return err
 		}
 		expected := open.OpeningAmount + totals.CashSalesAmount
-		if closed, err = repository.CloseSession(ctx, tx, orgID, sessionID, expected, declared); err != nil {
+		if closed, err = repository.CloseSession(ctx, tx, orgID, sessionID, p.UserID, expected, declared); err != nil {
 			return err
 		}
 		e, err := contracts.NewEvent(contracts.EventCashSessionClosed, orgID, sessionID, audit.RequestMetaFrom(ctx).RequestID, contracts.CashSessionClosed{
 			CashSessionID: closed.ID, BusinessDayID: nullable(closed.BusinessDayID), PointOfSaleID: closed.PointOfSaleID, OpenedBy: closed.OpenedBy,
-			OpenedAt: closed.OpenedAt, ClosedAt: *closed.ClosedAt, OpeningAmount: closed.OpeningAmount,
+			OpenedAt: closed.OpenedAt, ClosedAt: *closed.ClosedAt, ClosedBy: p.UserID, OpeningAmount: closed.OpeningAmount,
 			CashSalesAmount: totals.CashSalesAmount, ExpectedAmount: expected, DeclaredAmount: declared,
 			DifferenceAmount: *closed.DifferenceAmount, SalesCount: totals.SalesCount, PassengerCount: totals.PassengerCount,
 			Currency: closed.Currency,
@@ -96,6 +111,15 @@ func (s *Service) CurrentSession(ctx context.Context, p contracts.Principal, org
 		return model.CashSession{}, err
 	}
 	return repository.FindOpenSession(ctx, s.pool, orgID, posID)
+}
+
+// confirmPassword asks identity, through the request context, to confirm the
+// password of the session's user.
+func confirmPassword(ctx context.Context, password string) error {
+	if password == "" {
+		return contracts.ValidationError{Field: "password"}
+	}
+	return contracts.CheckPassword(ctx, password)
 }
 
 func nullable(id *uuid.UUID) uuid.NullUUID {

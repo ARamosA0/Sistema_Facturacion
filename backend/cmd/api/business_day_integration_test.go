@@ -44,7 +44,7 @@ func (w *world) openDay(c *http.Client) businessDay {
 
 func (w *world) closeDay(c *http.Client, dayID string) response {
 	w.t.Helper()
-	return w.do(c, http.MethodPost, w.path("business-days/"+dayID+"/close"), nil)
+	return w.do(c, http.MethodPost, w.path("business-days/"+dayID+"/close"), map[string]any{"password": password})
 }
 
 func (w *world) openRegister(c *http.Client, amount int64) response {

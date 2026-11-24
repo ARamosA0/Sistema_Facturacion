@@ -308,17 +308,29 @@ paths:
       - { name: dayID, in: path, required: true, schema: { type: string, format: uuid } }
     post:
       summary: >
-        Cierre Z (cualquier trabajador del punto de venta del día; sin cuerpo). Exige que todas las cajas del día
-        tengan su cierre X. Publica business_day_closed con el resumen que devuelve.
+        Cierre Z (cualquier trabajador del punto de venta del día, con su contraseña). Exige que todas las cajas del
+        día tengan su cierre X. Publica business_day_closed con el resumen que devuelve.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [password]
+              properties:
+                password: { type: string, description: la del trabajador de la sesión }
       responses:
         "200":
           description: Cerrado
           content: { application/json: { schema: { $ref: "#/components/schemas/BusinessDayClose" } } }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { description: "`forbidden` (rol o punto ajeno) o `invalid_password`" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: "`cash_session_open` (falta el cierre X de una caja) o `business_day_closed` (ya tenía Z)"
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
   /organizations/{orgID}/cash-sessions:
     parameters: [{ $ref: "#/components/parameters/orgID" }]
     post:
@@ -362,8 +374,9 @@ paths:
       - { name: sessionID, in: path, required: true, schema: { type: string, format: uuid } }
     post:
       summary: >
-        Cierre X: arqueo y cierre (solo el trabajador que abrió la caja). Esperado = monto inicial + movimientos de caja;
-        diferencia = declarado − esperado (negativa: faltante). Bloquea nuevas ventas y publica cash_session_closed.
+        Cierre X: arqueo y cierre, con la contraseña de quien cierra: el trabajador que abrió la caja o un propietario
+        de la organización (caja abandonada). Esperado = monto inicial + movimientos de caja; diferencia = declarado −
+        esperado (negativa: faltante). Bloquea nuevas ventas y publica cash_session_closed con `closed_by`.
       requestBody:
         required: true
         content:
@@ -371,15 +384,16 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [declared_amount]
+              required: [declared_amount, password]
               properties:
                 declared_amount: { type: integer, minimum: 0, description: efectivo contado en céntimos }
+                password: { type: string, description: la del usuario de la sesión }
       responses:
         "200":
           description: Cerrada
           content: { application/json: { schema: { $ref: "#/components/schemas/CashSession" } } }
         "400": { $ref: "#/components/responses/Error" }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { description: "`forbidden` (rol o caja ajena) o `invalid_password`" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: "`cash_session_closed`: ya estaba cerrada" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
@@ -576,6 +590,7 @@ components:
         declared_amount: { type: [integer, "null"], description: al cierre; efectivo contado }
         difference_amount: { type: [integer, "null"], description: al cierre; declarado − esperado }
         business_day_id: { type: [string, "null"], format: uuid, description: null en cajas previas a los días operativos }
+        closed_by: { type: [string, "null"], format: uuid, description: quien hizo el X (quien la abrió o un propietario) }
     BusinessDay:
       type: object
       properties:
@@ -597,6 +612,7 @@ components:
         opened_by: { type: string, format: uuid }
         opened_at: { type: string, format: date-time }
         closed_at: { type: string, format: date-time }
+        closed_by: { type: string, format: uuid }
         opening_amount: { type: integer }
         cash_sales_amount: { type: integer }
         expected_amount: { type: integer }

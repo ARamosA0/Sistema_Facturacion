@@ -12,7 +12,7 @@ import (
 )
 
 const sessionColumns = `id, organization_id, point_of_sale_id, opened_by, opening_amount, currency, status, opened_at, closed_at,
-	expected_amount, declared_amount, difference_amount, business_day_id`
+	expected_amount, declared_amount, difference_amount, business_day_id, closed_by`
 
 // InsertSession reports a point of sale that already has an open session as a conflict.
 func InsertSession(ctx context.Context, q querier, orgID, posID, dayID, openedBy uuid.UUID, openingAmount int64) (model.CashSession, error) {
@@ -65,11 +65,11 @@ func Totals(ctx context.Context, tx pgx.Tx, orgID, id uuid.UUID) (SessionTotals,
 	return t, err
 }
 
-func CloseSession(ctx context.Context, tx pgx.Tx, orgID, id uuid.UUID, expected, declared int64) (model.CashSession, error) {
+func CloseSession(ctx context.Context, tx pgx.Tx, orgID, id, closedBy uuid.UUID, expected, declared int64) (model.CashSession, error) {
 	rows, _ := tx.Query(ctx, `
-		UPDATE cash_sessions SET status = 'closed', closed_at = now(),
+		UPDATE cash_sessions SET status = 'closed', closed_at = now(), closed_by = $5,
 			expected_amount = $3::bigint, declared_amount = $4::bigint, difference_amount = $4::bigint - $3::bigint
-		WHERE organization_id = $1 AND id = $2 RETURNING `+sessionColumns, orgID, id, expected, declared)
+		WHERE organization_id = $1 AND id = $2 RETURNING `+sessionColumns, orgID, id, expected, declared, closedBy)
 	return oneSession(rows)
 }
 

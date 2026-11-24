@@ -49,8 +49,14 @@ func (h *Handler) closeBusinessDay(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found")
 		return
 	}
+	var body struct {
+		Password string `json:"password"`
+	}
+	if !httpx.DecodeJSON(w, r, &body) {
+		return
+	}
 	p, _ := contracts.PrincipalFrom(r.Context())
-	z, err := h.svc.CloseBusinessDay(r.Context(), p, orgID, dayID)
+	z, err := h.svc.CloseBusinessDay(r.Context(), p, orgID, dayID, body.Password)
 	if err != nil {
 		fail(w, r, err)
 		return

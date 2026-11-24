@@ -42,13 +42,14 @@ func (h *Handler) closeSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		DeclaredAmount int64 `json:"declared_amount"`
+		DeclaredAmount int64  `json:"declared_amount"`
+		Password       string `json:"password"`
 	}
 	if !httpx.DecodeJSON(w, r, &body) {
 		return
 	}
 	p, _ := contracts.PrincipalFrom(r.Context())
-	s, err := h.svc.CloseSession(r.Context(), p, orgID, sessionID, body.DeclaredAmount)
+	s, err := h.svc.CloseSession(r.Context(), p, orgID, sessionID, body.DeclaredAmount, body.Password)
 	if err != nil {
 		fail(w, r, err)
 		return
