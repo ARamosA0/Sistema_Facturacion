@@ -1,7 +1,7 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { mockApi, type ApiCall } from "../../test/api";
-import { ORG_ID, POS_A, workerPrincipal } from "../../test/fixtures";
+import { ORG_ID, POS_A, posA, workerPrincipal } from "../../test/fixtures";
 import { renderApp, useTestCleanup } from "../../test/render";
 
 useTestCleanup();
@@ -54,30 +54,33 @@ const keyOf = (c: ApiCall) => (c.init?.headers as Record<string, string>)["Idemp
 const posts = (calls: ApiCall[]) => calls.filter((c) => c.method === "POST");
 
 async function chooseDeparture(user: ReturnType<typeof renderApp>["user"], passengers: string) {
-  const option = await screen.findByRole("option", { name: /Lima → Huancayo/ });
-  await user.selectOptions(screen.getByLabelText(/^salida$/i), option);
+  await user.click(await screen.findByRole("radio", { name: /Lima → Huancayo/ }));
   await user.clear(screen.getByLabelText(/pasajeros/i));
   await user.type(screen.getByLabelText(/pasajeros/i), passengers);
 }
 
 describe("NewSalePage", () => {
-  it("disables sale confirmation when there is no open session", async () => {
+  it("offers to open the register instead of a sale when there is no open session", async () => {
     mockApi({
       "GET /v1/me": { status: 200, body: workerPrincipal },
+      [`GET ${base}/points-of-sale/${POS_A}`]: { status: 200, body: posA },
       [`GET ${base}/cash-sessions/current`]: { status: 404, body: { error: "not_found" } },
+      [`GET ${base}/business-days/current`]: { status: 200, body: day },
       [`GET ${base}/departures/sellable`]: { status: 200, body: [departure] },
     });
     renderApp("/sales/new");
 
-    expect(await screen.findByText(/abre tu caja para vender/i)).toBeVisible();
-    expect(screen.getByRole("button", { name: /confirmar venta/i })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: /abrir caja/i })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /confirmar venta/i })).toBeNull();
   });
 
   it("sells with a fresh idempotency key and shows the server's capacity conflict", async () => {
     const calls = mockApi({
       "GET /v1/me": { status: 200, body: workerPrincipal },
+      [`GET ${base}/points-of-sale/${POS_A}`]: { status: 200, body: posA },
       [`GET ${base}/cash-sessions/current`]: { status: 200, body: session },
       [`GET ${base}/departures/sellable`]: { status: 200, body: [departure] },
+      [`GET ${base}/reports/my-cash-session`]: { status: 200, body: report(0, 0) },
       [`POST ${base}/sales`]: (_body, n) =>
         n === 0 ? { status: 201, body: sale } : { status: 409, body: { error: "insufficient_capacity" } },
     });
@@ -100,8 +103,10 @@ describe("NewSalePage", () => {
   it("retries a sale lost to a network failure with the same idempotency key", async () => {
     const calls = mockApi({
       "GET /v1/me": { status: 200, body: workerPrincipal },
+      [`GET ${base}/points-of-sale/${POS_A}`]: { status: 200, body: posA },
       [`GET ${base}/cash-sessions/current`]: { status: 200, body: session },
       [`GET ${base}/departures/sellable`]: { status: 200, body: [departure] },
+      [`GET ${base}/reports/my-cash-session`]: { status: 200, body: report(0, 0) },
       [`POST ${base}/sales`]: (_body, n) => {
         if (n === 0) throw new TypeError("network down");
         return { status: 201, body: sale };
@@ -117,5 +122,93 @@ describe("NewSalePage", () => {
 
     const [first, retry] = posts(calls).map(keyOf);
     expect(retry).toBe(first);
+  });
+});
+
+// Phase 1 of wave 1.7: the sale screen is the worker's landing and opens what it needs in place.
+const day = {
+  id: "01a20b10-0000-7000-8000-000000000001",
+  organization_id: ORG_ID,
+  point_of_sale_id: POS_A,
+  status: "open",
+  opened_by: workerPrincipal.user_id,
+  opened_at: "2026-11-23T12:00:00Z",
+  closed_by: null,
+  closed_at: null,
+};
+const report = (sales: number, total: number) => ({
+  cash_session: {
+    id: session.id,
+    point_of_sale_id: POS_A,
+    business_day_id: day.id,
+    opened_by: workerPrincipal.user_id,
+    opened_at: session.opened_at,
+    opening_amount: 5000,
+    status: "open",
+    closed_by: null,
+    closed_at: null,
+    cash_sales_amount: null,
+    expected_amount: null,
+    declared_amount: null,
+    difference_amount: null,
+    sales_count: sales,
+    passenger_count: sales * 2,
+    total_amount: total,
+    document_id: null,
+  },
+  rows: [],
+  totals: { sales_count: sales, passenger_count: sales * 2, total_amount: total },
+});
+
+describe("Sale counter", () => {
+  it("opens the day and the register without leaving the sale screen", async () => {
+    mockApi({
+      "GET /v1/me": { status: 200, body: workerPrincipal },
+      [`GET ${base}/points-of-sale/${POS_A}`]: { status: 200, body: posA },
+      [`GET ${base}/cash-sessions/current`]: { status: 404, body: { error: "not_found" } },
+      [`GET ${base}/business-days/current`]: { status: 404, body: { error: "not_found" } },
+      [`POST ${base}/business-days`]: { status: 201, body: day },
+      [`POST ${base}/cash-sessions`]: { status: 201, body: session },
+      [`GET ${base}/departures/sellable`]: { status: 200, body: [departure] },
+      [`GET ${base}/reports/my-cash-session`]: { status: 200, body: report(0, 0) },
+    });
+    const { user } = renderApp("/sales");
+
+    await user.click(await screen.findByRole("button", { name: /abrir día/i }));
+    expect(screen.queryByRole("button", { name: /confirmar venta/i })).toBeNull(); // nothing the server would reject
+    await user.type(await screen.findByLabelText(/monto inicial/i), "50");
+    await user.click(screen.getByRole("button", { name: /abrir caja/i }));
+
+    expect(await screen.findByRole("radio", { name: /Lima → Huancayo/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /confirmar venta/i })).toBeEnabled();
+  });
+
+  it("sells with the passenger stepper and shows the ticket next to the register's figures", async () => {
+    mockApi({
+      "GET /v1/me": { status: 200, body: workerPrincipal },
+      [`GET ${base}/points-of-sale/${POS_A}`]: { status: 200, body: posA },
+      [`GET ${base}/cash-sessions/current`]: { status: 200, body: session },
+      [`GET ${base}/departures/sellable`]: { status: 200, body: [departure] },
+      [`GET ${base}/reports/my-cash-session`]: (_body, n) => ({ status: 200, body: n === 0 ? report(0, 0) : report(1, 9000) }),
+      [`POST ${base}/sales`]: { status: 201, body: sale },
+    });
+    const { user } = renderApp("/sales");
+
+    expect(await screen.findByText("Agencia Lima")).toBeVisible();
+    const register = screen.getByRole("complementary", { name: /mi caja/i });
+    expect(register).toHaveTextContent("S/ 50.00"); // opening amount
+    await user.click(await screen.findByRole("radio", { name: /Lima → Huancayo.*2 disponibles/ }));
+    await user.click(screen.getByRole("button", { name: /agregar un pasajero/i }));
+    expect(screen.getByLabelText(/pasajeros/i)).toHaveValue("2");
+    expect(screen.getByText("S/ 90.00")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /confirmar venta/i }));
+
+    const ticket = await screen.findByRole("status");
+    expect(ticket).toHaveTextContent(/venta registrada/i);
+    expect(ticket).toHaveTextContent("Lima → Huancayo");
+    expect(ticket).toHaveTextContent("2 pasajeros");
+    expect(ticket).toHaveTextContent("S/ 90.00");
+    expect(await within(register).findByText(/1 venta/)).toBeVisible(); // the projection catches up
+    expect(screen.getByRole("radio", { name: /Lima → Huancayo/ })).not.toBeChecked(); // ready for the next passenger
   });
 });

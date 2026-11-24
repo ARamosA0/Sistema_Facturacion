@@ -14,6 +14,12 @@ export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" });
 }
 
+export const formatTime = (iso: string) => new Date(iso).toLocaleTimeString("es-PE", { timeStyle: "short" });
+
+/** "martes, 15 de enero": the heading over one day's departures. */
+export const formatDay = (iso: string) =>
+  new Date(iso).toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long" });
+
 /** A cash count difference (declared − expected) labelled as shortage or surplus. */
 export function formatDifference(cents: number): string {
   return formatSoles(cents) + (cents < 0 ? " (faltante)" : cents > 0 ? " (sobrante)" : "");

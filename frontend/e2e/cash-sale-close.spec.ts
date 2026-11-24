@@ -59,6 +59,7 @@ test("worker sells remaining capacity then closes a cash session", async ({ page
   await page.getByRole("button", { name: /crear ruta/i }).click();
   await expect(page.getByRole("cell", { name: destination })).toBeVisible();
   await nav(page, /^salidas$/i).click();
+  await page.getByRole("button", { name: /nueva salida/i }).click();
   await page.getByLabel(/^ruta$/i).selectOption({ label: `Lima → ${destination}` });
   await page.getByLabel(/fecha y hora de salida/i).fill(`${new Date().getFullYear() + 1}-06-15T10:00`);
   await page.getByLabel(/tarifa/i).fill("45");
@@ -76,16 +77,16 @@ test("worker sells remaining capacity then closes a cash session", async ({ page
   await expect(page.getByRole("heading", { name: /caja abierta/i })).toBeVisible();
 
   await nav(page, /^vender$/i).click();
-  const departure = page.getByRole("option", { name: new RegExp(`Lima → ${destination}`) });
+  const departure = page.locator("label", { hasText: `Lima → ${destination}` });
   await expect(departure).toContainText("2 disponibles");
-  await page.getByLabel(/^salida$/i).selectOption({ index: 1 });
+  await departure.getByRole("radio").check();
   await page.getByLabel(/pasajeros/i).fill("2");
   await expect(page.getByText("S/ 90.00")).toBeVisible();
   await page.getByRole("button", { name: /confirmar venta/i }).click();
   await expect(page.getByRole("status")).toContainText("S/ 90.00");
   // Availability comes from the server: the departure is now sold out.
   await expect(departure).toContainText("0 disponibles");
-  await expect(departure).toBeDisabled();
+  await expect(departure.getByRole("radio")).toBeDisabled();
 
   // Closing with S/ 135 counted against S/ 140 expected shows the shortage and the PDF.
   await nav(page, /^caja$/i).click();

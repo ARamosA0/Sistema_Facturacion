@@ -28,6 +28,7 @@ export function DepartureDrivers({ departureId, label }: { departureId: string; 
   return (
     <div className="card" role="region" aria-label={`Conductores de la salida ${label}`}>
       <h2>Conductores</h2>
+      <p className="muted">{label}</p>
       {assigned.isError && <p role="alert" className="form-error">{errorMessage(assigned.error)}</p>}
       {assigned.data?.length === 0 && <p className="muted">Sin conductores asignados.</p>}
       {!!assigned.data?.length && (

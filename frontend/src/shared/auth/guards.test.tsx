@@ -22,7 +22,7 @@ describe("route guards", () => {
     });
     const { router } = renderApp("/workers");
 
-    expect(await screen.findByRole("heading", { name: /^ventas$/i })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: /^vender pasajes$/i })).toBeVisible();
     expect(router.state.location.pathname).toBe("/sales");
     for (const name of [/^organización$/i, /^puntos de venta$/i, /^trabajadores$/i, /^organizaciones$/i]) {
       expect(screen.queryByRole("link", { name })).toBeNull();

@@ -9,11 +9,14 @@ import { useOrganizationId } from "../../shared/auth/session";
 import { formatDateTime, formatDifference, formatSoles, solesInput } from "../../shared/format";
 import { TextField } from "../../shared/ui/fields";
 import { BusinessDayCard } from "./BusinessDayCard";
-import { currentDayKey, useCurrentBusinessDay } from "./businessDay";
+import { useCurrentBusinessDay } from "./businessDay";
 import { currentSessionKey, useCurrentCashSession } from "./currentSession";
+import { OpenRegisterForm } from "./OpenRegisterForm";
 
-const amountSchema = z.object({ amount: solesInput("Ingresa un monto en soles, p. ej. 50.00") });
-const closeSchema = amountSchema.extend({ password: z.string().min(1, { error: "Ingresa tu contraseña" }) });
+const closeSchema = z.object({
+  amount: solesInput("Ingresa un monto en soles, p. ej. 50.00"),
+  password: z.string().min(1, { error: "Ingresa tu contraseña" }),
+});
 
 /**
  * Worker register inside the point's business day: open it with the counted
@@ -25,19 +28,8 @@ export function CashPage() {
   const current = useCurrentCashSession();
   const day = useCurrentBusinessDay();
   const [closed, setClosed] = useState<CashSession | null>(null);
-  const openForm = useForm({ resolver: zodResolver(amountSchema), defaultValues: { amount: "" } });
   const closeForm = useForm({ resolver: zodResolver(closeSchema), defaultValues: { amount: "", password: "" } });
 
-  const open = useMutation({
-    mutationFn: (v: z.output<typeof amountSchema>) => api.openCashSession(orgId, v.amount),
-    onSuccess: (session) => {
-      setClosed(null);
-      openForm.reset();
-      client.setQueryData(currentSessionKey(orgId), session);
-    },
-    // business_day_not_open: another worker may have closed the day meanwhile.
-    onError: () => client.invalidateQueries({ queryKey: currentDayKey(orgId) }),
-  });
   const close = useMutation({
     mutationFn: ({ sessionId, amount, password }: { sessionId: string; amount: number; password: string }) =>
       api.closeCashSession(orgId, sessionId, amount, password),
@@ -63,21 +55,7 @@ export function CashPage() {
         {day.isError && <p role="alert" className="form-error">{errorMessage(day.error)}</p>}
         {current.isSuccess && day.isSuccess && <BusinessDayCard day={day.data} registerOpen={current.data !== null} />}
 
-        {current.data === null && day.data && (
-          <form noValidate className="card" onSubmit={openForm.handleSubmit((v) => open.mutate(v))}>
-            <h2>Abrir caja</h2>
-            <TextField
-              label="Monto inicial (S/)"
-              inputMode="decimal"
-              error={openForm.formState.errors.amount?.message}
-              {...openForm.register("amount")}
-            />
-            {open.isError && <p role="alert" className="form-error">{errorMessage(open.error, { conflict: "Ya hay una caja abierta en tu punto de venta." })}</p>}
-            <button type="submit" disabled={open.isPending}>
-              Abrir caja
-            </button>
-          </form>
-        )}
+        {current.data === null && day.data && <OpenRegisterForm onOpened={() => setClosed(null)} />}
 
         {current.data && (
           <form

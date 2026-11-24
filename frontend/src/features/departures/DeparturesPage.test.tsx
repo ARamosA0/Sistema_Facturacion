@@ -35,6 +35,7 @@ describe("DeparturesPage", () => {
     });
     const { user } = renderApp("/departures");
 
+    await user.click(await screen.findByRole("button", { name: /nueva salida/i }));
     await screen.findByRole("option", { name: "Lima → Huancayo" });
     await user.selectOptions(screen.getByLabelText(/^ruta$/i), "Lima → Huancayo");
     setDepartureAt("2030-01-15T08:30");
@@ -61,6 +62,7 @@ describe("DeparturesPage", () => {
     });
     const { user } = renderApp("/departures");
 
+    await user.click(await screen.findByRole("button", { name: /nueva salida/i }));
     await screen.findByRole("option", { name: "Lima → Huancayo" });
     await user.selectOptions(screen.getByLabelText(/^ruta$/i), "Lima → Huancayo");
     setDepartureAt("2020-01-15T08:30");
@@ -71,5 +73,26 @@ describe("DeparturesPage", () => {
     expect(await screen.findByText(/la salida debe ser futura/i)).toBeVisible();
     expect(screen.getByText(/capacidad entre 1 y 1000/i)).toBeVisible();
     expect(calls.some((c) => c.method === "POST")).toBe(false);
+  });
+});
+
+describe("DeparturesPage panel", () => {
+  it("keeps the form closed until asked, then closes it with Escape and returns focus", async () => {
+    mockApi({
+      "GET /v1/me": { status: 200, body: ownerPrincipal },
+      [`GET ${base}/routes`]: { status: 200, body: [route] },
+      [`GET ${base}/departures`]: { status: 200, body: [departure] },
+    });
+    const { user } = renderApp("/departures");
+
+    const open = await screen.findByRole("button", { name: /nueva salida/i });
+    expect(screen.queryByRole("button", { name: /programar salida/i })).toBeNull(); // the list leads
+    await user.click(open);
+    const panel = screen.getByRole("dialog", { name: /nueva salida/i });
+    expect(within(panel).getByLabelText(/^ruta$/i)).toHaveFocus();
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(open).toHaveFocus();
   });
 });

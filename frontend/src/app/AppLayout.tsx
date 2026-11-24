@@ -1,55 +1,83 @@
-import { useEffect, useRef } from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
+import { useState } from "react";
+import { NavLink, Outlet } from "react-router";
 import { errorMessage } from "../shared/api/client";
 import type { Role } from "../shared/api/schemas";
 import { usePrincipal, useSignOut } from "../shared/auth/session";
 
-const navigation: Record<Role, { to: string; label: string }[]> = {
-  admin: [{ to: "/organizations", label: "Organizaciones" }],
+type NavGroup = { label?: string; items: { to: string; label: string }[] };
+
+// The worker's tabs follow its shift; the owner's links group by what they look after.
+const navigation: Record<Role, NavGroup[]> = {
+  admin: [{ items: [{ to: "/organizations", label: "Organizaciones" }] }],
   owner: [
-    { to: "/organization", label: "Organización" },
-    { to: "/points-of-sale", label: "Puntos de venta" },
-    { to: "/workers", label: "Trabajadores" },
-    { to: "/routes", label: "Rutas" },
-    { to: "/departures", label: "Salidas" },
-    { to: "/drivers", label: "Conductores" },
-    { to: "/reports/days", label: "Días operativos" },
-    { to: "/reports/daily", label: "Reporte diario" },
+    {
+      label: "Operación",
+      items: [
+        { to: "/reports/days", label: "Días operativos" },
+        { to: "/reports/daily", label: "Reporte diario" },
+      ],
+    },
+    {
+      label: "Servicio",
+      items: [
+        { to: "/departures", label: "Salidas" },
+        { to: "/routes", label: "Rutas" },
+        { to: "/drivers", label: "Conductores" },
+      ],
+    },
+    {
+      label: "Empresa",
+      items: [
+        { to: "/points-of-sale", label: "Puntos de venta" },
+        { to: "/workers", label: "Trabajadores" },
+        { to: "/organization", label: "Organización" },
+      ],
+    },
   ],
   worker: [
-    { to: "/sales", label: "Ventas" },
-    { to: "/cash", label: "Caja" },
-    { to: "/sales/new", label: "Vender" },
-    { to: "/reports/daily", label: "Reporte diario" },
+    {
+      items: [
+        { to: "/sales", label: "Vender" },
+        { to: "/cash", label: "Caja" },
+        { to: "/reports/daily", label: "Reporte diario" },
+      ],
+    },
   ],
 };
 
 export function AppLayout() {
-  const principal = usePrincipal();
+  const { role } = usePrincipal();
   const signOut = useSignOut();
-  const nav = useRef<HTMLElement>(null);
-  const { pathname } = useLocation();
-  useEffect(() => {
-    // On a phone the bar scrolls sideways: center the active item without moving the page.
-    const bar = nav.current;
-    const active = bar?.querySelector<HTMLElement>("a.active");
-    if (bar && active) bar.scrollLeft = active.offsetLeft - (bar.clientWidth - active.offsetWidth) / 2;
-  }, [pathname]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Owners and admins get a side bar (a menu on narrow screens); workers keep three tabs.
+  const sided = role !== "worker";
 
   return (
-    <div className="shell">
+    <div className={sided ? "shell sided" : "shell"}>
       <header className="topbar">
         <span className="brand">TransPort ERP</span>
-        <nav aria-label="Principal" ref={nav}>
-          {navigation[principal.role].map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.to === "/sales"}>
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-        <button type="button" className="secondary" onClick={() => signOut.mutate()} disabled={signOut.isPending}>
-          Cerrar sesión
-        </button>
+        {sided && (
+          <button type="button" className="quiet menu-toggle" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
+            Menú
+          </button>
+        )}
+        <div className={menuOpen ? "nav-area open" : "nav-area"}>
+          <nav aria-label="Principal">
+            {navigation[role].map((group, i) => (
+              <div key={i} className="nav-group">
+                {group.label && <span className="nav-label">{group.label}</span>}
+                {group.items.map((item) => (
+                  <NavLink key={item.to} to={item.to} onClick={() => setMenuOpen(false)}>
+                    {item.label}
+                  </NavLink>
+                ))}
+              </div>
+            ))}
+          </nav>
+          <button type="button" className="quiet" onClick={() => signOut.mutate()} disabled={signOut.isPending}>
+            Cerrar sesión
+          </button>
+        </div>
       </header>
       {signOut.isError && (
         <p role="alert" className="form-error">

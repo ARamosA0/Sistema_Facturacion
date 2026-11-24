@@ -78,7 +78,7 @@ describe("SignInPage", () => {
     });
     const { router } = renderApp("/sign-in");
 
-    expect(await screen.findByRole("heading", { name: /^ventas$/i })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: /^vender pasajes$/i })).toBeVisible();
     await waitFor(() => expect(router.state.location.pathname).toBe("/sales"));
     expect(await screen.findByText(/agencia lima/i)).toBeVisible();
   });

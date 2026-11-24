@@ -12,7 +12,6 @@ import { BusinessDaysPage } from "../features/reports/BusinessDaysPage";
 import { DailyReportPage } from "../features/reports/DailyReportPage";
 import { RoutesPage } from "../features/routes/RoutesPage";
 import { NewSalePage } from "../features/sales/NewSalePage";
-import { SalesPage } from "../features/sales/SalesPage";
 import { WorkerPage } from "../features/workers/WorkerPage";
 import { WorkersPage } from "../features/workers/WorkersPage";
 import { OrganizationAdminPage } from "../features/admin/OrganizationAdminPage";
@@ -72,8 +71,8 @@ export const routes: RouteObject[] = [
           {
             element: <RequireRole roles={["worker"]} />,
             children: [
-              { path: "/sales", element: <SalesPage /> },
-              { path: "/sales/new", element: <NewSalePage /> },
+              { path: "/sales", element: <NewSalePage /> },
+              { path: "/sales/new", element: <Navigate to="/sales" replace /> }, // the counter used to live here
               { path: "/cash", element: <CashPage /> },
             ],
           },

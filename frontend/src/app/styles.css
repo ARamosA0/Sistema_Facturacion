@@ -108,7 +108,7 @@ a:hover {
   outline-offset: 2px;
 }
 
-/* Shell: the ink bar across the top of every sheet. */
+/* Shell: the ink bar across the top; owners and admins get it as a side bar. */
 .shell {
   min-height: 100vh;
 }
@@ -127,12 +127,27 @@ a:hover {
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
+.nav-area {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  flex: 1;
+}
 .topbar nav {
   display: flex;
   gap: var(--space-5);
   flex: 1;
-  overflow-x: auto;
-  scrollbar-width: none;
+}
+.nav-group {
+  display: contents;
+}
+.nav-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  padding: 0 var(--space-3) var(--space-1);
 }
 .topbar nav a {
   color: var(--ink-soft);
@@ -152,21 +167,34 @@ a:hover {
 .topbar :focus-visible {
   outline-color: var(--sheet);
 }
-.topbar button.secondary {
-  background: transparent;
-  color: var(--sheet);
-  border-color: var(--ink-soft);
-}
-.topbar button.secondary:hover:not(:disabled) {
-  background: var(--ink-deep);
+.menu-toggle {
+  display: none;
 }
 .content {
   max-width: 80rem;
   margin: 0 auto;
   padding: var(--space-6) var(--space-6) var(--space-7);
 }
-.content > section > h1:first-child {
+.content > section > h1:first-child,
+.page-head {
   margin-top: var(--space-2);
+}
+
+/* A page's head: its title, one line of context and its main action at the right. */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-5);
+  margin-bottom: var(--space-5);
+}
+.page-head h1,
+.page-head p {
+  margin: 0;
+}
+.page-head > button {
+  margin-left: auto;
+  align-self: center;
 }
 
 /* Sign-in: one sheet on the paper. */
@@ -359,6 +387,28 @@ button.secondary {
 button.secondary:hover:not(:disabled) {
   background: var(--tint);
 }
+/* Quiet: an action that must not compete with the page's own, like signing out. */
+button.quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+  font-weight: 500;
+  padding-inline: var(--space-3);
+}
+button.quiet:hover:not(:disabled) {
+  background: var(--tint);
+  border-color: transparent;
+}
+.topbar button.quiet {
+  color: var(--ink-soft);
+}
+.topbar button.quiet:hover:not(:disabled) {
+  background: var(--ink-deep);
+  color: var(--sheet);
+}
+button.wide {
+  width: 100%;
+}
 button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -400,8 +450,9 @@ thead th {
   border-bottom: 2px solid var(--ink);
   white-space: nowrap;
 }
-tbody tr:hover {
-  background: var(--tint);
+tbody tr:hover,
+tbody tr.fresh {
+  background: var(--tint); /* fresh: the row just created */
 }
 tfoot th,
 tfoot td {
@@ -433,6 +484,180 @@ td ul,
   gap: var(--space-3);
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--rule);
+}
+
+/* The panel: a form beside the list it changes, on its own sheet. */
+.panel {
+  position: static;
+  inset: auto;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: var(--space-5);
+  background: var(--sheet);
+  color: var(--text);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  animation: panel-in 150ms ease-out;
+}
+.panel-close {
+  float: right;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0 var(--space-3);
+}
+.panel h2 {
+  margin-top: 0;
+}
+.panel .card {
+  border: 0;
+  padding: 0;
+  max-width: none; /* a form brought into the panel lies on the panel's sheet */
+}
+.panel form > :last-child {
+  margin-bottom: 0;
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(0.5rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}
+
+/* A column of sheets beside the form: the register and the last ticket. */
+.side {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+.side > * {
+  margin: 0;
+  max-width: none;
+}
+
+/* The departure picker: one ruled row per departure, grouped under its day. */
+.picker {
+  border: 0;
+  padding: 0;
+  margin: 0 0 var(--space-5);
+  min-width: 0;
+  container-type: inline-size;
+}
+.picker legend {
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+.picker-day > p {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: var(--space-3) 0 0;
+  padding-bottom: var(--space-1);
+  border-bottom: 2px solid var(--ink);
+}
+.picker-day > p::first-letter {
+  text-transform: uppercase;
+}
+.pick {
+  display: grid;
+  grid-template-columns: auto 5.5rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--rule);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.pick:hover {
+  background: var(--tint);
+}
+.pick:has(input:checked) {
+  background: var(--tint);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+.pick:has(input:disabled) {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.pick input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.pick-time {
+  font-weight: 700;
+  color: var(--ink);
+}
+.pick-seats {
+  color: var(--muted);
+  min-width: 7.5rem;
+  text-align: right;
+}
+
+/* A narrow picker (a phone, or a tablet beside the register) stacks each row. */
+@container (max-width: 30rem) {
+  .pick {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+  .pick-route {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+  .pick-seats {
+    min-width: 0;
+    grid-column: 2 / -1;
+    grid-row: 3;
+    text-align: left;
+  }
+}
+
+/* Passengers between − and +: big targets for a counter in a hurry. */
+.stepper {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.stepper .field {
+  flex: 1;
+  margin: 0;
+}
+.stepper .field input {
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.stepper button {
+  min-width: 2.75rem;
+  padding-inline: var(--space-3);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.stepper:has(.field-error) {
+  align-items: center; /* the error under the field must not pull the buttons down */
+}
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 2px solid var(--ink);
+  margin-bottom: var(--space-4);
+}
+.total strong {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Filters: a flat row of selects over what they scope. */
@@ -503,11 +728,62 @@ td ul,
     grid-column: 1;
     margin: 0; /* the grid's gap spaces them, not the stacking margins */
   }
-  .workspace > .stub {
+  .workspace > :is(.stub, .side) {
     grid-column: 2;
   }
   .workspace > p {
     grid-column: 1 / -1;
+  }
+  .split:has(> .panel) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    gap: var(--space-5);
+    align-items: start;
+  }
+  .split > .panel {
+    position: sticky;
+    top: var(--space-4);
+  }
+  .shell.sided {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+  .sided .topbar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-6);
+    padding: var(--space-5) var(--space-3);
+    overflow-y: auto;
+  }
+  .sided .brand {
+    padding: 0 var(--space-3);
+  }
+  .sided .nav-area {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sided .topbar nav {
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+  .sided .nav-group {
+    display: flex;
+    flex-direction: column;
+  }
+  .sided .topbar nav a {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 0;
+    border-radius: var(--radius);
+  }
+  .sided .topbar nav a.active {
+    background: var(--ink-deep);
+    box-shadow: inset 3px 0 0 var(--sheet);
+  }
+  .sided .nav-area > button {
+    align-self: flex-start;
   }
   .fields-2 {
     display: grid;
@@ -524,20 +800,87 @@ td ul,
   }
 }
 
+/* Below the side bar's width: owners and admins open the same links from a menu. */
+@media (max-width: 63.99rem) {
+  .sided .topbar {
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+  .sided .menu-toggle {
+    display: inline-block;
+    margin-left: auto;
+    border-color: var(--ink-soft);
+  }
+  .sided .nav-area {
+    display: none;
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sided .nav-area.open {
+    display: flex;
+  }
+  .sided .topbar nav {
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .sided .nav-group {
+    display: flex;
+    flex-direction: column;
+  }
+  .sided .nav-label {
+    padding: 0;
+  }
+  .sided .topbar nav a {
+    padding: var(--space-2) 0;
+    border-bottom: 0;
+  }
+  .sided .topbar nav a.active {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+  .sided .nav-area > button {
+    align-self: flex-start;
+    padding-inline: 0;
+  }
+}
+
 /* Narrow screens: tablets and phones at the counter. */
 @media (max-width: 48rem) {
   .topbar {
-    flex-wrap: wrap;
-    gap: var(--space-3) var(--space-4);
-    padding: var(--space-3) var(--space-4) 0;
+    gap: var(--space-3);
+    padding: 0 var(--space-4);
   }
-  .topbar nav {
-    order: 3;
-    flex-basis: 100%;
-    padding-bottom: var(--space-1);
+  /* The worker's tabs move to the bottom edge, under the thumb. */
+  .shell:not(.sided) .nav-area {
+    justify-content: flex-end;
   }
-  .topbar button.secondary {
-    margin-left: auto;
+  .shell:not(.sided) .topbar nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 2;
+    gap: 0;
+    background: var(--ink);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .shell:not(.sided) .topbar nav a {
+    flex: 1;
+    text-align: center;
+    padding: var(--space-3) var(--space-1);
+    border-bottom: 0;
+    border-top: 2px solid transparent;
+  }
+  .shell:not(.sided) .topbar nav a.active {
+    border-top-color: var(--sheet);
+  }
+  .shell:not(.sided) .content {
+    padding-bottom: 5.5rem;
+  }
+  /* A phone shows the panel alone; the list comes back when it closes. */
+  .split:has(> .panel) > :not(.panel) {
+    display: none;
   }
   .content {
     padding: var(--space-5) var(--space-4) var(--space-6);
