@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/model"
@@ -41,4 +42,13 @@ func FindCredentials(ctx context.Context, q querier, email string) (Credentials,
 		return Credentials{}, model.ErrNotFound
 	}
 	return c, err
+}
+
+func FindPasswordHash(ctx context.Context, q querier, userID uuid.UUID) (string, error) {
+	var hash string
+	err := q.QueryRow(ctx, `SELECT password_hash FROM users WHERE id = $1`, userID).Scan(&hash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", model.ErrNotFound
+	}
+	return hash, err
 }

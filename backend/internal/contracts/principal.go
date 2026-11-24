@@ -3,6 +3,7 @@ package contracts
 import (
 	"context"
 	"slices"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -23,6 +24,8 @@ type Principal struct {
 	OrganizationID uuid.NullUUID `json:"organization_id"`
 	PointOfSaleID  uuid.NullUUID `json:"point_of_sale_id"`
 	SessionID      uuid.UUID     `json:"-"`
+	// ReauthenticatedAt is when the session last confirmed its password; zero if never.
+	ReauthenticatedAt time.Time `json:"-"`
 }
 
 func (p Principal) CanAccessOrganization(org uuid.UUID) bool {

@@ -27,6 +27,10 @@ func Fail(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.As(err, &v):
 		WriteJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "validation_failed", "field": v.Field})
+	case errors.Is(err, contracts.ErrInvalidPassword):
+		WriteError(w, http.StatusForbidden, "invalid_password")
+	case errors.Is(err, contracts.ErrReauthenticationRequired):
+		WriteError(w, http.StatusForbidden, "reauthentication_required")
 	case errors.Is(err, contracts.ErrForbidden):
 		WriteError(w, http.StatusForbidden, "forbidden")
 	case errors.Is(err, contracts.ErrNotFound):

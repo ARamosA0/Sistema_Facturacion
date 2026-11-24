@@ -28,6 +28,7 @@ func (h *Handler) Routes(r chi.Router) {
 		r.Group(func(r chi.Router) {
 			r.Use(h.authenticate)
 			r.Post("/auth/sign-out", h.signOut)
+			r.Post("/auth/reauthenticate", h.reauthenticate)
 			r.Get("/me", h.me)
 			r.With(Require(model.RoleAdmin)).Get("/organizations", h.listOrganizations)
 			r.With(Require(model.RoleAdmin)).Post("/organizations", h.createOrganization)

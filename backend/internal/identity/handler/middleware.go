@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"net"
 	"net/http"
@@ -46,7 +47,11 @@ func (h *Handler) authenticate(next http.Handler) http.Handler {
 			httpx.WriteError(w, http.StatusUnauthorized, "unauthenticated")
 			return
 		}
-		next.ServeHTTP(w, r.WithContext(contracts.WithPrincipal(r.Context(), p)))
+		ctx := contracts.WithPrincipal(r.Context(), p)
+		ctx = contracts.WithPasswordCheck(ctx, func(ctx context.Context, password string) error {
+			return h.svc.Reauthenticate(ctx, p, password)
+		})
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 

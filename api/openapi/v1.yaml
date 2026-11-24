@@ -41,6 +41,26 @@ paths:
       responses:
         "204": { description: Sesión revocada }
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /auth/reauthenticate:
+    post:
+      summary: Confirma la contraseña y marca la sesión
+      description: |
+        La marca vale 15 minutos; el admin la necesita para leer ventas y cierres de una organización.
+        Cada intento se audita; 5 intentos fallidos en la misma sesión la revocan.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [password]
+              properties:
+                password: { type: string }
+      responses:
+        "204": { description: Contraseña confirmada }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/InvalidPassword" }
   /me:
     get:
       summary: Principal autenticado
@@ -675,6 +695,9 @@ components:
       content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
     Forbidden:
       description: Rol sin permiso
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    InvalidPassword:
+      description: "`invalid_password`: la contraseña no es la del usuario de la sesión"
       content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
     NotFound:
       description: No existe o pertenece a otra organización
