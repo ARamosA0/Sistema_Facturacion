@@ -16,7 +16,9 @@ type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-const dayColumns = `id, point_of_sale_id, status, opened_by, opened_at, closed_by, closed_at`
+const dayColumns = `id, point_of_sale_id, status, opened_by, opened_at, closed_by, closed_at,
+	(SELECT coalesce(sum(s.total_amount), 0) FROM daily_sales s
+	 WHERE s.organization_id = reported_business_days.organization_id AND s.business_day_id = reported_business_days.id)`
 
 // OpenDay is idempotent: redelivery keeps the first row.
 func OpenDay(ctx context.Context, tx pgx.Tx, orgID uuid.UUID, d contracts.BusinessDayOpened) error {

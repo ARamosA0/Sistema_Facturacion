@@ -61,7 +61,7 @@ func (d *Documents) storeCashClose(ctx context.Context, e contracts.Event) error
 	if err := d.store.Put(ctx, key, doc, "application/pdf"); err != nil {
 		return err
 	}
-	return repository.InsertCashCloseDocument(ctx, d.pool, e.OrganizationID, c.CashSessionID, c.PointOfSaleID, key)
+	return repository.InsertCashCloseDocument(ctx, d.pool, e.OrganizationID, c.CashSessionID, c.PointOfSaleID, key, closer(c), c.ClosedAt)
 }
 
 // CashClosePDF renders the closing snapshot; times in Peru time.
@@ -71,9 +71,14 @@ func CashClosePDF(c contracts.CashSessionClosed) ([]byte, error) {
 	if c.BusinessDayID.Valid {
 		lines = append(lines, "Día operativo: "+c.BusinessDayID.UUID.String())
 	}
-	return pdf.Text("Cierre de caja (X)", append(lines,
+	lines = append(lines,
 		"Punto de venta: "+c.PointOfSaleID.String(),
 		"Cajero: "+c.OpenedBy.String(),
+	)
+	if closer(c) != c.OpenedBy { // only an owner closes another's register
+		lines = append(lines, "Cerrada por el propietario: "+c.ClosedBy.String())
+	}
+	return pdf.Text("Cierre de caja (X)", append(lines,
 		"Apertura: "+peru(c.OpenedAt)+" (hora de Perú)",
 		"Cierre: "+peru(c.ClosedAt)+" (hora de Perú)",
 		"",
@@ -139,16 +144,35 @@ func (d *Documents) DownloadURL(ctx context.Context, p contracts.Principal, orgI
 }
 
 // authorizedDocument lets owners and admins read every document of the
-// organization and a worker only those of its own point of sale.
+// organization; a worker only the last X close it did and the Z it did while
+// that is its point's latest.
 func (d *Documents) authorizedDocument(ctx context.Context, p contracts.Principal, orgID uuid.UUID, find func() (model.CashCloseDocument, error)) (model.CashCloseDocument, error) {
-	if err := p.AuthorizeOrganization(orgID, contracts.RoleAdmin, contracts.RoleOwner, contracts.RoleWorker); err != nil {
+	if p.Role != contracts.RoleWorker {
+		if err := authorizeReports(p, orgID); err != nil {
+			return model.CashCloseDocument{}, err
+		}
+		return find()
+	}
+	if err := p.AuthorizeOrganization(orgID); err != nil {
 		return model.CashCloseDocument{}, err
 	}
 	doc, err := find()
 	if err != nil {
 		return model.CashCloseDocument{}, err
 	}
-	if p.Role == contracts.RoleWorker && (!p.PointOfSaleID.Valid || p.PointOfSaleID.UUID != doc.PointOfSaleID) {
+	if !p.PointOfSaleID.Valid || doc.ClosedBy != (uuid.NullUUID{UUID: p.UserID, Valid: true}) {
+		return model.CashCloseDocument{}, contracts.ErrForbidden
+	}
+	var latest model.CashCloseDocument
+	if doc.CashSessionID.Valid {
+		latest, err = repository.LatestXClosedBy(ctx, d.pool, orgID, p.UserID)
+	} else {
+		latest, err = repository.LatestZOfPoint(ctx, d.pool, orgID, p.PointOfSaleID.UUID)
+	}
+	if err != nil {
+		return model.CashCloseDocument{}, err
+	}
+	if latest.ID != doc.ID {
 		return model.CashCloseDocument{}, contracts.ErrForbidden
 	}
 	return doc, nil

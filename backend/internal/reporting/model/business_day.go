@@ -16,4 +16,5 @@ type BusinessDaySummary struct {
 	OpenedAt      time.Time  `json:"opened_at"`
 	ClosedBy      *uuid.UUID `json:"closed_by"`
 	ClosedAt      *time.Time `json:"closed_at"`
+	TotalAmount   int64      `json:"total_amount"` // céntimos sold in the day
 }

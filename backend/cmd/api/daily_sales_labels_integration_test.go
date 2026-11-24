@@ -16,7 +16,7 @@ import (
 // the sale event carries them into the projection.
 func TestDailySalesRowsCarryRouteAndDepartureTime(t *testing.T) {
 	w := newWorld(t)
-	a1 := w.signIn("a1@sales.test")
+	a1, owner := w.signIn("a1@sales.test"), w.signIn("owner@sales.test")
 	s := w.openSession(a1)
 	w.expect(w.sell(a1, uuid.NewString(), s.ID, 1), http.StatusCreated)
 	w.project()
@@ -32,7 +32,7 @@ func TestDailySalesRowsCarryRouteAndDepartureTime(t *testing.T) {
 			DepartureAt      time.Time `json:"departure_at"`
 		} `json:"rows"`
 	}
-	res := w.expect(w.do(a1, http.MethodGet, w.path("reports/daily-sales"), nil), http.StatusOK)
+	res := w.expect(w.do(owner, http.MethodGet, w.path("reports/daily-sales"), nil), http.StatusOK)
 	if err := json.Unmarshal([]byte(res.body), &report); err != nil {
 		t.Fatal(err)
 	}

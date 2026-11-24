@@ -185,6 +185,8 @@ encola `cash_session_opened`. OpenAPI: cuerpos nuevos y códigos.
 - `DailySales`, `BusinessDays`, `DayDetail` y los documentos: propietario y admin; el admin necesita `RecentlyReauthenticated`;
   el trabajador → 403, salvo sus documentos: el X si `closed_by` es él y es la última caja que cerró; el Z si `closed_by`
   del día es él y es el último día cerrado de su punto.
+  `cash_close_documents` guarda `closed_by` y `closed_at` para aplicar esa regla sin depender de otra proyección
+  (los documentos anteriores quedan nulos: el trabajador ya no los descarga). `BusinessDaySummary` gana `total_amount`.
 
 - [ ] **Step 1: Write the failing tests** (y aplicar las filas aprobadas)
 

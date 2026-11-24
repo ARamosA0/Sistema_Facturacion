@@ -65,7 +65,8 @@ func TestDailySalesLimitsWorkerToOwnPointAndLetsOwnerFilterAllPoints(t *testing.
 	w.exec(`UPDATE outbox_events SET published_at = NULL`)
 	w.project()
 
-	mine := w.dailySales(a1, "", http.StatusOK)
+	var mine dailySales
+	w.expect(w.do(a1, http.MethodGet, w.path("reports/my-cash-session"), nil), http.StatusOK).decode(t, &mine)
 	if len(mine.Rows) != 1 || mine.Rows[0].PointOfSaleID != w.posA.String() || mine.Rows[0].SalesCount != 2 ||
 		mine.Rows[0].PassengerCount != 2 || mine.Rows[0].TotalAmount != 9000 || mine.Rows[0].PaymentMethod != "cash" ||
 		mine.Rows[0].DepartureID != w.departure.String() || mine.Rows[0].RouteID == "" || mine.Totals.TotalAmount != 9000 {

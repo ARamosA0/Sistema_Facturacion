@@ -83,22 +83,25 @@ func TestDailySalesFollowsTheBusinessDayAcrossShifts(t *testing.T) {
 	w.exec(`UPDATE outbox_events SET published_at = NULL`) // redelivery must not double count
 	w.project()
 
-	if r := w.dayReport(a1, "", http.StatusOK); r.BusinessDayID == nil || *r.BusinessDayID != day2.ID ||
+	posA := "?point_of_sale_id=" + w.posA.String()
+	if r := w.dayReport(owner, posA, http.StatusOK); r.BusinessDayID == nil || *r.BusinessDayID != day2.ID ||
 		r.Totals.SalesCount != 2 || r.Totals.PassengerCount != 3 || r.Totals.TotalAmount != 13500 {
-		t.Fatalf("worker's current day: %+v", r)
+		t.Fatalf("point A's current day: %+v", r)
 	}
-	if r := w.dayReport(a1, "?business_day_id="+day1.ID, http.StatusOK); r.Totals.TotalAmount != 4500 {
-		t.Fatalf("worker's previous day: %+v", r)
+	if r := w.dayReport(owner, "?business_day_id="+day1.ID, http.StatusOK); r.Totals.TotalAmount != 4500 {
+		t.Fatalf("point A's previous day: %+v", r)
 	}
 	w.dayReport(b1, "?business_day_id="+day2.ID, http.StatusForbidden) // another agency's day
-	w.dayReport(a1, "?business_day_id="+uuid.NewString(), http.StatusNotFound)
-	w.dayReport(a1, "?business_day_id=nope", http.StatusUnprocessableEntity)
+	w.dayReport(owner, "?business_day_id="+uuid.NewString(), http.StatusNotFound)
+	w.dayReport(owner, "?business_day_id=nope", http.StatusUnprocessableEntity)
 
-	days := w.reportedDays(a1, "", http.StatusOK)
+	days := w.reportedDays(owner, posA, http.StatusOK)
 	if len(days) != 2 || days[0].ID != day2.ID || days[0].Status != "open" || days[1].ID != day1.ID || days[1].Status != "closed" {
-		t.Fatalf("worker's days, newest first: %+v", days)
+		t.Fatalf("point A's days, newest first: %+v", days)
 	}
 	w.reportedDays(a1, "?point_of_sale_id="+posB, http.StatusForbidden)
+	w.dayReport(a1, "", http.StatusForbidden) // workers see only their own register
+	w.reportedDays(a1, "", http.StatusForbidden)
 	if all := w.reportedDays(owner, "", http.StatusOK); len(all) != 3 {
 		t.Fatalf("owner sees every agency's days: %+v", all)
 	}
@@ -147,7 +150,7 @@ func TestZCloseDocumentMatchesTheDailyReport(t *testing.T) {
 		Status     string  `json:"status"`
 		DocumentID *string `json:"document_id"`
 	}
-	w.expect(w.do(a1, http.MethodGet, w.path("business-days/"+day.ID+"/report"), nil), http.StatusOK).decode(t, &status)
+	w.expect(w.do(a2, http.MethodGet, w.path("business-days/"+day.ID+"/report"), nil), http.StatusOK).decode(t, &status)
 	if status.Status != "ready" || status.DocumentID == nil {
 		t.Fatalf("Z report status: %+v", status)
 	}
@@ -155,7 +158,7 @@ func TestZCloseDocumentMatchesTheDailyReport(t *testing.T) {
 		t.Fatalf("Z documents = %d, want 1", n)
 	}
 	key := "organizations/" + w.org.String() + "/z-closes/" + day.ID + ".pdf"
-	report := w.dayReport(a1, "?business_day_id="+day.ID, http.StatusOK)
+	report := w.dayReport(owner, "?business_day_id="+day.ID, http.StatusOK)
 	total := fmt.Sprintf("S/ %d.%02d", report.Totals.TotalAmount/100, report.Totals.TotalAmount%100)
 	for _, want := range []string{"%PDF-", "Ventas en efectivo: " + total, "Total por salidas: " + total} {
 		if !bytes.Contains(store.objects[key], []byte(want)) {
@@ -174,6 +177,7 @@ func TestZCloseDocumentMatchesTheDailyReport(t *testing.T) {
 	}
 	w.expect(w.do(b1, http.MethodGet, w.path("business-days/"+day.ID+"/report"), nil), http.StatusForbidden)
 	w.expect(w.do(noRedirect(b1), http.MethodGet, download, nil), http.StatusForbidden)
+	w.expect(w.do(a1, http.MethodGet, w.path("business-days/"+day.ID+"/report"), nil), http.StatusForbidden) // a2 did the Z
 }
 
 // A sale event enqueued before business days existed has no day to count in;

@@ -35,7 +35,7 @@ func (d *Documents) storeZClose(ctx context.Context, e contracts.Event) error {
 	if err := d.store.Put(ctx, key, doc, "application/pdf"); err != nil {
 		return err
 	}
-	return repository.InsertZCloseDocument(ctx, d.pool, e.OrganizationID, z.BusinessDayID, z.PointOfSaleID, key)
+	return repository.InsertZCloseDocument(ctx, d.pool, e.OrganizationID, z.BusinessDayID, z.PointOfSaleID, key, z.ClosedBy, z.ClosedAt)
 }
 
 // ZClosePDF renders the day's X closes, its totals and its sales by

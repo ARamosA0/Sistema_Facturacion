@@ -10,6 +10,7 @@ type CashCloseDocument struct {
 	CashSessionID  uuid.NullUUID
 	PointOfSaleID  uuid.UUID
 	ObjectKey      string
+	ClosedBy       uuid.NullUUID // null on documents stored before it was kept
 }
 
 const (

@@ -46,3 +46,23 @@ func TestCashReportPDFNamesItsBusinessDay(t *testing.T) {
 		t.Fatalf("PDF does not name business day %s", day)
 	}
 }
+
+func TestCashReportPDFSaysWhenTheOwnerClosedIt(t *testing.T) {
+	worker, owner := uuid.New(), uuid.New()
+	byOwner, err := CashClosePDF(contracts.CashSessionClosed{CashSessionID: uuid.New(), OpenedBy: worker, ClosedBy: owner, Currency: "PEN"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(byOwner, []byte("Cerrada por el propietario: "+owner.String())) {
+		t.Fatal("a register closed by the owner must say so")
+	}
+	for _, closedBy := range []uuid.UUID{worker, uuid.Nil} { // uuid.Nil: events published before closed_by existed
+		doc, err := CashClosePDF(contracts.CashSessionClosed{CashSessionID: uuid.New(), OpenedBy: worker, ClosedBy: closedBy, Currency: "PEN"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if bytes.Contains(doc, []byte("propietario")) {
+			t.Fatalf("closed by %s: only an owner's close is labelled", closedBy)
+		}
+	}
+}

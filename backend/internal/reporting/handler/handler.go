@@ -28,6 +28,8 @@ func New(svc *service.Service, docs *service.Documents) *Handler {
 func (h *Handler) Routes(r chi.Router) {
 	r.Get("/reports/daily-sales", h.dailySales)
 	r.Get("/reports/business-days", h.businessDays)
+	r.Get("/reports/business-days/{dayID}", h.dayDetail)
+	r.Get("/reports/my-cash-session", h.myCashSession)
 	r.Get("/cash-sessions/{sessionID}/report", h.cashCloseStatus)
 	r.Get("/business-days/{dayID}/report", h.dayCloseStatus)
 	r.Get("/documents/{documentID}/download", h.download)
@@ -73,6 +75,26 @@ func (h *Handler) businessDays(w http.ResponseWriter, r *http.Request) {
 	p, _ := contracts.PrincipalFrom(r.Context())
 	days, err := h.svc.BusinessDays(r.Context(), p, orgID, pointID)
 	httpx.Respond(w, r, http.StatusOK, days, err)
+}
+
+func (h *Handler) dayDetail(w http.ResponseWriter, r *http.Request) {
+	orgID, dayID, ok := pathIDs(w, r, "dayID")
+	if !ok {
+		return
+	}
+	p, _ := contracts.PrincipalFrom(r.Context())
+	detail, err := h.svc.DayDetail(r.Context(), p, orgID, dayID)
+	httpx.Respond(w, r, http.StatusOK, detail, err)
+}
+
+func (h *Handler) myCashSession(w http.ResponseWriter, r *http.Request) {
+	orgID, _, ok := pathIDs(w, r, "")
+	if !ok {
+		return
+	}
+	p, _ := contracts.PrincipalFrom(r.Context())
+	report, err := h.svc.MyCashSession(r.Context(), p, orgID)
+	httpx.Respond(w, r, http.StatusOK, report, err)
 }
 
 // queryID parses an optional UUID query parameter into dst (uuid.Nil when

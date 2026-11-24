@@ -404,7 +404,7 @@ paths:
     get:
       summary: >
         Estado del documento de cierre: `pending` hasta que el worker lo genere (segundos después del cierre),
-        luego `ready` con su `document_id`. El trabajador solo ve los de su punto de venta.
+        luego `ready` con su `document_id`. El trabajador solo ve el último X que él hizo.
       responses:
         "200":
           description: OK
@@ -415,50 +415,77 @@ paths:
                 properties:
                   status: { type: string, enum: [pending, ready] }
                   document_id: { type: [string, "null"], format: uuid }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { $ref: "#/components/responses/ReportForbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /organizations/{orgID}/documents/{documentID}/download:
     parameters:
       - { $ref: "#/components/parameters/orgID" }
       - { name: documentID, in: path, required: true, schema: { type: string, format: uuid } }
     get:
-      summary: Redirige a un enlace firmado (válido 5 minutos) del PDF de cierre (X o Z) almacenado en S3
+      summary: >
+        Redirige a un enlace firmado (válido 5 minutos) del PDF de cierre (X o Z) almacenado en S3. Owner y admin,
+        todos; el trabajador, solo el último X que hizo y el Z que hizo mientras sea el último de su punto.
       responses:
         "302": { description: "`Location`: enlace firmado de descarga" }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { $ref: "#/components/responses/ReportForbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /organizations/{orgID}/reports/daily-sales:
     parameters: [{ $ref: "#/components/parameters/orgID" }]
     get:
       summary: >
         Ventas de un día operativo (de la apertura al cierre Z) por ruta, salida y medio de pago. Proyección
-        alimentada por sale_confirmed: refleja una venta segundos después de confirmarla. El trabajador solo ve
-        los días de su punto de venta.
+        alimentada por sale_confirmed: refleja una venta segundos después de confirmarla. Solo owner y admin (el
+        trabajador ve su caja en /reports/my-cash-session).
       parameters:
         - { name: business_day_id, in: query, schema: { type: string, format: uuid }, description: "por defecto, el día más reciente (del punto, si se indica)" }
-        - { name: point_of_sale_id, in: query, schema: { type: string, format: uuid }, description: "elige el día más reciente de ese punto; worker: solo el suyo (otro → 403)" }
+        - { name: point_of_sale_id, in: query, schema: { type: string, format: uuid }, description: "elige el día más reciente de ese punto" }
       responses:
         "200":
           description: OK
           content: { application/json: { schema: { $ref: "#/components/schemas/DailySalesReport" } } }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { $ref: "#/components/responses/ReportForbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
   /organizations/{orgID}/reports/business-days:
     parameters: [{ $ref: "#/components/parameters/orgID" }]
     get:
       summary: >
-        Días operativos, del más reciente al más antiguo. Proyección de business_day_opened/closed. El trabajador
-        solo ve los de su punto de venta; owner/admin, los de toda la organización.
+        Días operativos de la organización, del más reciente al más antiguo. Proyección de
+        business_day_opened/closed. Solo owner y admin.
       parameters:
-        - { name: point_of_sale_id, in: query, schema: { type: string, format: uuid }, description: "filtra un punto; worker: solo el suyo (otro → 403)" }
+        - { name: point_of_sale_id, in: query, schema: { type: string, format: uuid }, description: "filtra un punto" }
       responses:
         "200":
           description: OK
           content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/BusinessDaySummary" } } } }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { $ref: "#/components/responses/ReportForbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}/reports/business-days/{dayID}:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: dayID, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: >
+        Un día operativo con todas sus cajas (abiertas o cerradas) en orden de apertura, el PDF del Z si ya existe y
+        los totales de ventas. Proyección de cash_session_opened/closed y sale_confirmed. Solo owner y admin.
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/DayDetail" } } }
+        "403": { $ref: "#/components/responses/ReportForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizations/{orgID}/reports/my-cash-session:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    get:
+      summary: >
+        La caja abierta del trabajador o, si no tiene, la última que abrió, con sus ventas por ruta, salida y medio
+        de pago (solo worker). `cash_session` es null si nunca abrió una.
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/CashSessionReport" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /organizations/{orgID}/business-days/{dayID}/report:
     parameters:
       - { $ref: "#/components/parameters/orgID" }
@@ -466,7 +493,8 @@ paths:
     get:
       summary: >
         Estado del PDF del cierre Z: `pending` hasta que el worker lo genere, luego `ready` con su `document_id`
-        (se descarga con /documents/{documentID}/download). El trabajador solo ve los de su punto de venta.
+        (se descarga con /documents/{documentID}/download). El trabajador solo ve el Z que hizo mientras sea el
+        último de su punto.
       responses:
         "200":
           description: OK
@@ -477,7 +505,7 @@ paths:
                 properties:
                   status: { type: string, enum: [pending, ready] }
                   document_id: { type: [string, "null"], format: uuid }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { $ref: "#/components/responses/ReportForbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /organizations/{orgID}/sales:
     parameters: [{ $ref: "#/components/parameters/orgID" }]
@@ -665,31 +693,66 @@ components:
         opened_at: { type: string, format: date-time }
         closed_by: { type: [string, "null"], format: uuid }
         closed_at: { type: [string, "null"], format: date-time }
+        total_amount: { type: integer, description: céntimos vendidos en el día }
+    CashSessionSummary:
+      type: object
+      description: Caja como la ven los reportes; los montos del X son null mientras está abierta (céntimos)
+      properties:
+        id: { type: string, format: uuid }
+        point_of_sale_id: { type: string, format: uuid }
+        business_day_id: { type: [string, "null"], format: uuid }
+        opened_by: { type: string, format: uuid }
+        opened_at: { type: string, format: date-time }
+        opening_amount: { type: integer }
+        status: { type: string, enum: [open, closed] }
+        closed_by: { type: [string, "null"], format: uuid }
+        closed_at: { type: [string, "null"], format: date-time }
+        cash_sales_amount: { type: [integer, "null"] }
+        expected_amount: { type: [integer, "null"] }
+        declared_amount: { type: [integer, "null"] }
+        difference_amount: { type: [integer, "null"] }
+        sales_count: { type: integer }
+        passenger_count: { type: integer }
+        total_amount: { type: integer }
+        document_id: { type: [string, "null"], format: uuid, description: PDF del X, cuando existe }
+    CashSessionReport:
+      type: object
+      properties:
+        cash_session: { oneOf: [{ $ref: "#/components/schemas/CashSessionSummary" }, { type: "null" }] }
+        rows: { type: array, items: { $ref: "#/components/schemas/DailySalesRow" } }
+        totals: { $ref: "#/components/schemas/DailySalesTotals" }
+    DayDetail:
+      type: object
+      properties:
+        day: { $ref: "#/components/schemas/BusinessDaySummary" }
+        cash_sessions: { type: array, items: { $ref: "#/components/schemas/CashSessionSummary" } }
+        z_document_id: { type: [string, "null"], format: uuid }
+        totals: { $ref: "#/components/schemas/DailySalesTotals" }
     DailySalesReport:
       type: object
       properties:
         business_day_id: { type: [string, "null"], format: uuid, description: el día reportado; null si aún no hay días }
-        rows:
-          type: array
-          items:
-            type: object
-            properties:
-              point_of_sale_id: { type: string, format: uuid }
-              route_id: { type: string, format: uuid }
-              departure_id: { type: string, format: uuid }
-              payment_method: { type: string, enum: [cash] }
-              sales_count: { type: integer }
-              passenger_count: { type: integer }
-              total_amount: { type: integer, description: céntimos }
-              route_origin: { type: string }
-              route_destination: { type: string }
-              departure_at: { type: [string, "null"], format: date-time }
-        totals:
-          type: object
-          properties:
-            sales_count: { type: integer }
-            passenger_count: { type: integer }
-            total_amount: { type: integer, description: céntimos }
+        rows: { type: array, items: { $ref: "#/components/schemas/DailySalesRow" } }
+        totals: { $ref: "#/components/schemas/DailySalesTotals" }
+    DailySalesRow:
+      type: object
+      properties:
+        point_of_sale_id: { type: string, format: uuid }
+        route_id: { type: string, format: uuid }
+        departure_id: { type: string, format: uuid }
+        payment_method: { type: string, enum: [cash] }
+        sales_count: { type: integer }
+        passenger_count: { type: integer }
+        total_amount: { type: integer, description: céntimos }
+        route_origin: { type: string }
+        route_destination: { type: string }
+        departure_at: { type: [string, "null"], format: date-time }
+    DailySalesTotals:
+      type: object
+      properties:
+        sales_count: { type: integer }
+        passenger_count: { type: integer }
+        total_amount: { type: integer, description: céntimos }
     NewCredentials:
       type: object
       required: [email, password]
@@ -714,6 +777,11 @@ components:
       content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
     InvalidPassword:
       description: "`invalid_password`: la contraseña no es la del usuario de la sesión"
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    ReportForbidden:
+      description: >
+        `forbidden` (rol o documento fuera de su alcance) o `reauthentication_required` (admin sin confirmar su
+        contraseña en los últimos 15 minutos: POST /auth/reauthenticate)
       content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
     NotFound:
       description: No existe o pertenece a otra organización

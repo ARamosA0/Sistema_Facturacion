@@ -6,6 +6,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/contracts"
@@ -27,6 +28,22 @@ func (s *Service) Consume(ctx context.Context, e contracts.Event) error {
 		return s.projectDayOpened(ctx, e)
 	case contracts.EventBusinessDayClosed:
 		return s.projectDayClosed(ctx, e)
+	case contracts.EventCashSessionOpened:
+		return s.projectCashSessionOpened(ctx, e)
+	case contracts.EventCashSessionClosed:
+		return s.projectCashSessionClosed(ctx, e)
+	}
+	return nil
+}
+
+// authorizeReports lets owners and admins read the organization's sales and
+// closes; an admin needs a recent password confirmation.
+func authorizeReports(p contracts.Principal, orgID uuid.UUID) error {
+	if err := p.AuthorizeOrganization(orgID, contracts.RoleAdmin, contracts.RoleOwner); err != nil {
+		return err
+	}
+	if p.Role == contracts.RoleAdmin && !p.RecentlyReauthenticated(time.Now()) {
+		return contracts.ErrReauthenticationRequired
 	}
 	return nil
 }

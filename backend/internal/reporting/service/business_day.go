@@ -30,17 +30,11 @@ func (s *Service) projectDayClosed(ctx context.Context, e contracts.Event) error
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return repository.CloseDay(ctx, tx, e.OrganizationID, z) })
 }
 
-// BusinessDays lists operational days, newest first: a worker only its own
-// point's; owners and admins every point's, optionally one.
+// BusinessDays lists operational days of every point, or of one, newest
+// first, for owners and admins.
 func (s *Service) BusinessDays(ctx context.Context, p contracts.Principal, orgID, pointID uuid.UUID) ([]model.BusinessDaySummary, error) {
-	if err := p.AuthorizeOrganization(orgID, contracts.RoleAdmin, contracts.RoleOwner, contracts.RoleWorker); err != nil {
+	if err := authorizeReports(p, orgID); err != nil {
 		return nil, err
-	}
-	if p.Role == contracts.RoleWorker {
-		if !p.PointOfSaleID.Valid || (pointID != uuid.Nil && pointID != p.PointOfSaleID.UUID) {
-			return nil, contracts.ErrForbidden
-		}
-		pointID = p.PointOfSaleID.UUID
 	}
 	return repository.ListDays(ctx, s.pool, orgID, pointID)
 }
