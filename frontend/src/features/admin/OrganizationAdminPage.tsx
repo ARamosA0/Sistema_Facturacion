@@ -1,0 +1,125 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { Link } from "react-router";
+import { z } from "zod";
+import { api, errorMessage } from "../../shared/api/client";
+import { useOrganizationId } from "../../shared/auth/session";
+import { TextField } from "../../shared/ui/fields";
+import { OrganizationProfileForm } from "../organization/OrganizationProfileForm";
+import { ProfileFields, displayName, emptyProfile, profileSchema, statusLabel } from "../workers/ProfileFields";
+
+const roleLabel = { admin: "Administrador", owner: "Propietario", worker: "Trabajador" } as const;
+
+/** Admin: one organization's profile (legal name and RUC included), points of sale and users. */
+export function OrganizationAdminPage() {
+  const orgId = useOrganizationId();
+  const org = useQuery({ queryKey: ["organizations", orgId], queryFn: () => api.getOrganization(orgId) });
+  const points = useQuery({ queryKey: ["organizations", orgId, "points-of-sale"], queryFn: () => api.listPointsOfSale(orgId) });
+  const users = useQuery({ queryKey: ["organizations", orgId, "users", {}], queryFn: () => api.listUsers(orgId) });
+
+  return (
+    <section>
+      <h1>{org.data?.legal_name ?? "Organización"}</h1>
+      <p>
+        <Link to="/organizations">Volver a organizaciones</Link>
+        {" · "}
+        <Link to="reports/days">Ventas y cierres</Link>
+        {" · "}
+        <Link to="workers">Crear trabajador</Link>
+      </p>
+      {org.isError && <p role="alert" className="form-error">{errorMessage(org.error)}</p>}
+      {org.data && <OrganizationProfileForm org={org.data} legal />}
+
+      <h2>Puntos de venta</h2>
+      {points.isError && <p role="alert" className="form-error">{errorMessage(points.error)}</p>}
+      {points.data?.length === 0 && <p className="muted">Aún no hay puntos de venta.</p>}
+      {!!points.data?.length && (
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Nombre</th>
+            </tr>
+          </thead>
+          <tbody>
+            {points.data.map((p) => (
+              <tr key={p.id}>
+                <td>{p.name}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <h2>Usuarios</h2>
+      {users.isError && <p role="alert" className="form-error">{errorMessage(users.error)}</p>}
+      {!!users.data?.length && (
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Nombre</th>
+              <th scope="col">Rol</th>
+              <th scope="col">Correo</th>
+              <th scope="col">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {users.data.map((u) => (
+              <tr key={u.id}>
+                <td>{displayName(u)}</td>
+                <td>{roleLabel[u.role]}</td>
+                <td>{u.email}</td>
+                <td>{statusLabel(u.status)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <NewOwnerForm />
+    </section>
+  );
+}
+
+const ownerSchema = profileSchema.extend({
+  email: z.email({ error: "Ingresa un correo válido" }),
+  password: z
+    .string()
+    .min(12, { error: "La contraseña debe tener al menos 12 caracteres" })
+    .max(128, { error: "La contraseña no puede superar 128 caracteres" }),
+});
+
+function NewOwnerForm() {
+  const orgId = useOrganizationId();
+  const client = useQueryClient();
+  const form = useForm({ resolver: zodResolver(ownerSchema), defaultValues: { email: "", password: "", ...emptyProfile } });
+  const create = useMutation({
+    mutationFn: (v: z.output<typeof ownerSchema>) => api.createOwner(orgId, v),
+    onSuccess: () => {
+      form.reset();
+      return client.invalidateQueries({ queryKey: ["organizations", orgId, "users"] });
+    },
+  });
+  const errors = form.formState.errors;
+
+  return (
+    <form noValidate className="card" aria-label="Nuevo propietario" onSubmit={form.handleSubmit((v) => create.mutate(v))}>
+      <h2>Nuevo propietario</h2>
+      <TextField label="Correo" type="email" error={errors.email?.message} {...form.register("email")} />
+      <TextField label="Contraseña" type="password" autoComplete="new-password" error={errors.password?.message} {...form.register("password")} />
+      <ProfileFields register={form.register} errors={errors} />
+      {create.isError && (
+        <p role="alert" className="form-error">
+          {errorMessage(create.error, { conflict: "Ya existe un usuario con ese correo." })}
+        </p>
+      )}
+      {create.isSuccess && (
+        <p role="status" className="form-success">
+          Propietario {create.data.email} creado.
+        </p>
+      )}
+      <button type="submit" disabled={create.isPending}>
+        Crear propietario
+      </button>
+    </form>
+  );
+}

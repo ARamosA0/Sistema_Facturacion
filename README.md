@@ -36,8 +36,11 @@ docker compose run --rm -e ADMIN_EMAIL=admin@local.test -e ADMIN_PASSWORD='una-c
   migrate go run ./cmd/api -create-admin
 ```
 
-El admin da de alta cada organización junto con su propietario (`POST /v1/organizations`); el
-propietario crea puntos de venta y trabajadores. Contrato HTTP: [`api/openapi/v1.yaml`](api/openapi/v1.yaml).
+El admin da de alta cada organización junto con su propietario (`POST /v1/organizations`), corrige su
+razón social y RUC, agrega propietarios y, tras confirmar su contraseña, lee sus ventas y cierres. El
+propietario crea puntos de venta, trabajadores y conductores, edita la ficha de la organización y revisa los
+días con sus cajas. El trabajador opera su caja (X y Z con contraseña) y solo ve su caja.
+Contrato HTTP: [`api/openapi/v1.yaml`](api/openapi/v1.yaml).
 
 ## Pruebas
 
@@ -59,7 +62,7 @@ cd backend && TEST_DATABASE_URL='postgres://facturacion:change-me-local-only@loc
 Las pruebas E2E (Playwright) corren contra el stack levantado (incluido el `worker`, que genera el PDF
 de cierre) y necesitan un admin existente. Recorren el alta admin → propietario → trabajador y la operación
 de agencia: abrir el día y la caja, vender, cerrar con arqueo (X), cerrar el día (Z), descargar ambos PDF y ver
-el reporte diario.
+el reporte diario; y la confirmación de contraseña del admin antes de ver los días de una organización.
 
 ```bash
 cd frontend && E2E_ADMIN_EMAIL=admin@local.test E2E_ADMIN_PASSWORD='...' \

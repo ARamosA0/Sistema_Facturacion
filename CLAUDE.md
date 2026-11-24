@@ -23,8 +23,15 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
   - El worker entrega los eventos en proceso a los consumidores (`reporting`); cada consumidor es idempotente
     por `event.ID` (`outbox.FirstDelivery` o efectos que se pueden repetir).
   - Las migraciones del plan (`000002_*`, `000003_*`) ya están ocupadas: usar el siguiente número libre.
-- Siguiente: Ola 1.5 — `docs/superpowers/plans/2026-11-24-roles-administration-implementation-plan.md` (diseño
-  `docs/superpowers/specs/2026-11-24-ola-1-5-roles-design.md`). Luego la Ola 1.6 (mejora visual) y la Ola 2 —
+- Ola 1.5 completa (`2026-11-24-roles-administration-implementation-plan.md`, migraciones 000014–000018):
+  - X y Z piden la contraseña de quien cierra (`contracts.CheckPassword`, que `identity` deja en el contexto);
+    el admin confirma la suya (`POST /v1/auth/reauthenticate`, 15 minutos) para leer ventas y cierres.
+  - El trabajador solo ve su caja (`/reports/my-cash-session`) y descarga su último X y el Z que hizo.
+  - `reporting` proyecta cajas y ventas por caja; el propietario ve días con sus cajas y cierra una abandonada.
+  - Usuarios con ficha y baja; `identity` pregunta a `salescash` por cajas abiertas vía `contracts.CashRegisters`
+    (se asigna en `newAPI`). Conductores en `transport`. El admin actúa en `/organizations/:orgId/...`
+    (`useOrganizationId()` toma primero la organización de la ruta).
+- Siguiente: Ola 1.6 (mejora visual, plan por escribir con la skill web-design-engineer) y luego la Ola 2 —
   `docs/superpowers/plans/2026-11-05-integrations-fiscal-subscription-implementation-plan.md`.
 - Contrato HTTP: `api/openapi/v1.yaml` — actualizarlo junto con cualquier cambio de endpoint.
 - Si un cambio altera un requisito, actualizar spec/plan en el mismo commit.

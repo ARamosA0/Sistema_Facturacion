@@ -85,7 +85,7 @@ Cada fila requiere aprobación explícita antes de editar la prueba; la aprobaci
   (`{password}` → 204). El middleware `authenticate` deja en el contexto un `PasswordCheck` que llama a `Reauthenticate` con
   el principal de la sesión.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```go
 func TestRecentlyReauthenticatedHonorsTheWindow(t *testing.T) { /* cero → false; hace 14 min → true; hace 15 min → false */ }
@@ -97,24 +97,24 @@ func TestReauthenticateStampsTheSessionAndAudits(t *testing.T) {
 func TestFiveFailedReauthenticationsRevokeTheSession(t *testing.T) { /* 5 incorrectas → GET /me 401 */ }
 ```
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `cd backend && go test ./internal/contracts && TEST_DATABASE_URL=… go test -tags=integration ./internal/identity/handler -run Reauthenticat`
 Expected: FAIL: `RecentlyReauthenticated` no existe y `/auth/reauthenticate` responde 404.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Migración: `sessions` gana `reauthenticated_at timestamptz` y `failed_reauthentications integer NOT NULL DEFAULT 0 CHECK (failed_reauthentications >= 0)`.
 `Reauthenticate` verifica con `verifyPassword` en su propia transacción (el fallo debe persistir aunque la acción falle):
 éxito → marca la hora y pone el contador en 0; fallo → suma 1 y, al llegar a 5, revoca la sesión; audita ambos casos y
 devuelve `ErrInvalidPassword`. `FindActiveSession` lee `reauthenticated_at`.
 
-- [ ] **Step 4: Verify**
+- [x] **Step 4: Verify**
 
 Run: `cd backend && go vet ./... && go test ./... && TEST_DATABASE_URL=… go test -tags=integration -race ./...`
 Expected: PASS.
 
-- [ ] **Step 5: Commit** — `feat: reauthenticate sessions with the password`
+- [x] **Step 5: Commit** — `feat: reauthenticate sessions with the password`
 
 ### Task 2: Cierres con contraseña y cierre por el propietario
 
@@ -132,7 +132,7 @@ Expected: PASS.
 - `Service.CloseBusinessDay(ctx, p, orgID, dayID uuid.UUID, password string) (contracts.BusinessDayClosed, error)`.
 - Cuerpos: X `{declared_amount, password}`, Z `{password}`. Sin contraseña → 422 `password`; incorrecta → 403 `invalid_password`.
 
-- [ ] **Step 1: Write the failing tests** (y aplicar las filas aprobadas)
+- [x] **Step 1: Write the failing tests** (y aplicar las filas aprobadas)
 
 ```go
 func TestClosingRequiresThePassword(t *testing.T) {
@@ -147,20 +147,20 @@ func TestOwnerClosesAnAbandonedRegister(t *testing.T) {
 func TestOpeningARegisterPublishesItsOpening(t *testing.T) { /* un cash_session_opened con caja, día y monto inicial */ }
 ```
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `cd backend && TEST_DATABASE_URL=… go test -tags=integration ./cmd/api -run 'ClosingRequires|AbandonedRegister|PublishesItsOpening'`
 Expected: FAIL: el cuerpo con `password` se rechaza (campo desconocido) y no existe `cash_session_opened`.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Migración: `cash_sessions.closed_by uuid`; las cerradas antes toman `opened_by` (solo quien abría podía cerrar). Los eventos `cash_session_closed` anteriores traen `closed_by` vacío (`uuid.Nil`): `reporting` lo lee como `opened_by`. Orden en `CloseSession`: rol y punto, validación de
 montos y contraseña vacía, `contracts.CheckPassword`, luego la transacción actual con `closed_by = p.UserID`. `OpenSession`
 encola `cash_session_opened`. OpenAPI: cuerpos nuevos y códigos.
 
-- [ ] **Step 4: Verify** — las suites completas de backend. Expected: PASS.
+- [x] **Step 4: Verify** — las suites completas de backend. Expected: PASS.
 
-- [ ] **Step 5: Commit** — `feat: confirm closes with the password and let owners close abandoned registers` (+ aprobación de las filas)
+- [x] **Step 5: Commit** — `feat: confirm closes with the password and let owners close abandoned registers` (+ aprobación de las filas)
 
 ### Task 3: Cajas proyectadas, alcance del trabajador y verificación del admin en reportes
 
@@ -189,7 +189,7 @@ encola `cash_session_opened`. OpenAPI: cuerpos nuevos y códigos.
   `cash_close_documents` guarda `closed_by` y `closed_at` para aplicar esa regla sin depender de otra proyección
   (los documentos anteriores quedan nulos: el trabajador ya no los descarga). `BusinessDaySummary` gana `total_amount`.
 
-- [ ] **Step 1: Write the failing tests** (y aplicar las filas aprobadas)
+- [x] **Step 1: Write the failing tests** (y aplicar las filas aprobadas)
 
 ```go
 func TestWorkerSeesOnlyItsOwnRegister(t *testing.T) {
@@ -211,22 +211,22 @@ func TestAdminNeedsARecentReauthenticationForReports(t *testing.T) {
 func TestCashReportPDFSaysWhenTheOwnerClosedIt(t *testing.T) { /* unitaria: ClosedBy != OpenedBy → "Cerrada por el propietario" */ }
 ```
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `cd backend && go test ./internal/reporting/... && TEST_DATABASE_URL=… go test -tags=integration ./cmd/api -run 'OwnRegister|LastX|EveryRegister|AdminNeeds'`
 Expected: FAIL: `my-cash-session` responde 404 y el admin lee sin verificación.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `Consume`: `cash_session_opened` → upsert abierta; `cash_session_closed` → upsert cerrada (una caja anterior sin
 apertura entra cerrada); `sale_confirmed` → además de `daily_sales`, `cash_session_sales` en la misma transacción.
 Una función `authorizeReports(p, orgID)` (propietario/admin y verificación del admin) para todas las lecturas por día. El
 PDF del X agrega "Cerrada por el propietario: <id>" cuando `ClosedBy != OpenedBy`.
 
-- [ ] **Step 4: Verify** — suites completas. Quitar temporalmente la regla "última caja que cerró" debe hacer fallar
+- [x] **Step 4: Verify** — suites completas. Quitar temporalmente la regla "última caja que cerró" debe hacer fallar
 `TestWorkerDownloadsOnlyItsLastXAndTheZItClosed`; restaurarla. Expected: PASS.
 
-- [ ] **Step 5: Commit** — `feat: scope reports to the worker's register and gate admin reads` (+ aprobación de las filas)
+- [x] **Step 5: Commit** — `feat: scope reports to the worker's register and gate admin reads` (+ aprobación de las filas)
 
 ### Task 4: Usuarios con ficha, baja y ficha de la organización
 
@@ -255,7 +255,7 @@ PDF del X agrega "Cerrada por el propietario: <id>" cuando `ClosedBy != OpenedBy
   DNI repetido → 409 `dni_taken`; teléfono `^\+?[0-9]{6,15}$`. En el PATCH de la organización, `legal_name` y `tax_id`
   ausentes conservan su valor.
 
-- [ ] **Step 1: Write the failing tests** (y aplicar las filas aprobadas al llegar al frontend)
+- [x] **Step 1: Write the failing tests** (y aplicar las filas aprobadas al llegar al frontend)
 
 ```go
 func TestOwnerEditsAndDeactivatesAWorker(t *testing.T) {
@@ -274,19 +274,19 @@ func TestAdminCreatesAnOwner(t *testing.T) { /* POST /owners → 201 rol owner; 
 
 Frontend: `it("sends the worker's profile when creating it")` en una prueba nueva de `WorkersPage`.
 
-- [ ] **Step 2: Run them and see them fail** — `go test -tags=integration ./cmd/api -run 'Worker|LegalName|CreatesAnOwner'`
+- [x] **Step 2: Run them and see them fail** — `go test -tags=integration ./cmd/api -run 'Worker|LegalName|CreatesAnOwner'`
 y `pnpm test --run src/features/workers`. Expected: FAIL: los endpoints no existen.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Migración: columnas nuevas (DNI `CHECK (dni ~ '^[0-9]{8}$')` y único parcial por organización; `status` con `CHECK`;
 `ubigeo` de 6 dígitos). La baja revoca las sesiones en su transacción; `FindActiveSession` y el inicio de sesión exigen
 usuario activo. El formulario de alta de trabajador exige los cuatro datos.
 
-- [ ] **Step 4: Verify** — suites de backend y frontend. Quitar temporalmente la revocación de sesiones en la baja debe
+- [x] **Step 4: Verify** — suites de backend y frontend. Quitar temporalmente la revocación de sesiones en la baja debe
 hacer fallar `TestOwnerEditsAndDeactivatesAWorker`; restaurarla. Expected: PASS.
 
-- [ ] **Step 5: Commit** — `feat: manage user profiles, deactivation and the organization profile` (+ aprobación de las filas)
+- [x] **Step 5: Commit** — `feat: manage user profiles, deactivation and the organization profile` (+ aprobación de las filas)
 
 ### Task 5: Conductores
 
@@ -307,7 +307,7 @@ hacer fallar `TestOwnerEditsAndDeactivatesAWorker`; restaurarla. Expected: PASS.
 - Errores: 409 `driver_not_assignable` (inactivo o licencia que vence antes de la fecha de la salida en hora de Perú) y
   409 `departure_not_editable` (no programada o ya partió).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```go
 func TestOwnerRegistersDriversAndAssignsSeveralToADeparture(t *testing.T) { /* dos conductores asignados; GET los devuelve; quitar uno */ }
@@ -318,9 +318,9 @@ func TestDriverAssignmentRules(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2–4:** ver fallar (404), implementar y correr las suites. Expected: PASS.
+- [x] **Step 2–4:** ver fallar (404), implementar y correr las suites. Expected: PASS.
 
-- [ ] **Step 5: Commit** — `feat: register drivers and assign them to departures`
+- [x] **Step 5: Commit** — `feat: register drivers and assign them to departures`
 
 ### Task 6: Pantallas del trabajador
 
@@ -335,7 +335,7 @@ func TestDriverAssignmentRules(t *testing.T) {
   `api.closeBusinessDay(orgId, dayId, password)`, `api.myCashSession(orgId)`.
 - `errorMessage`: `invalid_password` "La contraseña no es correcta.", `reauthentication_required` "Confirma tu contraseña para continuar."
 
-- [ ] **Step 1: Write the failing tests** (y aplicar las filas aprobadas)
+- [x] **Step 1: Write the failing tests** (y aplicar las filas aprobadas)
 
 ```tsx
 it("keeps the session and the register open after a wrong password") // X → 403 invalid_password: mensaje, caja abierta, sin volver a /sign-in
@@ -343,11 +343,11 @@ it("asks for the password before the Z close") // campo "Contraseña" junto a "C
 it("shows only the worker's own register") // Reporte diario del trabajador: sin "Día operativo", filas de my-cash-session
 ```
 
-- [ ] **Step 2–4:** ver fallar, implementar (contraseña en el formulario del X y junto al botón del Z; el Reporte diario del
+- [x] **Step 2–4:** ver fallar, implementar (contraseña en el formulario del X y junto al botón del Z; el Reporte diario del
 trabajador usa `MyCashSessionReport`, con los filtros de ruta y salida actuales) y correr `pnpm test --run`, `pnpm build` y
 el E2E. Expected: PASS.
 
-- [ ] **Step 5: Commit** — `feat: confirm worker closes with the password and show only its register` (+ aprobación de las filas)
+- [x] **Step 5: Commit** — `feat: confirm worker closes with the password and show only its register` (+ aprobación de las filas)
 
 ### Task 7: Pantallas del propietario: personas y organización
 
@@ -361,7 +361,7 @@ el E2E. Expected: PASS.
   `/workers/:userId` (datos, punto, "Caja abierta: sí/no", editar, dar de baja o reactivar).
 - `OrganizationPage` pasa a formulario editable sin razón social ni RUC.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```tsx
 it("lists the workers of a point of sale and opens their detail")
@@ -370,9 +370,9 @@ it("explains why a worker with an open register keeps its point") // 409 cash_se
 it("edits the organization profile without its legal name or RUC")
 ```
 
-- [ ] **Step 2–4:** ver fallar, implementar y correr las suites del frontend. Expected: PASS.
+- [x] **Step 2–4:** ver fallar, implementar y correr las suites del frontend. Expected: PASS.
 
-- [ ] **Step 5: Commit** — `feat: add owner screens for workers and the organization profile`
+- [x] **Step 5: Commit** — `feat: add owner screens for workers and the organization profile`
 
 ### Task 8: Pantallas del propietario: conductores y reportes de días
 
@@ -388,7 +388,7 @@ it("edits the organization profile without its legal name or RUC")
   PDF del X; PDF del Z; enlace al Reporte diario del día; "Cerrar caja" en una caja abierta con efectivo contado y contraseña).
 - La pantalla resuelve nombres de cajeros y puntos con `GET /users` y `GET /points-of-sale`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```tsx
 it("registers a driver and rejects an unknown license category")
@@ -397,9 +397,9 @@ it("lists the days and shows every register of one, open or closed")
 it("lets the owner close an open register with the cash count and its password")
 ```
 
-- [ ] **Step 2–4:** ver fallar, implementar y correr las suites del frontend. Expected: PASS.
+- [x] **Step 2–4:** ver fallar, implementar y correr las suites del frontend. Expected: PASS.
 
-- [ ] **Step 5: Commit** — `feat: add owner screens for drivers and business days`
+- [x] **Step 5: Commit** — `feat: add owner screens for drivers and business days`
 
 ### Task 9: Panel del admin y cierre de la ola
 
@@ -418,7 +418,7 @@ it("lets the owner close an open register with the cash count and its password")
 - `ReauthenticateGate` muestra el formulario de contraseña cuando una consulta responde `reauthentication_required`, llama a
   `api.reauthenticate(password)` y reintenta.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```tsx
 it("asks the admin for the password before showing an organization's days, then shows them")
@@ -429,12 +429,18 @@ it("lets the admin correct the legal name and create an owner")
 test("admin confirms its password to read an organization's business days", async ({ page }) => { /* sin verificación ve el formulario; tras la contraseña, la tabla */ })
 ```
 
-- [ ] **Step 2–4:** ver fallar, implementar, `docker compose --profile development up --build -d`, reiniciar `api worker` y
+- [x] **Step 2–4:** ver fallar, implementar, `docker compose --profile development up --build -d`, reiniciar `api worker` y
 correr todas las suites, el build y los E2E. Expected: PASS.
 
-- [ ] **Step 5: Docs y commit**
+- [x] **Step 5: Docs y commit**
 
 `CLAUDE.md`: Ola 1.5 completa, siguiente la Ola 1.6. Anotar aquí lo implementado.
+
+**Implementado (2026-11-24):** tareas 1–9 en commits `37727a1` a `6ae9803` y el de esta tarea. Diferencias con lo planeado:
+`cash_close_documents` guarda `closed_by`/`closed_at` para la regla de descarga del trabajador; `BusinessDaySummary`
+gana `total_amount`; DNI repetido → 409 `dni_taken`; los conductores de una salida se ven al desplegarla
+(`GET /departures/{id}/drivers`), no en la lista de salidas; el admin crea trabajadores en
+`/organizations/:orgId/workers` (la misma pantalla del propietario).
 
 ```bash
 git commit -m "feat: add the admin organization panel with reauthenticated reports"

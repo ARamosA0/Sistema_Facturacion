@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
+import { Link } from "react-router";
 import { z } from "zod";
 import { api, errorMessage } from "../../shared/api/client";
 import { TextField } from "../../shared/ui/fields";
@@ -54,7 +55,9 @@ export function OrganizationsPage() {
           <tbody>
             {orgs.data.map((o) => (
               <tr key={o.id}>
-                <td>{o.legal_name}</td>
+                <td>
+                  <Link to={o.id}>{o.legal_name}</Link>
+                </td>
                 <td>{o.tax_id ?? "—"}</td>
               </tr>
             ))}

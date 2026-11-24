@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
-import { useNavigate } from "react-router";
+import { Outlet, useNavigate, useParams } from "react-router";
 import { ApiError, api } from "../api/client";
 import type { Principal, Role } from "../api/schemas";
 
@@ -33,11 +33,35 @@ export function usePrincipal(): Principal {
   return principal;
 }
 
-/** Organization of an owner or worker; derived from the session, never from user input. */
+// The organization an admin acts on, from routes under /organizations/:orgId.
+const RouteOrganization = createContext<string | null>(null);
+
+/** Admin routes under /organizations/:orgId: pages below act on that organization. */
+export function OrganizationRoute() {
+  const { orgId = null } = useParams();
+  return (
+    <RouteOrganization.Provider value={orgId}>
+      <Outlet />
+    </RouteOrganization.Provider>
+  );
+}
+
+/**
+ * The organization a page acts on: the route's for an admin, the session's
+ * for an owner or worker, never one typed in a form. The server authorizes it.
+ */
 export function useOrganizationId(): string {
+  const routeOrg = useContext(RouteOrganization);
   const p = usePrincipal();
-  if (!p.organization_id) throw new Error("principal has no organization");
-  return p.organization_id;
+  const org = routeOrg ?? p.organization_id;
+  if (!org) throw new Error("principal has no organization");
+  return org;
+}
+
+/** Where the report pages live: the owner's own, or the admin's for the route's organization. */
+export function useReportsPath(): string {
+  const routeOrg = useContext(RouteOrganization);
+  return routeOrg ? `/organizations/${routeOrg}/reports` : "/reports";
 }
 
 export function landingFor(role: Role): string {

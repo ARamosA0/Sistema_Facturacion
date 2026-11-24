@@ -6,7 +6,7 @@ import { Link, useParams } from "react-router";
 import { z } from "zod";
 import { api, errorMessage } from "../../shared/api/client";
 import type { CashSessionSummary } from "../../shared/api/schemas";
-import { useOrganizationId } from "../../shared/auth/session";
+import { useOrganizationId, usePrincipal, useReportsPath } from "../../shared/auth/session";
 import { formatDateTime, formatDifference, formatSoles, solesInput } from "../../shared/format";
 import { TextField } from "../../shared/ui/fields";
 import { displayName } from "../workers/ProfileFields";
@@ -33,6 +33,8 @@ export function BusinessDayPage() {
   const users = useQuery({ queryKey: ["organizations", orgId, "users", {}], queryFn: () => api.listUsers(orgId) });
   const points = useQuery({ queryKey: ["organizations", orgId, "points-of-sale"], queryFn: () => api.listPointsOfSale(orgId) });
   const [closing, setClosing] = useState<CashSessionSummary | null>(null);
+  const reports = useReportsPath();
+  const canClose = usePrincipal().role === "owner"; // the admin only reads
   const [closedName, setClosedName] = useState("");
 
   const userName = new Map(users.data?.map((u) => [u.id, displayName(u)]));
@@ -43,7 +45,7 @@ export function BusinessDayPage() {
     <section>
       <h1>Día operativo</h1>
       <p>
-        <Link to="/reports/days">Volver a días operativos</Link>
+        <Link to={`${reports}/days`}>Volver a días operativos</Link>
       </p>
       {detail.isPending && <p className="muted">Cargando…</p>}
       {detail.isError && <p role="alert" className="form-error">{errorMessage(detail.error)}</p>}
@@ -60,7 +62,7 @@ export function BusinessDayPage() {
             <dd>{formatSoles(d.totals.total_amount)}</dd>
           </dl>
           <p>
-            <Link to={`/reports/daily?day=${d.day.id}`}>Ventas del día por ruta y salida</Link>
+            <Link to={`${reports}/daily?day=${d.day.id}`}>Ventas del día por ruta y salida</Link>
             {d.z_document_id && (
               <>
                 {" · "}
@@ -105,7 +107,7 @@ export function BusinessDayPage() {
                     <td>{r.difference_amount === null ? "—" : formatDifference(r.difference_amount)}</td>
                     <td>
                       {r.document_id && <a href={api.documentDownloadUrl(orgId, r.document_id)}>PDF del X</a>}
-                      {r.status === "open" && (
+                      {canClose && r.status === "open" && (
                         <button type="button" className="secondary" onClick={() => setClosing(r)}>
                           Cerrar caja
                         </button>

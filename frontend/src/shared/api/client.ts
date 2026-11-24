@@ -140,6 +140,8 @@ export const api = {
   signIn: (email: string, password: string) =>
     request("POST", "/v1/auth/sign-in", principalSchema, { email, password }),
   signOut: () => request("POST", "/v1/auth/sign-out", null),
+  /** Confirms the password: an admin needs it within 15 minutes to read an organization's sales. */
+  reauthenticate: (password: string) => request("POST", "/v1/auth/reauthenticate", null, { password }),
 
   listOrganizations: () => request("GET", "/v1/organizations", z.array(organizationSchema)),
   createOrganization: (input: CreateOrganizationInput) =>
@@ -157,6 +159,9 @@ export const api = {
 
   createWorker: (orgId: string, input: CreateWorkerInput) =>
     request("POST", `/v1/organizations/${id(orgId)}/workers`, userSchema, input),
+  /** Admin only: another owner of the organization. */
+  createOwner: (orgId: string, input: Profile & { email: string; password: string }) =>
+    request("POST", `/v1/organizations/${id(orgId)}/owners`, managedUserSchema, input),
   /** The organization's users, or one point of sale's. */
   listUsers: (orgId: string, pointOfSaleId?: string) => {
     const query = pointOfSaleId ? `?${new URLSearchParams({ point_of_sale_id: pointOfSaleId })}` : "";

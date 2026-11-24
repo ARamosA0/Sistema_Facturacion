@@ -15,7 +15,10 @@ import { NewSalePage } from "../features/sales/NewSalePage";
 import { SalesPage } from "../features/sales/SalesPage";
 import { WorkerPage } from "../features/workers/WorkerPage";
 import { WorkersPage } from "../features/workers/WorkersPage";
+import { OrganizationAdminPage } from "../features/admin/OrganizationAdminPage";
+import { ReauthenticateGate } from "../features/admin/ReauthenticateGate";
 import { HomeRedirect, RequireRole } from "../shared/auth/guards";
+import { OrganizationRoute } from "../shared/auth/session";
 import { AppLayout } from "./AppLayout";
 
 export const routes: RouteObject[] = [
@@ -29,7 +32,27 @@ export const routes: RouteObject[] = [
         children: [
           {
             element: <RequireRole roles={["admin"]} />,
-            children: [{ path: "/organizations", element: <OrganizationsPage /> }],
+            children: [
+              { path: "/organizations", element: <OrganizationsPage /> },
+              {
+                // The owner's pages, acting on the organization in the route.
+                path: "/organizations/:orgId",
+                element: <OrganizationRoute />,
+                children: [
+                  { index: true, element: <OrganizationAdminPage /> },
+                  { path: "workers", element: <WorkersPage /> },
+                  {
+                    path: "reports",
+                    element: <ReauthenticateGate />,
+                    children: [
+                      { path: "days", element: <BusinessDaysPage /> },
+                      { path: "days/:dayId", element: <BusinessDayPage /> },
+                      { path: "daily", element: <DailyReportPage /> },
+                    ],
+                  },
+                ],
+              },
+            ],
           },
           {
             element: <RequireRole roles={["owner"]} />,
