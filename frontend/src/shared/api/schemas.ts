@@ -10,10 +10,21 @@ export const principalSchema = z.object({
   point_of_sale_id: z.uuid().nullable(),
 });
 
+// Profile fields the API always sends; absent counts as null (older fixtures and responses).
+const optionalText = z.string().nullable().default(null);
+
 export const organizationSchema = z.object({
   id: z.uuid(),
   legal_name: z.string(),
   tax_id: z.string().nullable(),
+  trade_name: optionalText,
+  fiscal_address: optionalText,
+  department: optionalText,
+  province: optionalText,
+  district: optionalText,
+  ubigeo: optionalText,
+  phone: optionalText,
+  contact_email: optionalText,
 });
 
 export const pointOfSaleSchema = z.object({
@@ -29,6 +40,19 @@ export const userSchema = z.object({
   role: roleSchema,
   point_of_sale_id: z.uuid().nullable(),
 });
+
+/** A user as owners and admins manage it: its profile and whether it may sign in. */
+export const managedUserSchema = userSchema.extend({
+  first_name: z.string().nullable(),
+  last_name: z.string().nullable(),
+  dni: z.string().nullable(),
+  phone: z.string().nullable(),
+  status: z.enum(["active", "inactive"]),
+  created_at: z.iso.datetime({ offset: true }),
+  deactivated_at: z.iso.datetime({ offset: true }).nullable(),
+});
+
+export const userDetailSchema = managedUserSchema.extend({ has_open_cash_session: z.boolean() });
 
 export const createdOrganizationSchema = z.object({
   organization: organizationSchema,
@@ -192,6 +216,7 @@ export type Principal = z.infer<typeof principalSchema>;
 export type Organization = z.infer<typeof organizationSchema>;
 export type PointOfSale = z.infer<typeof pointOfSaleSchema>;
 export type User = z.infer<typeof userSchema>;
+export type ManagedUser = z.infer<typeof managedUserSchema>;
 export type Route = z.infer<typeof routeSchema>;
 export type Departure = z.infer<typeof departureSchema>;
 export type CashSession = z.infer<typeof cashSessionSchema>;

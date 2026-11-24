@@ -28,3 +28,15 @@ export function ProfileFields<T extends ProfileValues>(props: { register: UseFor
     </>
   );
 }
+
+/** Names when the user has them; its email otherwise (users created before profiles existed). */
+export function displayName(u: { first_name: string | null; last_name: string | null; email: string }): string {
+  return [u.first_name, u.last_name].filter(Boolean).join(" ") || u.email;
+}
+
+/** Form values (blank for missing) from a user's profile. */
+export function profileValues(u: { first_name: string | null; last_name: string | null; dni: string | null; phone: string | null }): ProfileValues {
+  return { first_name: u.first_name ?? "", last_name: u.last_name ?? "", dni: u.dni ?? "", phone: u.phone ?? "" };
+}
+
+export const statusLabel = (status: "active" | "inactive") => (status === "active" ? "Activo" : "Inactivo");

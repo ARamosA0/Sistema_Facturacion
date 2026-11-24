@@ -10,12 +10,14 @@ import {
   dailySalesReportSchema,
   departureSchema,
   errorBodySchema,
+  managedUserSchema,
   organizationSchema,
   pointOfSaleSchema,
   principalSchema,
   routeSchema,
   saleSchema,
   sellableDepartureSchema,
+  userDetailSchema,
   userSchema,
 } from "./schemas";
 
@@ -89,6 +91,24 @@ export interface CreateWorkerInput extends Profile {
   point_of_sale_id: string;
 }
 
+export interface UpdateUserInput extends Profile {
+  point_of_sale_id?: string;
+}
+
+/** The organization's commercial and contact data; legal name and RUC only for the admin. */
+export interface OrganizationProfileInput {
+  legal_name?: string;
+  tax_id?: string;
+  trade_name: string | null;
+  fiscal_address: string | null;
+  department: string | null;
+  province: string | null;
+  district: string | null;
+  ubigeo: string | null;
+  phone: string | null;
+  contact_email: string | null;
+}
+
 export interface CreateDepartureInput {
   route_id: string;
   departure_at: string; // ISO 8601
@@ -112,6 +132,8 @@ export const api = {
   createOrganization: (input: CreateOrganizationInput) =>
     request("POST", "/v1/organizations", createdOrganizationSchema, input),
   getOrganization: (orgId: string) => request("GET", `/v1/organizations/${id(orgId)}`, organizationSchema),
+  updateOrganization: (orgId: string, input: OrganizationProfileInput) =>
+    request("PATCH", `/v1/organizations/${id(orgId)}`, organizationSchema, input),
 
   listPointsOfSale: (orgId: string) =>
     request("GET", `/v1/organizations/${id(orgId)}/points-of-sale`, z.array(pointOfSaleSchema)),
@@ -122,6 +144,19 @@ export const api = {
 
   createWorker: (orgId: string, input: CreateWorkerInput) =>
     request("POST", `/v1/organizations/${id(orgId)}/workers`, userSchema, input),
+  /** The organization's users, or one point of sale's. */
+  listUsers: (orgId: string, pointOfSaleId?: string) => {
+    const query = pointOfSaleId ? `?${new URLSearchParams({ point_of_sale_id: pointOfSaleId })}` : "";
+    return request("GET", `/v1/organizations/${id(orgId)}/users${query}`, z.array(managedUserSchema));
+  },
+  getUser: (orgId: string, userId: string) =>
+    request("GET", `/v1/organizations/${id(orgId)}/users/${id(userId)}`, userDetailSchema),
+  updateUser: (orgId: string, userId: string, input: UpdateUserInput) =>
+    request("PATCH", `/v1/organizations/${id(orgId)}/users/${id(userId)}`, managedUserSchema, input),
+  deactivateUser: (orgId: string, userId: string) =>
+    request("POST", `/v1/organizations/${id(orgId)}/users/${id(userId)}/deactivate`, managedUserSchema),
+  reactivateUser: (orgId: string, userId: string) =>
+    request("POST", `/v1/organizations/${id(orgId)}/users/${id(userId)}/reactivate`, managedUserSchema),
 
   listRoutes: (orgId: string) => request("GET", `/v1/organizations/${id(orgId)}/routes`, z.array(routeSchema)),
   createRoute: (orgId: string, origin: string, destination: string) =>

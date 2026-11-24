@@ -4,11 +4,13 @@ import { CashPage } from "../features/cash/CashPage";
 import { DeparturesPage } from "../features/departures/DeparturesPage";
 import { OrganizationPage } from "../features/organization/OrganizationPage";
 import { OrganizationsPage } from "../features/organization/OrganizationsPage";
+import { PointOfSalePage } from "../features/points-of-sale/PointOfSalePage";
 import { PointsOfSalePage } from "../features/points-of-sale/PointsOfSalePage";
 import { DailyReportPage } from "../features/reports/DailyReportPage";
 import { RoutesPage } from "../features/routes/RoutesPage";
 import { NewSalePage } from "../features/sales/NewSalePage";
 import { SalesPage } from "../features/sales/SalesPage";
+import { WorkerPage } from "../features/workers/WorkerPage";
 import { WorkersPage } from "../features/workers/WorkersPage";
 import { HomeRedirect, RequireRole } from "../shared/auth/guards";
 import { AppLayout } from "./AppLayout";
@@ -31,7 +33,9 @@ export const routes: RouteObject[] = [
             children: [
               { path: "/organization", element: <OrganizationPage /> },
               { path: "/points-of-sale", element: <PointsOfSalePage /> },
+              { path: "/points-of-sale/:posId", element: <PointOfSalePage /> },
               { path: "/workers", element: <WorkersPage /> },
+              { path: "/workers/:userId", element: <WorkerPage /> },
               { path: "/routes", element: <RoutesPage /> },
               { path: "/departures", element: <DeparturesPage /> },
             ],

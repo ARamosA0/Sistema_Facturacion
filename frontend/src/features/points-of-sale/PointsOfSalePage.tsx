@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
+import { Link } from "react-router";
 import { z } from "zod";
 import { api, errorMessage } from "../../shared/api/client";
 import { useOrganizationId } from "../../shared/auth/session";
@@ -38,7 +39,9 @@ export function PointsOfSalePage() {
           <tbody>
             {list.data.map((p) => (
               <tr key={p.id}>
-                <td>{p.name}</td>
+                <td>
+                  <Link to={`/points-of-sale/${p.id}`}>{p.name}</Link>
+                </td>
               </tr>
             ))}
           </tbody>
