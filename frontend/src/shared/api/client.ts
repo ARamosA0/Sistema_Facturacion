@@ -4,6 +4,7 @@ import {
   businessDaySchema,
   businessDaySummarySchema,
   cashCloseStatusSchema,
+  cashSessionReportSchema,
   cashSessionSchema,
   createdOrganizationSchema,
   dailySalesReportSchema,
@@ -138,9 +139,9 @@ export const api = {
     nullIfNotFound(request("GET", `/v1/organizations/${id(orgId)}/business-days/current`, businessDaySchema)),
   openBusinessDay: (orgId: string) =>
     request("POST", `/v1/organizations/${id(orgId)}/business-days`, businessDaySchema),
-  /** The Z close; it requires every register of the day to have its X close. */
-  closeBusinessDay: (orgId: string, dayId: string) =>
-    request("POST", `/v1/organizations/${id(orgId)}/business-days/${id(dayId)}/close`, businessDayCloseSchema),
+  /** The Z close, confirmed with the worker's password; it requires every register of the day to have its X close. */
+  closeBusinessDay: (orgId: string, dayId: string, password: string) =>
+    request("POST", `/v1/organizations/${id(orgId)}/business-days/${id(dayId)}/close`, businessDayCloseSchema, { password }),
   businessDayReportStatus: (orgId: string, dayId: string) =>
     request("GET", `/v1/organizations/${id(orgId)}/business-days/${id(dayId)}/report`, cashCloseStatusSchema),
   /** Business days, newest first; the owner may narrow them to one point of sale. */
@@ -154,9 +155,11 @@ export const api = {
     nullIfNotFound(request("GET", `/v1/organizations/${id(orgId)}/cash-sessions/current`, cashSessionSchema)),
   openCashSession: (orgId: string, openingAmount: number) =>
     request("POST", `/v1/organizations/${id(orgId)}/cash-sessions`, cashSessionSchema, { opening_amount: openingAmount }),
-  closeCashSession: (orgId: string, sessionId: string, declaredAmount: number) =>
+  /** The X close, confirmed with the password of whoever closes it. */
+  closeCashSession: (orgId: string, sessionId: string, declaredAmount: number, password: string) =>
     request("POST", `/v1/organizations/${id(orgId)}/cash-sessions/${id(sessionId)}/close`, cashSessionSchema, {
       declared_amount: declaredAmount,
+      password,
     }),
   cashCloseStatus: (orgId: string, sessionId: string) =>
     request("GET", `/v1/organizations/${id(orgId)}/cash-sessions/${id(sessionId)}/report`, cashCloseStatusSchema),
@@ -167,6 +170,9 @@ export const api = {
   recordSale: (orgId: string, input: RecordSaleInput, idempotencyKey: string) =>
     request("POST", `/v1/organizations/${id(orgId)}/sales`, saleSchema, input, { "Idempotency-Key": idempotencyKey }),
 
+  /** The worker's own register and its sales: the only report a worker reads. */
+  myCashSession: (orgId: string) =>
+    request("GET", `/v1/organizations/${id(orgId)}/reports/my-cash-session`, cashSessionReportSchema),
   dailySales: (orgId: string, businessDayId: string) =>
     request(
       "GET",
@@ -212,6 +218,10 @@ export function errorMessage(err: unknown, overrides: Record<string, string> = {
         return "Abre el día operativo antes de abrir caja.";
       case "business_day_closed":
         return "El día operativo ya está cerrado.";
+      case "invalid_password":
+        return "La contraseña no es correcta.";
+      case "reauthentication_required":
+        return "Confirma tu contraseña para continuar.";
       case "dni_taken":
         return "Ya existe un usuario con ese DNI en la organización.";
       default:

@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { mockApi } from "../../test/api";
-import { ORG_ID, POS_A, workerPrincipal } from "../../test/fixtures";
+import { ORG_ID, POS_A, ownerPrincipal, posA, workerPrincipal } from "../../test/fixtures";
 import { renderApp, useTestCleanup } from "../../test/render";
 
 useTestCleanup();
@@ -24,7 +24,8 @@ const requested = (dayId: string) =>
 describe("DailyReportPage business days", () => {
   it("loads the most recent operational day and switches to an older one", async () => {
     mockApi({
-      "GET /v1/me": { status: 200, body: workerPrincipal },
+      "GET /v1/me": { status: 200, body: ownerPrincipal },
+      [`GET ${base}/points-of-sale`]: { status: 200, body: [posA] },
       [`GET ${base}/reports/business-days`]: {
         status: 200,
         body: [day(DAY2, "2026-11-24T12:00:00Z", null), day(DAY1, "2026-11-23T12:00:00Z", "2026-11-24T04:00:00Z")],
@@ -47,7 +48,8 @@ describe("DailyReportPage business days", () => {
 
   it("says when the point has no operational day yet", async () => {
     mockApi({
-      "GET /v1/me": { status: 200, body: workerPrincipal },
+      "GET /v1/me": { status: 200, body: ownerPrincipal },
+      [`GET ${base}/points-of-sale`]: { status: 200, body: [posA] },
       [`GET ${base}/reports/business-days`]: { status: 200, body: [] },
     });
     renderApp("/reports/daily");

@@ -24,6 +24,26 @@ const days = {
     ],
   },
 };
+// The worker's report is its own register.
+const register = {
+  id: "01a20a08-559e-7041-a8d9-3ef1a20bb84f",
+  point_of_sale_id: POS_A,
+  business_day_id: "01a20b10-0000-7000-8000-000000000001",
+  opened_by: workerPrincipal.user_id,
+  opened_at: "2026-11-23T12:30:00Z",
+  opening_amount: 0,
+  status: "open",
+  closed_by: null,
+  closed_at: null,
+  cash_sales_amount: null,
+  expected_amount: null,
+  declared_amount: null,
+  difference_amount: null,
+  sales_count: 2,
+  passenger_count: 3,
+  total_amount: 12000,
+  document_id: null,
+};
 const row = (point: string, destination: string, passengers: number, total: number) => ({
   point_of_sale_id: point,
   route_id: destination === "Ica" ? "01a209f1-1a29-72d5-adb3-e60b01c19755" : "01a209f1-1a29-72d5-adb3-e60b01c19754",
@@ -50,8 +70,10 @@ describe("DailyReportPage", () => {
   it("shows the worker's day by route and narrows it to one route", async () => {
     mockApi({
       "GET /v1/me": { status: 200, body: workerPrincipal },
-      ...days,
-      [`GET ${reportPath}`]: { status: 200, body: report([row(POS_A, "Huancayo", 2, 9000), row(POS_A, "Ica", 1, 3000)]) },
+      [`GET /v1/organizations/${ORG_ID}/reports/my-cash-session`]: {
+        status: 200,
+        body: { cash_session: register, ...report([row(POS_A, "Huancayo", 2, 9000), row(POS_A, "Ica", 1, 3000)]) },
+      },
     });
     const { user } = renderApp("/reports/daily");
 

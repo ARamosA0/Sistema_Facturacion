@@ -59,6 +59,7 @@ Cada fila requiere aprobación explícita antes de editar la prueba; la aprobaci
 | 3 | ídem · `TestZCloseDocumentMatchesTheDailyReport` | a1 no hizo el Z: ya no ve su estado ni el reporte | el estado lo lee a2 (quien hizo el Z) y el reporte el propietario; se agrega que a1 recibe 403 |
 | 4 | `frontend/src/features/workers/WorkersPage.test.tsx` · `creates the worker…`, `explains a conflict…` | el formulario exige nombres, apellidos, DNI y teléfono | llenarlos; el cuerpo esperado los incluye |
 | 4 | `frontend/e2e/auth-and-worker.spec.ts` | ídem | llenar esos campos al crear el trabajador |
+| 4 | `frontend/e2e/cash-sale-close.spec.ts` | ídem (fila agregada al implementar) | llenar esos campos al crear el trabajador |
 | 6 | `frontend/src/features/cash/CashPage.test.tsx` | el X pide contraseña | escribirla antes de "Cerrar caja"; el cuerpo esperado la incluye |
 | 6 | `frontend/src/features/cash/BusinessDay.test.tsx` · `closes the day with a Z…`, `refreshes the day when another worker already closed it` | el Z pide contraseña | escribirla antes de "Cierre Z" |
 | 6 | `frontend/src/features/reports/DailyReportPage.test.tsx` · `shows the worker's day by route…` | el trabajador ve su caja (`GET /reports/my-cash-session`) | cambiar los mocks a ese endpoint; las aserciones de rutas y totales igual |

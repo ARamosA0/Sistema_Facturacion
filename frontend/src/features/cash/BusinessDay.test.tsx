@@ -114,6 +114,7 @@ describe("CashPage business day", () => {
     });
     const { user } = renderApp("/cash");
 
+    await user.type(await screen.findByLabelText(/^contraseña$/i), "worker-password-1");
     await user.click(await screen.findByRole("button", { name: /cierre z/i }));
     const summary = await screen.findByRole("region", { name: /cierre z/i });
     expect(summary).toHaveTextContent("Turnos: 2");
@@ -138,6 +139,7 @@ describe("CashPage business day", () => {
     });
     const { user } = renderApp("/cash");
 
+    await user.type(await screen.findByLabelText(/^contraseña$/i), "worker-password-1");
     await user.click(await screen.findByRole("button", { name: /cierre z/i }));
     expect(await screen.findByRole("button", { name: /abrir día/i })).toBeVisible();
   });

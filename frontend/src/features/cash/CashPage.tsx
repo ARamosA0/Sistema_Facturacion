@@ -13,6 +13,7 @@ import { currentDayKey, useCurrentBusinessDay } from "./businessDay";
 import { currentSessionKey, useCurrentCashSession } from "./currentSession";
 
 const amountSchema = z.object({ amount: solesInput("Ingresa un monto en soles, p. ej. 50.00") });
+const closeSchema = amountSchema.extend({ password: z.string().min(1, { error: "Ingresa tu contraseña" }) });
 
 /**
  * Worker register inside the point's business day: open it with the counted
@@ -25,7 +26,7 @@ export function CashPage() {
   const day = useCurrentBusinessDay();
   const [closed, setClosed] = useState<CashSession | null>(null);
   const openForm = useForm({ resolver: zodResolver(amountSchema), defaultValues: { amount: "" } });
-  const closeForm = useForm({ resolver: zodResolver(amountSchema), defaultValues: { amount: "" } });
+  const closeForm = useForm({ resolver: zodResolver(closeSchema), defaultValues: { amount: "", password: "" } });
 
   const open = useMutation({
     mutationFn: (v: z.output<typeof amountSchema>) => api.openCashSession(orgId, v.amount),
@@ -38,13 +39,14 @@ export function CashPage() {
     onError: () => client.invalidateQueries({ queryKey: currentDayKey(orgId) }),
   });
   const close = useMutation({
-    mutationFn: ({ sessionId, amount }: { sessionId: string; amount: number }) =>
-      api.closeCashSession(orgId, sessionId, amount),
+    mutationFn: ({ sessionId, amount, password }: { sessionId: string; amount: number; password: string }) =>
+      api.closeCashSession(orgId, sessionId, amount, password),
     onSuccess: (session) => {
       setClosed(session);
       closeForm.reset();
       client.setQueryData(currentSessionKey(orgId), null);
     },
+    onError: () => closeForm.resetField("password"),
   });
 
   return (
@@ -76,7 +78,7 @@ export function CashPage() {
         <form
           noValidate
           className="card"
-          onSubmit={closeForm.handleSubmit((v) => close.mutate({ sessionId: current.data!.id, amount: v.amount }))}
+          onSubmit={closeForm.handleSubmit((v) => close.mutate({ sessionId: current.data!.id, ...v }))}
         >
           <h2>Caja abierta</h2>
           <p>
@@ -87,6 +89,13 @@ export function CashPage() {
             inputMode="decimal"
             error={closeForm.formState.errors.amount?.message}
             {...closeForm.register("amount")}
+          />
+          <TextField
+            label="Contraseña"
+            type="password"
+            autoComplete="current-password"
+            error={closeForm.formState.errors.password?.message}
+            {...closeForm.register("password")}
           />
           {close.isError && <p role="alert" className="form-error">{errorMessage(close.error)}</p>}
           <button type="submit" disabled={close.isPending}>

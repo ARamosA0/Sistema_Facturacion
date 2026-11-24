@@ -156,6 +156,32 @@ export const dailySalesReportSchema = z.object({
   totals: totalsSchema,
 });
 
+// A register as reports show it: X amounts are null while it is open (céntimos).
+export const cashSessionSummarySchema = z.object({
+  id: z.uuid(),
+  point_of_sale_id: z.uuid(),
+  business_day_id: z.uuid().nullable(),
+  opened_by: z.uuid(),
+  opened_at: timestamp,
+  opening_amount: z.int(),
+  status: z.enum(["open", "closed"]),
+  closed_by: z.uuid().nullable(),
+  closed_at: timestamp.nullable(),
+  cash_sales_amount: z.int().nullable(),
+  expected_amount: z.int().nullable(),
+  declared_amount: z.int().nullable(),
+  difference_amount: z.int().nullable(),
+  sales_count: z.int(),
+  passenger_count: z.int(),
+  total_amount: z.int(),
+  document_id: z.uuid().nullable(),
+});
+
+/** The worker's open register, or the last it opened; null before its first one. */
+export const cashSessionReportSchema = dailySalesReportSchema.extend({
+  cash_session: cashSessionSummarySchema.nullable(),
+});
+
 export const errorBodySchema = z.object({
   error: z.string(),
   field: z.string().optional(),
@@ -173,3 +199,4 @@ export type BusinessDay = z.infer<typeof businessDaySchema>;
 export type BusinessDayClose = z.infer<typeof businessDayCloseSchema>;
 export type BusinessDaySummary = z.infer<typeof businessDaySummarySchema>;
 export type DailySalesRow = z.output<typeof dailySalesReportSchema>["rows"][number];
+export type CashSessionSummary = z.infer<typeof cashSessionSummarySchema>;

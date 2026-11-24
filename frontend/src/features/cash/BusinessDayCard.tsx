@@ -1,10 +1,16 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { api, errorMessage } from "../../shared/api/client";
 import type { BusinessDay, BusinessDayClose } from "../../shared/api/schemas";
 import { useOrganizationId } from "../../shared/auth/session";
 import { formatDateTime, formatDifference, formatSoles } from "../../shared/format";
+import { TextField } from "../../shared/ui/fields";
 import { currentDayKey } from "./businessDay";
+
+const zSchema = z.object({ password: z.string().min(1, { error: "Ingresa tu contraseña" }) });
 
 /**
  * The point's operational day: opened by hand, closed with the Z once every
@@ -25,13 +31,18 @@ export function BusinessDayCard({ day, registerOpen }: { day: BusinessDay | null
     },
     onError: refreshDay,
   });
+  const zForm = useForm({ resolver: zodResolver(zSchema), defaultValues: { password: "" } });
   const close = useMutation({
-    mutationFn: (dayId: string) => api.closeBusinessDay(orgId, dayId),
+    mutationFn: ({ dayId, password }: { dayId: string; password: string }) => api.closeBusinessDay(orgId, dayId, password),
     onSuccess: (z) => {
       setClosed(z);
+      zForm.reset();
       client.setQueryData(currentDayKey(orgId), null);
     },
-    onError: refreshDay,
+    onError: () => {
+      zForm.resetField("password");
+      return refreshDay();
+    },
   });
 
   return (
@@ -48,15 +59,30 @@ export function BusinessDayCard({ day, registerOpen }: { day: BusinessDay | null
         </div>
       )}
       {day && (
-        <div className="card">
+        <form
+          noValidate
+          className="card"
+          onSubmit={zForm.handleSubmit((v) => close.mutate({ dayId: day.id, password: v.password }))}
+        >
           <h2>Día operativo</h2>
           <p>Abierto desde {formatDateTime(day.opened_at)}.</p>
-          {registerOpen && <p className="muted">Cierra la caja con el cierre X antes del cierre Z.</p>}
+          {registerOpen ? (
+            <p className="muted">Cierra la caja con el cierre X antes del cierre Z.</p>
+          ) : (
+            // Only one password field on the page: the X form has its own while a register is open.
+            <TextField
+              label="Contraseña"
+              type="password"
+              autoComplete="current-password"
+              error={zForm.formState.errors.password?.message}
+              {...zForm.register("password")}
+            />
+          )}
           {close.isError && <p role="alert" className="form-error">{errorMessage(close.error)}</p>}
-          <button type="button" disabled={registerOpen || close.isPending} onClick={() => close.mutate(day.id)}>
+          <button type="submit" disabled={registerOpen || close.isPending}>
             Cierre Z
           </button>
-        </div>
+        </form>
       )}
     </>
   );

@@ -63,12 +63,13 @@ describe("CashPage", () => {
     expect(calls.find((c) => c.path.endsWith("/cash-sessions"))?.body).toEqual({ opening_amount: 5000 });
 
     await user.type(screen.getByLabelText(/efectivo contado/i), "135");
+    await user.type(screen.getByLabelText(/^contraseña$/i), "worker-password-1");
     await user.click(screen.getByRole("button", { name: /cerrar caja/i }));
     const summary = await screen.findByRole("region", { name: /cierre de caja/i });
     expect(summary).toHaveTextContent("S/ 140.00");
     expect(summary).toHaveTextContent("S/ 135.00");
     expect(summary).toHaveTextContent(/-S\/ 5\.00 \(faltante\)/);
-    expect(calls.find((c) => c.path.endsWith("/close"))?.body).toEqual({ declared_amount: 13500 });
+    expect(calls.find((c) => c.path.endsWith("/close"))?.body).toEqual({ declared_amount: 13500, password: "worker-password-1" });
 
     expect(screen.getByText(/generando el documento/i)).toBeVisible();
     const link = await screen.findByRole("link", { name: /descargar cierre/i }, { timeout: 4000 });

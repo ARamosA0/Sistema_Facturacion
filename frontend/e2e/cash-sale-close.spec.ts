@@ -47,6 +47,10 @@ test("worker sells remaining capacity then closes a cash session", async ({ page
   await page.getByLabel(/^correo$/i).fill(workerEmail);
   await page.getByLabel(/^contraseña$/i).fill(password);
   await page.getByLabel(/punto de venta/i).selectOption({ label: "Agencia E2E" });
+  await page.getByLabel(/^nombres$/i).fill("Ana");
+  await page.getByLabel(/^apellidos$/i).fill("Quispe");
+  await page.getByLabel(/^dni$/i).fill("12345678");
+  await page.getByLabel(/^teléfono$/i).fill("987654321");
   await page.getByRole("button", { name: /crear trabajador/i }).click();
   await expect(page.getByRole("status")).toContainText(workerEmail);
   await nav(page, /^rutas$/i).click();
@@ -86,6 +90,7 @@ test("worker sells remaining capacity then closes a cash session", async ({ page
   // Closing with S/ 135 counted against S/ 140 expected shows the shortage and the PDF.
   await nav(page, /^caja$/i).click();
   await page.getByLabel(/efectivo contado/i).fill("135");
+  await page.getByLabel(/^contraseña$/i).fill(password);
   await page.getByRole("button", { name: /cerrar caja/i }).click();
   const summary = page.getByRole("region", { name: /cierre de caja/i });
   await expect(summary).toContainText("Efectivo esperado: S/ 140.00");
@@ -98,6 +103,7 @@ test("worker sells remaining capacity then closes a cash session", async ({ page
   expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
 
   // With every register closed, the Z closes the day and has its own PDF.
+  await page.getByLabel(/^contraseña$/i).fill(password);
   await page.getByRole("button", { name: /cierre z/i }).click();
   const z = page.getByRole("region", { name: /cierre z/i });
   await expect(z).toContainText("-S/ 5.00 (faltante)");
