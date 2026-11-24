@@ -251,6 +251,8 @@ PDF del X agrega "Cerrada por el propietario: <id>" cuando `ClosedBy != OpenedBy
 - Endpoints bajo `/organizations/{orgID}`: `GET /users?point_of_sale_id=`, `GET|PATCH /users/{userID}`,
   `POST /users/{userID}/deactivate`, `POST /users/{userID}/reactivate`, `POST /owners` (solo admin), `PATCH /` (ficha).
   El propietario actúa solo sobre trabajadores; el admin sobre todos. `PATCH` recibe el perfil completo (nulo borra).
+  DNI repetido → 409 `dni_taken`; teléfono `^\+?[0-9]{6,15}$`. En el PATCH de la organización, `legal_name` y `tax_id`
+  ausentes conservan su valor.
 
 - [ ] **Step 1: Write the failing tests** (y aplicar las filas aprobadas al llegar al frontend)
 

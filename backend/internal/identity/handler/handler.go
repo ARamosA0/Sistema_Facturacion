@@ -39,7 +39,17 @@ func (h *Handler) Routes(r chi.Router) {
 				r.With(Require(model.RoleAdmin, model.RoleOwner)).Get("/points-of-sale", h.listPointsOfSale)
 				r.With(Require(model.RoleAdmin, model.RoleOwner)).Post("/points-of-sale", h.createPointOfSale)
 				r.Get("/points-of-sale/{posID}", h.getPointOfSale)
+				r.With(Require(model.RoleAdmin, model.RoleOwner)).Patch("/", h.updateOrganization)
 				r.With(Require(model.RoleAdmin, model.RoleOwner)).Post("/workers", h.createWorker)
+				r.With(Require(model.RoleAdmin)).Post("/owners", h.createOwner)
+				r.Group(func(r chi.Router) {
+					r.Use(Require(model.RoleAdmin, model.RoleOwner))
+					r.Get("/users", h.listUsers)
+					r.Get("/users/{userID}", h.getUser)
+					r.Patch("/users/{userID}", h.updateUser)
+					r.Post("/users/{userID}/deactivate", h.deactivateUser)
+					r.Post("/users/{userID}/reactivate", h.reactivateUser)
+				})
 				for _, mount := range h.orgRoutes {
 					mount(r)
 				}

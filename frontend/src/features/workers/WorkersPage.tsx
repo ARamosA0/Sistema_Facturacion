@@ -6,8 +6,9 @@ import { z } from "zod";
 import { api, errorMessage } from "../../shared/api/client";
 import { useOrganizationId } from "../../shared/auth/session";
 import { SelectField, TextField } from "../../shared/ui/fields";
+import { ProfileFields, emptyProfile, profileSchema } from "./ProfileFields";
 
-const schema = z.object({
+const schema = profileSchema.extend({
   email: z.email({ error: "Ingresa un correo válido" }),
   password: z
     .string()
@@ -25,7 +26,7 @@ export function WorkersPage() {
   });
   const form = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { email: "", password: "", point_of_sale_id: "" },
+    defaultValues: { email: "", password: "", point_of_sale_id: "", ...emptyProfile },
   });
   const { errors } = form.formState;
   const create = useMutation({
@@ -63,6 +64,7 @@ export function WorkersPage() {
             </option>
           ))}
         </SelectField>
+        <ProfileFields register={form.register} errors={errors} />
         {create.isError && (
           <p role="alert" className="form-error">
             {errorMessage(create.error, { conflict: "Ya existe un usuario con ese correo." })}

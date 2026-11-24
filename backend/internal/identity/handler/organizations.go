@@ -38,3 +38,24 @@ func (h *Handler) getOrganization(w http.ResponseWriter, r *http.Request) {
 	org, err := h.svc.GetOrganization(r.Context(), p, orgParam(r))
 	h.respond(w, r, http.StatusOK, org, err)
 }
+
+func (h *Handler) updateOrganization(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		LegalName     *string `json:"legal_name"`
+		TaxID         *string `json:"tax_id"`
+		TradeName     *string `json:"trade_name"`
+		FiscalAddress *string `json:"fiscal_address"`
+		Department    *string `json:"department"`
+		Province      *string `json:"province"`
+		District      *string `json:"district"`
+		Ubigeo        *string `json:"ubigeo"`
+		Phone         *string `json:"phone"`
+		ContactEmail  *string `json:"contact_email"`
+	}
+	if !httpx.DecodeJSON(w, r, &body) {
+		return
+	}
+	p, _ := contracts.PrincipalFrom(r.Context())
+	org, err := h.svc.UpdateOrganization(r.Context(), p, orgParam(r), model.OrganizationProfileInput(body))
+	h.respond(w, r, http.StatusOK, org, err)
+}

@@ -105,9 +105,12 @@ func main() {
 // routes under /organizations/{orgID}, behind its session and tenant checks.
 func newAPI(pool *pgxpool.Pool, store reportingservice.Storage) http.Handler {
 	transportSvc := transportservice.New(pool)
-	return newRouter(identityhandler.New(identityservice.New(pool),
+	salescashSvc := salescashservice.New(pool, transportSvc)
+	identitySvc := identityservice.New(pool)
+	identitySvc.CashRegisters = salescashSvc
+	return newRouter(identityhandler.New(identitySvc,
 		transporthandler.New(transportSvc).Routes,
-		salescashhandler.New(salescashservice.New(pool, transportSvc)).Routes,
+		salescashhandler.New(salescashSvc).Routes,
 		reportinghandler.New(reportingservice.New(pool), reportingservice.NewDocuments(pool, store)).Routes,
 	).Routes)
 }

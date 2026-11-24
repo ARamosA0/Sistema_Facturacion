@@ -47,6 +47,10 @@ test("admin onboards an organization, its owner creates a worker, the worker rea
   await page.getByLabel(/^correo$/i).fill(workerEmail);
   await page.getByLabel(/^contraseña$/i).fill(password);
   await page.getByLabel(/punto de venta/i).selectOption({ label: "Agencia E2E" });
+  await page.getByLabel(/^nombres$/i).fill("Ana");
+  await page.getByLabel(/^apellidos$/i).fill("Quispe");
+  await page.getByLabel(/^dni$/i).fill("12345678");
+  await page.getByLabel(/^teléfono$/i).fill("987654321");
   await page.getByRole("button", { name: /crear trabajador/i }).click();
   await expect(page.getByRole("status")).toContainText(workerEmail);
   await signOut(page);

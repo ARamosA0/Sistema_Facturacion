@@ -75,7 +75,14 @@ export interface CreateOrganizationInput {
   owner: { email: string; password: string };
 }
 
-export interface CreateWorkerInput {
+export interface Profile {
+  first_name: string | null;
+  last_name: string | null;
+  dni: string | null;
+  phone: string | null;
+}
+
+export interface CreateWorkerInput extends Profile {
   email: string;
   password: string;
   point_of_sale_id: string;
@@ -205,6 +212,8 @@ export function errorMessage(err: unknown, overrides: Record<string, string> = {
         return "Abre el día operativo antes de abrir caja.";
       case "business_day_closed":
         return "El día operativo ya está cerrado.";
+      case "dni_taken":
+        return "Ya existe un usuario con ese DNI en la organización.";
       default:
         return "Ocurrió un error inesperado. Inténtalo de nuevo.";
     }

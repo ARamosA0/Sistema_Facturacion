@@ -9,11 +9,15 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/contracts"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/audit"
 )
 
 type Service struct {
 	pool *pgxpool.Pool
+	// CashRegisters answers whether a worker has an open register; cmd/api
+	// wires salescash here. Unset, those questions fail.
+	CashRegisters contracts.CashRegisters
 }
 
 func New(pool *pgxpool.Pool) *Service { return &Service{pool: pool} }

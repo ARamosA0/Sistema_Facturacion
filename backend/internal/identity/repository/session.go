@@ -24,7 +24,7 @@ func FindActiveSession(ctx context.Context, q querier, digest []byte) (model.Pri
 	err := q.QueryRow(ctx, `
 		SELECT s.id, u.id, u.role, u.organization_id, u.point_of_sale_id, s.reauthenticated_at
 		FROM sessions s JOIN users u ON u.id = s.user_id
-		WHERE s.token_digest = $1 AND s.revoked_at IS NULL AND s.expires_at > now()`, digest).
+		WHERE s.token_digest = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND u.status = 'active'`, digest).
 		Scan(&p.SessionID, &p.UserID, &p.Role, &p.OrganizationID, &p.PointOfSaleID, &reauthenticatedAt)
 	if reauthenticatedAt != nil {
 		p.ReauthenticatedAt = *reauthenticatedAt
@@ -37,6 +37,12 @@ func FindActiveSession(ctx context.Context, q querier, digest []byte) (model.Pri
 
 func RevokeSession(ctx context.Context, q querier, id uuid.UUID) error {
 	_, err := q.Exec(ctx, `UPDATE sessions SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL`, id)
+	return err
+}
+
+// RevokeUserSessions ends every open session of the user.
+func RevokeUserSessions(ctx context.Context, q querier, userID uuid.UUID) error {
+	_, err := q.Exec(ctx, `UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, userID)
 	return err
 }
 

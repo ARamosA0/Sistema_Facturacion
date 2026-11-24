@@ -80,3 +80,9 @@ func oneSession(rows pgx.Rows) (model.CashSession, error) {
 	}
 	return s, err
 }
+
+func HasOpenSessionOpenedBy(ctx context.Context, q querier, orgID, userID uuid.UUID) (bool, error) {
+	rows, _ := q.Query(ctx, `SELECT EXISTS (SELECT 1 FROM cash_sessions
+		WHERE organization_id = $1 AND opened_by = $2 AND status = 'open')`, orgID, userID)
+	return pgx.CollectExactlyOneRow(rows, pgx.RowTo[bool])
+}

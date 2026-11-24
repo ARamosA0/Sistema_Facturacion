@@ -23,6 +23,10 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 		httpx.WriteError(w, http.StatusUnauthorized, "invalid_credentials")
 	case errors.Is(err, model.ErrUnauthenticated):
 		httpx.WriteError(w, http.StatusUnauthorized, "unauthenticated")
+	case errors.Is(err, model.ErrDNITaken):
+		httpx.WriteError(w, http.StatusConflict, "dni_taken")
+	case errors.Is(err, model.ErrCashSessionOpen):
+		httpx.WriteError(w, http.StatusConflict, "cash_session_open")
 	default:
 		httpx.Fail(w, r, err)
 	}

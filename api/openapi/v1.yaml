@@ -116,6 +116,131 @@ paths:
           description: OK
           content: { application/json: { schema: { $ref: "#/components/schemas/Organization" } } }
         "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      summary: >
+        Reemplaza la ficha comercial y de contacto (owner o admin; null o vacío borra un campo). `legal_name` y
+        `tax_id` ausentes conservan su valor; solo el admin puede cambiarlos (owner con otro valor → 403).
+        Auditado con el valor anterior y el nuevo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                legal_name: { type: string }
+                tax_id: { type: string, pattern: "^[0-9]{11}$" }
+                trade_name: { type: [string, "null"] }
+                fiscal_address: { type: [string, "null"] }
+                department: { type: [string, "null"] }
+                province: { type: [string, "null"] }
+                district: { type: [string, "null"] }
+                ubigeo: { type: [string, "null"], pattern: "^[0-9]{6}$" }
+                phone: { type: [string, "null"], pattern: "^\\+?[0-9]{6,15}$" }
+                contact_email: { type: [string, "null"], format: email }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/Organization" } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "`conflict`: el RUC ya es de otra organización" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}/users:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    get:
+      summary: Usuarios de la organización (owner o admin), o los de un punto de venta
+      parameters:
+        - { name: point_of_sale_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/User" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}/users/{userID}:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: userID, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Ficha de un usuario (owner o admin), con si tiene una caja abierta
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/UserDetail" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      summary: >
+        Reemplaza la ficha (null o vacío borra un campo) y puede mover a un trabajador de punto de venta. El owner
+        solo edita trabajadores; el admin, a cualquiera. Auditado con el valor anterior y el nuevo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: "#/components/schemas/Profile" }
+                - type: object
+                  properties:
+                    point_of_sale_id: { type: string, format: uuid, description: "ausente: conserva el punto; solo trabajadores" }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "`dni_taken` (DNI de otro usuario de la organización) o `cash_session_open` (cambio de punto con una caja abierta)" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}/users/{userID}/deactivate:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: userID, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: >
+        Da de baja (sin cuerpo): revoca sus sesiones y ya no puede iniciar sesión (responde como una contraseña
+        incorrecta). El owner solo da de baja trabajadores. Auditado.
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizations/{orgID}/users/{userID}/reactivate:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: userID, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Reactiva a un usuario dado de baja (sin cuerpo); vuelve a iniciar sesión con su contraseña. Auditado.
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizations/{orgID}/owners:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    post:
+      summary: Crea otro propietario de la organización (solo admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: "#/components/schemas/NewCredentials" }
+                - { $ref: "#/components/schemas/Profile" }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "`conflict` (el email ya existe) o `dni_taken`" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
   /organizations/{orgID}/points-of-sale:
     parameters: [{ $ref: "#/components/parameters/orgID" }]
     get:
@@ -171,6 +296,7 @@ paths:
             schema:
               allOf:
                 - { $ref: "#/components/schemas/NewCredentials" }
+                - { $ref: "#/components/schemas/Profile" }
                 - type: object
                   required: [point_of_sale_id]
                   properties:
@@ -182,7 +308,7 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: El email ya existe (un trabajador no puede tener una segunda asignación) }
+        "409": { description: "`conflict`: el email ya existe (un trabajador no puede tener una segunda asignación); `dni_taken`" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
   /organizations/{orgID}/routes:
     parameters: [{ $ref: "#/components/parameters/orgID" }]
@@ -569,6 +695,14 @@ components:
         id: { type: string, format: uuid }
         legal_name: { type: string }
         tax_id: { type: [string, "null"] }
+        trade_name: { type: [string, "null"] }
+        fiscal_address: { type: [string, "null"] }
+        department: { type: [string, "null"] }
+        province: { type: [string, "null"] }
+        district: { type: [string, "null"] }
+        ubigeo: { type: [string, "null"] }
+        phone: { type: [string, "null"] }
+        contact_email: { type: [string, "null"] }
     PointOfSale:
       type: object
       properties:
@@ -583,6 +717,27 @@ components:
         email: { type: string }
         role: { $ref: "#/components/schemas/Role" }
         point_of_sale_id: { type: [string, "null"], format: uuid }
+        first_name: { type: [string, "null"] }
+        last_name: { type: [string, "null"] }
+        dni: { type: [string, "null"] }
+        phone: { type: [string, "null"] }
+        status: { type: string, enum: [active, inactive] }
+        created_at: { type: string, format: date-time }
+        deactivated_at: { type: [string, "null"], format: date-time }
+    UserDetail:
+      allOf:
+        - { $ref: "#/components/schemas/User" }
+        - type: object
+          properties:
+            has_open_cash_session: { type: boolean }
+    Profile:
+      type: object
+      description: Datos personales; opcionales en la API (validados si vienen), obligatorios en los formularios
+      properties:
+        first_name: { type: [string, "null"], maxLength: 200 }
+        last_name: { type: [string, "null"], maxLength: 200 }
+        dni: { type: [string, "null"], pattern: "^[0-9]{8}$", description: único en la organización }
+        phone: { type: [string, "null"], pattern: "^\\+?[0-9]{6,15}$" }
     Route:
       type: object
       properties:
