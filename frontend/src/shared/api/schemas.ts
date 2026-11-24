@@ -138,6 +138,23 @@ export const businessDayCloseSchema = shiftCloseSchema
   });
 
 export const businessDaySummarySchema = businessDaySchema.omit({ organization_id: true });
+/** A day as the owner's table lists it, with what it sold (céntimos). */
+export const businessDayTotalSchema = businessDaySummarySchema.extend({ total_amount: z.int() });
+
+export const licenseCategories = ["A-I", "A-IIa", "A-IIb", "A-IIIa", "A-IIIb", "A-IIIc"] as const;
+
+export const driverSchema = z.object({
+  id: z.uuid(),
+  organization_id: z.uuid(),
+  first_name: z.string(),
+  last_name: z.string(),
+  dni: z.string(),
+  license_number: z.string(),
+  license_category: z.enum(licenseCategories),
+  license_expires_on: z.iso.date(),
+  phone: z.string(),
+  active: z.boolean(),
+});
 
 export const saleSchema = z.object({
   id: z.uuid(),
@@ -206,6 +223,13 @@ export const cashSessionReportSchema = dailySalesReportSchema.extend({
   cash_session: cashSessionSummarySchema.nullable(),
 });
 
+export const dayDetailSchema = z.object({
+  day: businessDayTotalSchema,
+  cash_sessions: z.array(cashSessionSummarySchema),
+  z_document_id: z.uuid().nullable(),
+  totals: totalsSchema,
+});
+
 export const errorBodySchema = z.object({
   error: z.string(),
   field: z.string().optional(),
@@ -225,3 +249,4 @@ export type BusinessDayClose = z.infer<typeof businessDayCloseSchema>;
 export type BusinessDaySummary = z.infer<typeof businessDaySummarySchema>;
 export type DailySalesRow = z.output<typeof dailySalesReportSchema>["rows"][number];
 export type CashSessionSummary = z.infer<typeof cashSessionSummarySchema>;
+export type Driver = z.infer<typeof driverSchema>;

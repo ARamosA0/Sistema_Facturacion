@@ -1,11 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Fragment, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { api, errorMessage } from "../../shared/api/client";
 import { useOrganizationId } from "../../shared/auth/session";
 import { formatDateTime, formatSoles, toCents } from "../../shared/format";
 import { SelectField, TextField } from "../../shared/ui/fields";
+import { DepartureDrivers } from "./DepartureDrivers";
 
 const capacityError = "Ingresa una capacidad entre 1 y 1000";
 
@@ -50,6 +52,7 @@ export function DeparturesPage() {
     },
   });
   const routeName = new Map(routes.data?.map((r) => [r.id, `${r.origin} → ${r.destination}`]));
+  const [driversOf, setDriversOf] = useState<string | null>(null);
   const errors = form.formState.errors;
 
   return (
@@ -68,18 +71,41 @@ export function DeparturesPage() {
               <th scope="col">Capacidad</th>
               <th scope="col">Vendidos</th>
               <th scope="col">Disponibles</th>
+              <th scope="col">Conductores</th>
             </tr>
           </thead>
           <tbody>
             {departures.data.map((d) => (
-              <tr key={d.id}>
-                <td>{routeName.get(d.route_id) ?? "—"}</td>
-                <td>{formatDateTime(d.departure_at)}</td>
-                <td>{formatSoles(d.fare_amount)}</td>
-                <td>{d.capacity}</td>
-                <td>{d.sold_count}</td>
-                <td>{d.capacity - d.sold_count}</td>
-              </tr>
+              <Fragment key={d.id}>
+                <tr>
+                  <td>{routeName.get(d.route_id) ?? "—"}</td>
+                  <td>{formatDateTime(d.departure_at)}</td>
+                  <td>{formatSoles(d.fare_amount)}</td>
+                  <td>{d.capacity}</td>
+                  <td>{d.sold_count}</td>
+                  <td>{d.capacity - d.sold_count}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="secondary"
+                      aria-expanded={driversOf === d.id}
+                      onClick={() => setDriversOf(driversOf === d.id ? null : d.id)}
+                    >
+                      Conductores
+                    </button>
+                  </td>
+                </tr>
+                {driversOf === d.id && (
+                  <tr>
+                    <td colSpan={7}>
+                      <DepartureDrivers
+                        departureId={d.id}
+                        label={`${routeName.get(d.route_id) ?? ""} ${formatDateTime(d.departure_at)}`}
+                      />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
           </tbody>
         </table>

@@ -11,6 +11,8 @@ const navigation: Record<Role, { to: string; label: string }[]> = {
     { to: "/workers", label: "Trabajadores" },
     { to: "/routes", label: "Rutas" },
     { to: "/departures", label: "Salidas" },
+    { to: "/drivers", label: "Conductores" },
+    { to: "/reports/days", label: "Días operativos" },
     { to: "/reports/daily", label: "Reporte diario" },
   ],
   worker: [

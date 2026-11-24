@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { api, errorMessage } from "../../shared/api/client";
 import type { BusinessDaySummary } from "../../shared/api/schemas";
 import { useOrganizationId, usePrincipal } from "../../shared/auth/session";
@@ -20,7 +21,7 @@ export function DailyReportPage() {
 function OrganizationDailyReport() {
   const orgId = useOrganizationId();
   const [pointId, setPointId] = useState("");
-  const [dayId, setDayId] = useState("");
+  const [dayId, setDayId] = useState(useSearchParams()[0].get("day") ?? ""); // linked from a day's detail
 
   const points = useQuery({
     queryKey: ["organizations", orgId, "points-of-sale"],

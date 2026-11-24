@@ -3,12 +3,15 @@ import {
   businessDayCloseSchema,
   businessDaySchema,
   businessDaySummarySchema,
+  businessDayTotalSchema,
   cashCloseStatusSchema,
   cashSessionReportSchema,
   cashSessionSchema,
   createdOrganizationSchema,
   dailySalesReportSchema,
+  dayDetailSchema,
   departureSchema,
+  driverSchema,
   errorBodySchema,
   managedUserSchema,
   organizationSchema,
@@ -109,6 +112,16 @@ export interface OrganizationProfileInput {
   contact_email: string | null;
 }
 
+export interface DriverInput {
+  first_name: string;
+  last_name: string;
+  dni: string;
+  phone: string;
+  license_number: string;
+  license_category: string;
+  license_expires_on: string; // YYYY-MM-DD
+}
+
 export interface CreateDepartureInput {
   route_id: string;
   departure_at: string; // ISO 8601
@@ -166,6 +179,18 @@ export const api = {
     request("GET", `/v1/organizations/${id(orgId)}/departures`, z.array(departureSchema)),
   createDeparture: (orgId: string, input: CreateDepartureInput) =>
     request("POST", `/v1/organizations/${id(orgId)}/departures`, departureSchema, input),
+  listDrivers: (orgId: string) => request("GET", `/v1/organizations/${id(orgId)}/drivers`, z.array(driverSchema)),
+  createDriver: (orgId: string, input: DriverInput) =>
+    request("POST", `/v1/organizations/${id(orgId)}/drivers`, driverSchema, input),
+  /** Replaces the driver's data; active false keeps it out of new assignments. */
+  updateDriver: (orgId: string, driverId: string, input: DriverInput & { active: boolean }) =>
+    request("PATCH", `/v1/organizations/${id(orgId)}/drivers/${id(driverId)}`, driverSchema, input),
+  departureDrivers: (orgId: string, departureId: string) =>
+    request("GET", `/v1/organizations/${id(orgId)}/departures/${id(departureId)}/drivers`, z.array(driverSchema)),
+  assignDriver: (orgId: string, departureId: string, driverId: string) =>
+    request("PUT", `/v1/organizations/${id(orgId)}/departures/${id(departureId)}/drivers/${id(driverId)}`, null),
+  unassignDriver: (orgId: string, departureId: string, driverId: string) =>
+    request("DELETE", `/v1/organizations/${id(orgId)}/departures/${id(departureId)}/drivers/${id(driverId)}`, null),
   sellableDepartures: (orgId: string) =>
     request("GET", `/v1/organizations/${id(orgId)}/departures/sellable`, z.array(sellableDepartureSchema)),
 
@@ -184,6 +209,15 @@ export const api = {
     const query = pointOfSaleId ? `?${new URLSearchParams({ point_of_sale_id: pointOfSaleId })}` : "";
     return request("GET", `/v1/organizations/${id(orgId)}/reports/business-days${query}`, z.array(businessDaySummarySchema));
   },
+
+  /** Business days with what each sold, newest first, of every point or one. */
+  businessDayTotals: (orgId: string, pointOfSaleId?: string) => {
+    const query = pointOfSaleId ? `?${new URLSearchParams({ point_of_sale_id: pointOfSaleId })}` : "";
+    return request("GET", `/v1/organizations/${id(orgId)}/reports/business-days${query}`, z.array(businessDayTotalSchema));
+  },
+  /** One business day with every register, open or closed. */
+  dayDetail: (orgId: string, dayId: string) =>
+    request("GET", `/v1/organizations/${id(orgId)}/reports/business-days/${id(dayId)}`, dayDetailSchema),
 
   /** The open session of the worker's point of sale, or null when the register is closed. */
   currentCashSession: (orgId: string) =>
@@ -257,6 +291,10 @@ export function errorMessage(err: unknown, overrides: Record<string, string> = {
         return "La contraseña no es correcta.";
       case "reauthentication_required":
         return "Confirma tu contraseña para continuar.";
+      case "driver_not_assignable":
+        return "El conductor está inactivo o su licencia vence antes de la salida.";
+      case "departure_not_editable":
+        return "La salida ya partió o no está programada.";
       case "dni_taken":
         return "Ya existe un usuario con ese DNI en la organización.";
       default:

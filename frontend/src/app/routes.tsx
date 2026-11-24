@@ -2,10 +2,13 @@ import { Navigate, type RouteObject } from "react-router";
 import { SignInPage } from "../features/auth/SignInPage";
 import { CashPage } from "../features/cash/CashPage";
 import { DeparturesPage } from "../features/departures/DeparturesPage";
+import { DriversPage } from "../features/drivers/DriversPage";
 import { OrganizationPage } from "../features/organization/OrganizationPage";
 import { OrganizationsPage } from "../features/organization/OrganizationsPage";
 import { PointOfSalePage } from "../features/points-of-sale/PointOfSalePage";
 import { PointsOfSalePage } from "../features/points-of-sale/PointsOfSalePage";
+import { BusinessDayPage } from "../features/reports/BusinessDayPage";
+import { BusinessDaysPage } from "../features/reports/BusinessDaysPage";
 import { DailyReportPage } from "../features/reports/DailyReportPage";
 import { RoutesPage } from "../features/routes/RoutesPage";
 import { NewSalePage } from "../features/sales/NewSalePage";
@@ -38,6 +41,9 @@ export const routes: RouteObject[] = [
               { path: "/workers/:userId", element: <WorkerPage /> },
               { path: "/routes", element: <RoutesPage /> },
               { path: "/departures", element: <DeparturesPage /> },
+              { path: "/drivers", element: <DriversPage /> },
+              { path: "/reports/days", element: <BusinessDaysPage /> },
+              { path: "/reports/days/:dayId", element: <BusinessDayPage /> },
             ],
           },
           {
