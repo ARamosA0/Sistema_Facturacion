@@ -27,7 +27,7 @@ export function SalesTable({ rows: all, pointName, empty }: { rows: DailySalesRo
 
   return (
     <>
-      <div className="card">
+      <div className="filters">
         <SelectField label="Ruta" value={route} onChange={(e) => setRoute(e.target.value)}>
           <option value="">Todas</option>
           {routes.map((r) => (
@@ -46,6 +46,7 @@ export function SalesTable({ rows: all, pointName, empty }: { rows: DailySalesRo
       {rows.length === 0 ? (
         <p className="muted">{empty}</p>
       ) : (
+        <div className="table-scroll">
         <table>
           <thead>
             <tr>
@@ -53,9 +54,9 @@ export function SalesTable({ rows: all, pointName, empty }: { rows: DailySalesRo
               <th scope="col">Ruta</th>
               <th scope="col">Salida</th>
               <th scope="col">Medio de pago</th>
-              <th scope="col">Ventas</th>
-              <th scope="col">Pasajeros</th>
-              <th scope="col">Total</th>
+              <th scope="col" className="num">Ventas</th>
+              <th scope="col" className="num">Pasajeros</th>
+              <th scope="col" className="num">Total</th>
             </tr>
           </thead>
           <tbody>
@@ -65,9 +66,9 @@ export function SalesTable({ rows: all, pointName, empty }: { rows: DailySalesRo
                 <td>{routeLabel(r)}</td>
                 <td>{departureLabel(r)}</td>
                 <td>{r.payment_method === "cash" ? "Efectivo" : r.payment_method}</td>
-                <td>{r.sales_count}</td>
-                <td>{r.passenger_count}</td>
-                <td>{formatSoles(r.total_amount)}</td>
+                <td className="num">{r.sales_count}</td>
+                <td className="num">{r.passenger_count}</td>
+                <td className="num">{formatSoles(r.total_amount)}</td>
               </tr>
             ))}
           </tbody>
@@ -76,12 +77,13 @@ export function SalesTable({ rows: all, pointName, empty }: { rows: DailySalesRo
               <th scope="row" colSpan={pointName ? 4 : 3}>
                 Totales
               </th>
-              <td>{totals.sales}</td>
-              <td>{totals.passengers}</td>
-              <td>{formatSoles(totals.amount)}</td>
+              <td className="num">{totals.sales}</td>
+              <td className="num">{totals.passengers}</td>
+              <td className="num">{formatSoles(totals.amount)}</td>
             </tr>
           </tfoot>
         </table>
+        </div>
       )}
     </>
   );

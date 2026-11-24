@@ -37,6 +37,7 @@ export function RoutesPage() {
       {list.isError && <p role="alert" className="form-error">{errorMessage(list.error)}</p>}
       {list.data && list.data.length === 0 && <p className="muted">Aún no hay rutas.</p>}
       {list.data && list.data.length > 0 && (
+        <div className="table-scroll">
         <table>
           <thead>
             <tr>
@@ -53,10 +54,12 @@ export function RoutesPage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
-      <h2>Nueva ruta</h2>
       <form noValidate className="card" onSubmit={form.handleSubmit((v) => create.mutate(v))}>
+
+        <h2>Nueva ruta</h2>
         <TextField label="Origen" error={form.formState.errors.origin?.message} {...form.register("origin")} />
         <TextField label="Destino" error={form.formState.errors.destination?.message} {...form.register("destination")} />
         {create.isError && (

@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from "react-router";
+import { useEffect, useRef } from "react";
+import { NavLink, Outlet, useLocation } from "react-router";
 import { errorMessage } from "../shared/api/client";
 import type { Role } from "../shared/api/schemas";
 import { usePrincipal, useSignOut } from "../shared/auth/session";
@@ -26,14 +27,22 @@ const navigation: Record<Role, { to: string; label: string }[]> = {
 export function AppLayout() {
   const principal = usePrincipal();
   const signOut = useSignOut();
+  const nav = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    // On a phone the bar scrolls sideways: center the active item without moving the page.
+    const bar = nav.current;
+    const active = bar?.querySelector<HTMLElement>("a.active");
+    if (bar && active) bar.scrollLeft = active.offsetLeft - (bar.clientWidth - active.offsetWidth) / 2;
+  }, [pathname]);
 
   return (
     <div className="shell">
       <header className="topbar">
-        <span className="brand">Sistema de Facturación</span>
-        <nav aria-label="Principal">
+        <span className="brand">TransPort ERP</span>
+        <nav aria-label="Principal" ref={nav}>
           {navigation[principal.role].map((item) => (
-            <NavLink key={item.to} to={item.to} end>
+            <NavLink key={item.to} to={item.to} end={item.to === "/sales"}>
               {item.label}
             </NavLink>
           ))}

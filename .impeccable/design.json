@@ -1,0 +1,445 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-24T19:59:08+00:00",
+  "title": "Design System: TransPort ERP",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "primary",
+        "displayName": "Tinta de imprenta",
+        "canonical": "#1f3a93",
+        "oklch": "oklch(38.7% 0.150 266)",
+        "tonalRamp": [
+          "oklch(15% 0.030 266)",
+          "oklch(26% 0.064 266)",
+          "oklch(38% 0.099 266)",
+          "oklch(49% 0.133 266)",
+          "oklch(61% 0.133 266)",
+          "oklch(72% 0.099 266)",
+          "oklch(84% 0.064 266)",
+          "oklch(95% 0.030 266)"
+        ]
+      },
+      "ink-deep": {
+        "role": "primary",
+        "displayName": "Tinta profunda",
+        "canonical": "#172c70",
+        "oklch": "oklch(32.3% 0.121 266)",
+        "tonalRamp": [
+          "oklch(15% 0.024 266)",
+          "oklch(26% 0.052 266)",
+          "oklch(38% 0.079 266)",
+          "oklch(49% 0.107 266)",
+          "oklch(61% 0.107 266)",
+          "oklch(72% 0.079 266)",
+          "oklch(84% 0.052 266)",
+          "oklch(95% 0.024 266)"
+        ]
+      },
+      "ink-soft": {
+        "role": "primary",
+        "displayName": "Tinta clara",
+        "canonical": "#c7d1f0",
+        "oklch": "oklch(86.3% 0.044 271)",
+        "tonalRamp": [
+          "oklch(15% 0.009 271)",
+          "oklch(26% 0.019 271)",
+          "oklch(38% 0.029 271)",
+          "oklch(49% 0.039 271)",
+          "oklch(61% 0.039 271)",
+          "oklch(72% 0.029 271)",
+          "oklch(84% 0.019 271)",
+          "oklch(95% 0.009 271)"
+        ]
+      },
+      "red": {
+        "role": "secondary",
+        "displayName": "Rojo de talón",
+        "canonical": "#c8102e",
+        "oklch": "oklch(53.0% 0.207 22)",
+        "tonalRamp": [
+          "oklch(15% 0.041 22)",
+          "oklch(26% 0.089 22)",
+          "oklch(38% 0.136 22)",
+          "oklch(49% 0.184 22)",
+          "oklch(61% 0.184 22)",
+          "oklch(72% 0.136 22)",
+          "oklch(84% 0.089 22)",
+          "oklch(95% 0.041 22)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Papel",
+        "canonical": "#fbfaf6",
+        "oklch": "oklch(98.5% 0.005 95)",
+        "tonalRamp": [
+          "oklch(15% 0.001 95)",
+          "oklch(26% 0.002 95)",
+          "oklch(38% 0.004 95)",
+          "oklch(49% 0.005 95)",
+          "oklch(61% 0.005 95)",
+          "oklch(72% 0.004 95)",
+          "oklch(84% 0.002 95)",
+          "oklch(95% 0.001 95)"
+        ]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Hoja",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "tint": {
+        "role": "neutral",
+        "displayName": "Velo de tinta",
+        "canonical": "#eef1f8",
+        "oklch": "oklch(95.8% 0.010 267)",
+        "tonalRamp": [
+          "oklch(15% 0.002 267)",
+          "oklch(26% 0.004 267)",
+          "oklch(38% 0.007 267)",
+          "oklch(49% 0.009 267)",
+          "oklch(61% 0.009 267)",
+          "oklch(72% 0.007 267)",
+          "oklch(84% 0.004 267)",
+          "oklch(95% 0.002 267)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Filete",
+        "canonical": "#d9dfee",
+        "oklch": "oklch(90.4% 0.021 268)",
+        "tonalRamp": [
+          "oklch(15% 0.004 268)",
+          "oklch(26% 0.009 268)",
+          "oklch(38% 0.014 268)",
+          "oklch(49% 0.019 268)",
+          "oklch(61% 0.019 268)",
+          "oklch(72% 0.014 268)",
+          "oklch(84% 0.009 268)",
+          "oklch(95% 0.004 268)"
+        ]
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Borde de campo",
+        "canonical": "#7d879e",
+        "oklch": "oklch(62.3% 0.037 267)",
+        "tonalRamp": [
+          "oklch(15% 0.007 267)",
+          "oklch(26% 0.016 267)",
+          "oklch(38% 0.024 267)",
+          "oklch(49% 0.032 267)",
+          "oklch(61% 0.032 267)",
+          "oklch(72% 0.024 267)",
+          "oklch(84% 0.016 267)",
+          "oklch(95% 0.007 267)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Texto",
+        "canonical": "#1b1b1b",
+        "oklch": "oklch(22.2% 0.000 90)",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Texto apagado",
+        "canonical": "#5e6577",
+        "oklch": "oklch(50.7% 0.030 269)",
+        "tonalRamp": [
+          "oklch(15% 0.006 269)",
+          "oklch(26% 0.013 269)",
+          "oklch(38% 0.020 269)",
+          "oklch(49% 0.026 269)",
+          "oklch(61% 0.026 269)",
+          "oklch(72% 0.020 269)",
+          "oklch(84% 0.013 269)",
+          "oklch(95% 0.006 269)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "El h1 de cada pantalla, en tinta, con text-wrap: balance."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Los h2 de sección, tarjeta y talón, en tinta; la marca usa este tamaño con -0.01em."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Solo las cifras que encabezan la banda de totales (total vendido y ventas), en tinta y con cifras tabulares; 1.125rem bajo 48rem. Los demás valores de la banda van en cuerpo, 600, en texto."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto corrido, celdas de tabla y valores de campo."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Etiquetas de campo; los mensajes de error usan 0.875rem en 500."
+      },
+      "table-head": {
+        "displayName": "Table head",
+        "purpose": "Encabezados de columna en tinta, sobre el filete de tinta de 2px."
+      }
+    },
+    "fontFaces": [
+      {
+        "family": "Archivo",
+        "weight": "400 700",
+        "display": "swap",
+        "src": "frontend/src/app/fonts/archivo-latin.woff2",
+        "subset": "latin"
+      },
+      {
+        "family": "Archivo",
+        "weight": "400 700",
+        "display": "swap",
+        "src": "frontend/src/app/fonts/archivo-latin-ext.woff2",
+        "subset": "latin-ext"
+      }
+    ],
+    "shadows": [
+      {
+        "name": "sticky-edge",
+        "value": "inset -1px 0 0 var(--rule) (primera columna, en tablas de más de una); inset 1px 0 0 var(--rule) (última, con pin-last)",
+        "purpose": "Filete de 1px sin desenfoque en el borde interior de las columnas fijas bajo 48rem: los bordes colapsados no viajan con una celda fija, y es la señal de que la tabla se desplaza. No es una elevación."
+      }
+    ],
+    "borders": [
+      {
+        "name": "sheet-edge",
+        "value": "1px solid var(--rule)",
+        "purpose": "Borde de tarjetas y separador de filas y listas."
+      },
+      {
+        "name": "field-edge",
+        "value": "1px solid var(--field)",
+        "purpose": "Borde de inputs y selects en reposo (3:1 contra la hoja)."
+      },
+      {
+        "name": "stub-edge",
+        "value": "1.5px solid var(--ink)",
+        "purpose": "Borde del talón de cierre."
+      },
+      {
+        "name": "ledger-rule",
+        "value": "2px solid var(--ink)",
+        "purpose": "Abre y cierra bloques de datos: bajo el encabezado de tabla, sobre los totales, sobre listas de datos."
+      },
+      {
+        "name": "perforation",
+        "value": "2px dashed var(--rule)",
+        "purpose": "La perforación bajo la cabecera del talón."
+      }
+    ],
+    "focus": [
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid var(--ink); outline-offset: 2px",
+        "purpose": "Foco por teclado en todo elemento interactivo."
+      },
+      {
+        "name": "focus-ring-field",
+        "value": "border-color: var(--ink); outline: 2px solid var(--ink); outline-offset: 0",
+        "purpose": "Foco de inputs y selects, pegado al borde."
+      },
+      {
+        "name": "focus-ring-on-ink",
+        "value": "outline-color: var(--sheet)",
+        "purpose": "Foco dentro de la barra de tinta."
+      }
+    ],
+    "motion": [
+      {
+        "name": "tear",
+        "value": "200ms cubic-bezier(0.16, 1, 0.3, 1); clip-path inset(0 0 calc(100% - 3.5rem) 0) -> inset(0)",
+        "purpose": "El talón de cierre se despliega desde su perforación al aparecer; se desactiva con prefers-reduced-motion."
+      },
+      {
+        "name": "state",
+        "value": "150ms ease-out (background-color, border-color)",
+        "purpose": "Hover de botones."
+      },
+      {
+        "name": "press",
+        "value": "transform: translateY(1px)",
+        "purpose": "Botón presionado."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow",
+        "value": "max-width: 48rem",
+        "purpose": "Tablets y celulares: barra envuelta, márgenes de 1rem, columnas fijas con filete interior en tablas, banda de totales en rejilla de dos columnas (pares de dónde y cuándo a fila entera, las dos cifras en la última) con cifras a 1.125rem."
+      },
+      {
+        "name": "wide",
+        "value": "min-width: 64rem",
+        "purpose": "Caja en dos columnas (formularios y talones) y formularios largos en dos columnas."
+      }
+    ],
+    "layout": {
+      "contentMaxWidth": "80rem",
+      "sheetMaxWidth": "36rem",
+      "twoColumnFormMaxWidth": "48rem",
+      "workspaceColumns": "minmax(0, 36rem) minmax(0, 30rem)"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "La acción primaria de cada formulario y fila, impresa en la tinta.",
+      "html": "<button class=\"ds-btn-primary\">Cierre Z</button>",
+      "css": ".ds-btn-primary { font-family: \"Archivo\", sans-serif; font-size: 1rem; font-weight: 600; min-height: 2.75rem; padding: 0.5rem 1.5rem; border-radius: var(--radius, 2px); border: 1px solid var(--ink, #1f3a93); background: var(--ink, #1f3a93); color: var(--sheet, #ffffff); cursor: pointer; transition: background-color 150ms ease-out, border-color 150ms ease-out; } .ds-btn-primary:hover { background: var(--ink-deep, #172c70); border-color: var(--ink-deep, #172c70); } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 2px solid var(--ink, #1f3a93); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "El contorno del primario, para la acción alternativa sobre una hoja.",
+      "html": "<button class=\"ds-btn-secondary\">Cancelar</button>",
+      "css": ".ds-btn-secondary { font-family: \"Archivo\", sans-serif; font-size: 1rem; font-weight: 600; min-height: 2.75rem; padding: 0.5rem 1.5rem; border-radius: var(--radius, 2px); border: 1px solid var(--ink, #1f3a93); background: var(--sheet, #ffffff); color: var(--ink, #1f3a93); cursor: pointer; transition: background-color 150ms ease-out, border-color 150ms ease-out; } .ds-btn-secondary:hover { background: var(--tint, #eef1f8); } .ds-btn-secondary:active { transform: translateY(1px); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--ink, #1f3a93); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Etiqueta encima, campo blanco de 44px con borde gris de campo que pasa a tinta en hover y foco.",
+      "html": "<div class=\"ds-field\"><label for=\"ds-amount\">Efectivo contado (S/)</label><input id=\"ds-amount\" inputmode=\"decimal\"></div>",
+      "css": ".ds-field { font-family: \"Archivo\", sans-serif; display: grid; gap: 0.25rem; max-width: 22rem; } .ds-field label { font-size: 0.875rem; font-weight: 600; color: var(--text, #1b1b1b); } .ds-field input { font: inherit; font-size: 1rem; min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--field, #7d879e); border-radius: var(--radius, 2px); background: var(--sheet, #ffffff); color: var(--text, #1b1b1b); caret-color: var(--ink, #1f3a93); } .ds-field input:hover { border-color: var(--ink, #1f3a93); } .ds-field input:focus-visible { border-color: var(--ink, #1f3a93); outline: 2px solid var(--ink, #1f3a93); outline-offset: 0; } .ds-field input[aria-invalid=\"true\"] { border-color: var(--red, #c8102e); }"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "refersTo": "topbar",
+      "description": "La barra de tinta con la marca, la navegación por rol y el cierre de sesión.",
+      "html": "<header class=\"ds-topbar\"><span class=\"ds-brand\">TransPort ERP</span><nav aria-label=\"Principal\"><a href=\"#\">Ventas</a><a href=\"#\" class=\"ds-active\">Caja</a><a href=\"#\">Vender</a><a href=\"#\">Reporte diario</a></nav><button class=\"ds-btn-on-ink\">Cerrar sesión</button></header>",
+      "css": ".ds-topbar { font-family: \"Archivo\", sans-serif; display: flex; align-items: center; gap: 2rem; min-height: 4rem; padding: 0 2rem; background: var(--ink, #1f3a93); color: var(--sheet, #ffffff); } .ds-brand { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; } .ds-topbar nav { display: flex; gap: 1.5rem; flex: 1; } .ds-topbar nav a { color: var(--ink-soft, #c7d1f0); font-weight: 500; text-decoration: none; white-space: nowrap; padding: 0.5rem 0; border-bottom: 2px solid transparent; } .ds-topbar nav a:hover { color: var(--sheet, #ffffff); } .ds-topbar nav a.ds-active { color: var(--sheet, #ffffff); border-bottom-color: var(--sheet, #ffffff); } .ds-topbar :focus-visible { outline: 2px solid var(--sheet, #ffffff); outline-offset: 2px; } .ds-btn-on-ink { font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0.5rem 1.5rem; border-radius: var(--radius, 2px); border: 1px solid var(--ink-soft, #c7d1f0); background: transparent; color: var(--sheet, #ffffff); cursor: pointer; transition: background-color 150ms ease-out; } .ds-btn-on-ink:hover { background: var(--ink-deep, #172c70); }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Una hoja plana sobre el papel para formularios y paneles; sin sombra.",
+      "html": "<div class=\"ds-card\"><h2>Día operativo</h2><p>No hay un día operativo abierto en tu punto de venta.</p><button class=\"ds-card-btn\">Abrir día</button></div>",
+      "css": ".ds-card { font-family: \"Archivo\", sans-serif; background: var(--sheet, #ffffff); border: 1px solid var(--rule, #d9dfee); border-radius: var(--radius, 2px); padding: 1.5rem; max-width: 36rem; color: var(--text, #1b1b1b); line-height: 1.5; } .ds-card h2 { margin: 0 0 0.75rem; font-size: 1.25rem; line-height: 1.3; font-weight: 700; color: var(--ink, #1f3a93); } .ds-card p { margin: 0 0 0.75rem; } .ds-card-btn { font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0.5rem 1.5rem; border-radius: var(--radius, 2px); border: 1px solid var(--ink, #1f3a93); background: var(--ink, #1f3a93); color: var(--sheet, #ffffff); cursor: pointer; } .ds-card-btn:hover { background: var(--ink-deep, #172c70); border-color: var(--ink-deep, #172c70); } .ds-card-btn:focus-visible { outline: 2px solid var(--ink, #1f3a93); outline-offset: 2px; }"
+    },
+    {
+      "name": "Closing Stub",
+      "kind": "custom",
+      "refersTo": "stub",
+      "description": "El talón de un cierre X o Z: borde de tinta, perforación punteada, letra roja y filas tabulares; se desprende al aparecer.",
+      "html": "<div class=\"ds-stub\" role=\"region\" aria-label=\"Cierre X\"><div class=\"ds-stub-head\"><span class=\"ds-stub-mark\">X</span><h2>Caja cerrada</h2></div><div class=\"ds-stub-body\"><p class=\"ds-stub-row\"><span>Efectivo esperado:</span> <span>S/ 50.00</span></p><p class=\"ds-stub-row\"><span>Efectivo declarado:</span> <span>S/ 45.00</span></p><p class=\"ds-stub-row\"><span>Diferencia:</span> <strong class=\"ds-short\">-S/ 5.00 (faltante)</strong></p><a href=\"#\">Descargar cierre X (PDF)</a></div></div>",
+      "css": ".ds-stub { font-family: \"Archivo\", sans-serif; background: var(--sheet, #ffffff); border: 1.5px solid var(--ink, #1f3a93); border-radius: var(--radius, 2px); max-width: 36rem; color: var(--text, #1b1b1b); line-height: 1.5; animation: ds-tear 200ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-stub-head { display: flex; align-items: baseline; gap: 0.75rem; padding: 1rem 1.5rem 0.75rem; border-bottom: 2px dashed var(--rule, #d9dfee); } .ds-stub-head h2 { margin: 0; font-size: 1.25rem; line-height: 1.3; font-weight: 700; color: var(--ink, #1f3a93); } .ds-stub-mark { font-size: 1.25rem; font-weight: 700; color: var(--red, #c8102e); letter-spacing: 0.04em; } .ds-stub-body { padding: 1rem 1.5rem 1.5rem; } .ds-stub-row { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 0.5rem; font-variant-numeric: tabular-nums; } .ds-stub-row > :last-child { font-weight: 600; text-align: right; } .ds-short { color: var(--red, #c8102e); } .ds-stub-body a { display: inline-block; margin-top: 0.75rem; font-weight: 600; color: var(--ink, #1f3a93); text-decoration-thickness: 1px; text-underline-offset: 3px; } .ds-stub-body a:hover { color: var(--ink-deep, #172c70); text-decoration-thickness: 2px; } .ds-stub-body a:focus-visible { outline: 2px solid var(--ink, #1f3a93); outline-offset: 2px; } @keyframes ds-tear { from { clip-path: inset(0 0 calc(100% - 3.5rem) 0); } to { clip-path: inset(0); } } @media (prefers-reduced-motion: reduce) { .ds-stub { animation: none; } }"
+    },
+    {
+      "name": "Ruled Table",
+      "kind": "custom",
+      "refersTo": "table-head",
+      "description": "Tabla sobre hoja con filete de tinta bajo el encabezado y sobre los totales, cifras tabulares a la derecha y turno en rojo; bajo 48rem fija la primera columna si hay más de una (y la última con pin-last) con un filete interior de 1px.",
+      "html": "<div class=\"ds-table-scroll ds-pin-last\"><table class=\"ds-table\"><thead><tr><th scope=\"col\">Turno</th><th scope=\"col\">Cajero</th><th scope=\"col\" class=\"ds-num\">Total</th><th scope=\"col\" class=\"ds-num\">Diferencia</th></tr></thead><tbody><tr><td class=\"ds-turn\">1</td><td>Ana Quispe</td><td class=\"ds-num\">S/ 50.00</td><td class=\"ds-num ds-short\">-S/ 5.00 (faltante)</td></tr><tr><td class=\"ds-turn\">2</td><td>Luis Mamani</td><td class=\"ds-num\">S/ 120.00</td><td class=\"ds-num\">S/ 0.00</td></tr></tbody><tfoot><tr><th scope=\"row\" colspan=\"2\">Totales</th><td class=\"ds-num\">S/ 170.00</td><td class=\"ds-num\">-S/ 5.00</td></tr></tfoot></table></div>",
+      "css": ".ds-table-scroll { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--ink, #1f3a93) var(--rule, #d9dfee); } .ds-table { font-family: \"Archivo\", sans-serif; border-collapse: collapse; width: 100%; background: var(--sheet, #ffffff); color: var(--text, #1b1b1b); font-variant-numeric: tabular-nums; } .ds-table th, .ds-table td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--rule, #d9dfee); white-space: nowrap; } .ds-table th:first-child, .ds-table td:first-child { padding-left: 1rem; } .ds-table thead th { color: var(--ink, #1f3a93); font-size: 0.8125rem; font-weight: 700; border-bottom: 2px solid var(--ink, #1f3a93); } .ds-table tbody tr:hover { background: var(--tint, #eef1f8); } .ds-table tfoot th, .ds-table tfoot td { font-weight: 700; border-top: 2px solid var(--ink, #1f3a93); border-bottom: 0; } .ds-table .ds-num { text-align: right; } .ds-turn { color: var(--red, #c8102e); font-weight: 700; } .ds-short { color: var(--red, #c8102e); } @media (max-width: 48rem) { .ds-table-scroll { padding-bottom: 0.5rem; } .ds-table th:first-child:not(:last-child), .ds-table td:first-child:not(:last-child), .ds-pin-last .ds-table th:last-child, .ds-pin-last .ds-table td:last-child { position: sticky; background: var(--sheet, #ffffff); z-index: 1; } .ds-table th:first-child:not(:last-child), .ds-table td:first-child:not(:last-child) { left: 0; box-shadow: inset -1px 0 0 var(--rule, #d9dfee); } .ds-pin-last .ds-table th:last-child, .ds-pin-last .ds-table td:last-child { right: 0; box-shadow: inset 1px 0 0 var(--rule, #d9dfee); } }"
+    },
+    {
+      "name": "Totals Band",
+      "kind": "custom",
+      "refersTo": "totals-figure",
+      "description": "Pares etiqueta y valor entre un filete de tinta y uno fino; lo vendido encabeza en cifras de tinta, dónde y cuándo va en cuerpo.",
+      "html": "<dl class=\"ds-totals\"><div><dt>Punto de venta</dt><dd>Agencia Centro</dd></div><div><dt>Apertura</dt><dd>24 nov. 2026, 6:02 a. m.</dd></div><div><dt>Cierre Z</dt><dd>Abierto</dd></div><div class=\"ds-lead\"><dt>Total vendido</dt><dd>S/ 170.00</dd></div><div class=\"ds-lead\"><dt>Ventas</dt><dd>12 (18 pasajeros)</dd></div></dl>",
+      "css": ".ds-totals { font-family: \"Archivo\", sans-serif; display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin: 0; padding: 1rem 0; border-top: 2px solid var(--ink, #1f3a93); border-bottom: 1px solid var(--rule, #d9dfee); } .ds-totals > div { display: flex; flex-direction: column; gap: 0.25rem; } .ds-totals dt { color: var(--muted, #5e6577); font-size: 0.875rem; } .ds-totals dd { margin: 0; font-weight: 600; color: var(--text, #1b1b1b); font-variant-numeric: tabular-nums; } .ds-totals .ds-lead dd { font-size: 1.5rem; font-weight: 700; line-height: 1.2; color: var(--ink, #1f3a93); } @media (max-width: 48rem) { .ds-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; } .ds-totals .ds-lead dd { font-size: 1.125rem; } .ds-totals > div:not(.ds-lead) { grid-column: 1 / -1; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "El talonario del mostrador",
+    "overview": "Cada venta y cada cierre de caja es un talón del talonario que la agencia tiene en el mostrador. La interfaz se imprime como ese talonario: un papel cálido de fondo, hojas blancas encima y una sola tinta azul para todo lo que es estructura o acción (la barra superior, los títulos, los filetes que abren y cierran los datos, los enlaces y los botones). El rojo aparece contado, como el numeral impreso de un talón: el turno, la letra del cierre, el faltante y el error.\n\nLa densidad es la de un libro de caja: tablas anchas con filetes, cifras tabulares alineadas a la derecha, pares etiqueta y valor, y mucho aire entre secciones (3rem sobre cada subtítulo). Todo es plano; la profundidad es hoja sobre papel con un filete fino. El único gesto de movimiento es el talón del cierre, que se desprende desde su perforación al aparecer.\n\nEl dueño del producto pidió interfaces minimalistas, colores planos y un solo tipo de letra; el usuario eligió la dirección «Talonario», que rechaza la plantilla de panel SaaS de barra lateral gris con tarjetas blancas sombreadas. Solo hay tema claro.",
+    "keyCharacteristics": [
+      "Una tinta azul sobre papel; el rojo solo como señal contada.",
+      "a sola familia (Archivo, autoalojada) para todo, con cifras tabulares en todo dato comparable.",
+      "ano por completo: sin sombras ni degradados; hojas con filete de 1px sobre el papel.",
+      "letes de tinta de 2px que abren y cierran bloques de datos, como la cabecera de un talonario.",
+      "talón de cierre (X, Z) como componente firma, con borde de tinta, perforación punteada y letra roja.",
+      "quinas casi rectas (2px) en todo."
+    ],
+    "rules": [
+      {
+        "name": "The One Ink Rule",
+        "body": "Todo lo que es estructura o acción se imprime en la tinta #1F3A93. No hay un segundo color de acento; la tinta profunda existe solo para el hover y la tinta clara solo para texto sobre la barra.",
+        "section": "colors"
+      },
+      {
+        "name": "The Counted Red Rule",
+        "body": "El rojo marca exactamente cuatro cosas: el numeral de turno, la letra del cierre, el faltante y el error. Nunca decora, nunca es una insignia de estado y nunca marca un sobrante, que va en tinta de texto normal.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "Archivo y nada más: marca, títulos, cifras, tablas y formularios. Ni una segunda familia, ni una monoespaciada, ni una fuente del sistema para títulos.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Toda cifra que se compara usa cifras tabulares: tablas, filas del talón y banda de totales. En tablas, montos y conteos se alinean a la derecha.",
+        "section": "typography"
+      },
+      {
+        "name": "The Scroll, Don't Break Rule",
+        "body": "Una tabla ancha se desplaza en horizontal dentro de su contenedor; ninguna celda parte una fecha o un monto. Bajo 48rem la primera columna queda fija a la izquierda cuando la tabla tiene más de una columna, y la última a la derecha cuando lleva la acción de la fila; un filete de 1px en su borde interior separa la columna fija de lo que pasa por debajo y es la señal de que la tabla se desplaza.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Paper Rule",
+        "body": "Nada proyecta sombra ni lleva degradado: ninguna sombra con desenfoque ni desplazada hacia afuera. Si un elemento necesita separarse, recibe un filete o un borde de tinta, nunca una elevación; la única sombra del sistema es el filete interior de 1px de las columnas fijas.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Ledger Rule",
+        "body": "Un filete de tinta de 2px abre y cierra cada bloque de datos: bajo el encabezado de una tabla, sobre su fila de totales y sobre una lista de datos o banda de totales. Entre filas va solo el filete fino de 1px.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do imprime la acción primaria como botón de tinta, con texto blanco, alto mínimo de 2.75rem y esquinas de 2px; la secundaria es su contorno sobre la hoja.",
+      "Do presenta el resultado de un cierre (X o Z) como talón: borde de tinta de 1.5px, perforación punteada bajo la cabecera, letra del cierre en rojo y filas de etiqueta y valor.",
+      "Do cierra el encabezado de cada tabla con un filete de tinta de 2px y abre su fila de totales con otro; entre filas, solo el filete de 1px.",
+      "Do alinea a la derecha montos y conteos con cifras tabulares y envuelve cada tabla en su contenedor de desplazamiento horizontal.",
+      "Do deja los bordes de campo en el gris de campo (#7D879E, 3:1 contra la hoja) y llévalos a tinta en hover y foco.",
+      "Do usa el texto apagado para estados vacíos, cargas y notas, nunca para un dato.",
+      "Do desactiva el desprendimiento del talón con `prefers-reduced-motion: reduce`."
+    ],
+    "donts": [
+      "Don't agregues sombras, degradados ni brillos: el pedido del dueño del producto es colores planos.",
+      "Don't armes una barra lateral gris con tarjetas blancas sombreadas; la navegación vive en la barra de tinta superior.",
+      "Don't uses el rojo para énfasis, insignias de estado, decoración ni para un sobrante.",
+      "Don't introduzcas una segunda familia tipográfica ni una monoespaciada.",
+      "Don't redondees más de 2px ni uses formas de píldora o círculo.",
+      "Don't dejes que una celda de tabla parta una fecha o un monto en dos líneas."
+    ]
+  }
+}

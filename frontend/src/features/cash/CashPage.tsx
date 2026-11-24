@@ -56,57 +56,59 @@ export function CashPage() {
   return (
     <section>
       <h1>Caja</h1>
-      {current.isPending && <p className="muted">Cargando…</p>}
-      {current.isError && <p role="alert" className="form-error">{errorMessage(current.error)}</p>}
-      {closed && <CloseSummary session={closed} />}
-      {day.isError && <p role="alert" className="form-error">{errorMessage(day.error)}</p>}
-      {current.isSuccess && day.isSuccess && <BusinessDayCard day={day.data} registerOpen={current.data !== null} />}
+      <div className="workspace">
+        {current.isPending && <p className="muted">Cargando…</p>}
+        {current.isError && <p role="alert" className="form-error">{errorMessage(current.error)}</p>}
+        {closed && <CloseSummary session={closed} />}
+        {day.isError && <p role="alert" className="form-error">{errorMessage(day.error)}</p>}
+        {current.isSuccess && day.isSuccess && <BusinessDayCard day={day.data} registerOpen={current.data !== null} />}
 
-      {current.data === null && day.data && (
-        <form noValidate className="card" onSubmit={openForm.handleSubmit((v) => open.mutate(v))}>
-          <h2>Abrir caja</h2>
-          <TextField
-            label="Monto inicial (S/)"
-            inputMode="decimal"
-            error={openForm.formState.errors.amount?.message}
-            {...openForm.register("amount")}
-          />
-          {open.isError && <p role="alert" className="form-error">{errorMessage(open.error, { conflict: "Ya hay una caja abierta en tu punto de venta." })}</p>}
-          <button type="submit" disabled={open.isPending}>
-            Abrir caja
-          </button>
-        </form>
-      )}
+        {current.data === null && day.data && (
+          <form noValidate className="card" onSubmit={openForm.handleSubmit((v) => open.mutate(v))}>
+            <h2>Abrir caja</h2>
+            <TextField
+              label="Monto inicial (S/)"
+              inputMode="decimal"
+              error={openForm.formState.errors.amount?.message}
+              {...openForm.register("amount")}
+            />
+            {open.isError && <p role="alert" className="form-error">{errorMessage(open.error, { conflict: "Ya hay una caja abierta en tu punto de venta." })}</p>}
+            <button type="submit" disabled={open.isPending}>
+              Abrir caja
+            </button>
+          </form>
+        )}
 
-      {current.data && (
-        <form
-          noValidate
-          className="card"
-          onSubmit={closeForm.handleSubmit((v) => close.mutate({ sessionId: current.data!.id, ...v }))}
-        >
-          <h2>Caja abierta</h2>
-          <p>
-            Desde {formatDateTime(current.data.opened_at)} con {formatSoles(current.data.opening_amount)} iniciales.
-          </p>
-          <TextField
-            label="Efectivo contado (S/)"
-            inputMode="decimal"
-            error={closeForm.formState.errors.amount?.message}
-            {...closeForm.register("amount")}
-          />
-          <TextField
-            label="Contraseña"
-            type="password"
-            autoComplete="current-password"
-            error={closeForm.formState.errors.password?.message}
-            {...closeForm.register("password")}
-          />
-          {close.isError && <p role="alert" className="form-error">{errorMessage(close.error)}</p>}
-          <button type="submit" disabled={close.isPending}>
-            Cerrar caja (cierre X)
-          </button>
-        </form>
-      )}
+        {current.data && (
+          <form
+            noValidate
+            className="card"
+            onSubmit={closeForm.handleSubmit((v) => close.mutate({ sessionId: current.data!.id, ...v }))}
+          >
+            <h2>Caja abierta</h2>
+            <p>
+              Desde {formatDateTime(current.data.opened_at)} con {formatSoles(current.data.opening_amount)} iniciales.
+            </p>
+            <TextField
+              label="Efectivo contado (S/)"
+              inputMode="decimal"
+              error={closeForm.formState.errors.amount?.message}
+              {...closeForm.register("amount")}
+            />
+            <TextField
+              label="Contraseña"
+              type="password"
+              autoComplete="current-password"
+              error={closeForm.formState.errors.password?.message}
+              {...closeForm.register("password")}
+            />
+            {close.isError && <p role="alert" className="form-error">{errorMessage(close.error)}</p>}
+            <button type="submit" disabled={close.isPending}>
+              Cerrar caja (cierre X)
+            </button>
+          </form>
+        )}
+      </div>
     </section>
   );
 }
@@ -121,18 +123,30 @@ function CloseSummary({ session }: { session: CashSession }) {
   });
 
   return (
-    <div className="card" role="region" aria-label="Cierre de caja">
-      <h2>Caja cerrada</h2>
-      <p>Efectivo esperado: {formatSoles(session.expected_amount ?? 0)}</p>
-      <p>Efectivo declarado: {formatSoles(session.declared_amount ?? 0)}</p>
-      <p>
-        Diferencia: <strong>{formatDifference(session.difference_amount ?? 0)}</strong>
-      </p>
-      {status.data?.status === "ready" && status.data.document_id ? (
-        <a href={api.documentDownloadUrl(orgId, status.data.document_id)}>Descargar cierre (PDF)</a>
-      ) : (
-        <p className="muted">Generando el documento de cierre…</p>
-      )}
+    <div className="stub" role="region" aria-label="Cierre de caja">
+      <div className="stub-head">
+        <span className="stub-mark">X</span>
+        <h2>Caja cerrada</h2>
+      </div>
+      <div className="stub-body">
+        <p className="stub-row">
+          <span>Efectivo esperado:</span> <span>{formatSoles(session.expected_amount ?? 0)}</span>
+        </p>
+        <p className="stub-row">
+          <span>Efectivo declarado:</span> <span>{formatSoles(session.declared_amount ?? 0)}</span>
+        </p>
+        <p className="stub-row">
+          <span>Diferencia:</span>{" "}
+          <strong className={(session.difference_amount ?? 0) < 0 ? "short" : undefined}>
+            {formatDifference(session.difference_amount ?? 0)}
+          </strong>
+        </p>
+        {status.data?.status === "ready" && status.data.document_id ? (
+          <a href={api.documentDownloadUrl(orgId, status.data.document_id)}>Descargar cierre (PDF)</a>
+        ) : (
+          <p className="muted">Generando el documento de cierre…</p>
+        )}
+      </div>
     </div>
   );
 }

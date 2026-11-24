@@ -46,8 +46,9 @@ export function WorkersPage() {
         </p>
       )}
 
-      <h2>Nuevo trabajador</h2>
       <form noValidate className="card" onSubmit={form.handleSubmit((v) => create.mutate(v))}>
+
+        <h2>Nuevo trabajador</h2>
         <TextField label="Correo" type="email" error={errors.email?.message} {...form.register("email")} />
         <TextField
           label="Contraseña"

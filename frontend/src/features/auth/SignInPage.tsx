@@ -27,6 +27,7 @@ export function SignInPage() {
   return (
     <main className="auth-page">
       <section className="card">
+        <p className="auth-brand">TransPort ERP</p>
         <h1>Iniciar sesión</h1>
         <form noValidate onSubmit={form.handleSubmit((values) => signIn.mutate(values))}>
           <TextField label="Correo" type="email" autoComplete="username" error={errors.email?.message} {...form.register("email")} />

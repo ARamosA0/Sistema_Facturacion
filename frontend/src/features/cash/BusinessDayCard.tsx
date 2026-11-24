@@ -65,7 +65,7 @@ export function BusinessDayCard({ day, registerOpen }: { day: BusinessDay | null
           onSubmit={zForm.handleSubmit((v) => close.mutate({ dayId: day.id, password: v.password }))}
         >
           <h2>Día operativo</h2>
-          <p>Abierto desde {formatDateTime(day.opened_at)}.</p>
+          <p>Abierto desde {formatDateTime(day.opened_at)}</p>
           {registerOpen ? (
             <p className="muted">Cierra la caja con el cierre X antes del cierre Z.</p>
           ) : (
@@ -98,22 +98,37 @@ function ZCloseSummary({ close }: { close: BusinessDayClose }) {
   });
 
   return (
-    <div className="card" role="region" aria-label="Cierre Z">
-      <h2>Día cerrado</h2>
-      <p>Turnos: {close.shifts.length}</p>
-      <p>
-        Ventas: {close.sales_count} ({close.passenger_count} pasajeros)
-      </p>
-      <p>Efectivo esperado: {formatSoles(close.expected_amount)}</p>
-      <p>Efectivo declarado: {formatSoles(close.declared_amount)}</p>
-      <p>
-        Diferencia: <strong>{formatDifference(close.difference_amount)}</strong>
-      </p>
-      {status.data?.status === "ready" && status.data.document_id ? (
-        <a href={api.documentDownloadUrl(orgId, status.data.document_id)}>Descargar reporte Z (PDF)</a>
-      ) : (
-        <p className="muted">Generando el reporte Z…</p>
-      )}
+    <div className="stub" role="region" aria-label="Cierre Z">
+      <div className="stub-head">
+        <span className="stub-mark">Z</span>
+        <h2>Día cerrado</h2>
+      </div>
+      <div className="stub-body">
+        <p className="stub-row">
+          <span>Turnos:</span> <span>{close.shifts.length}</span>
+        </p>
+        <p className="stub-row">
+          <span>Ventas:</span>{" "}
+          <span>
+            {close.sales_count} ({close.passenger_count} pasajeros)
+          </span>
+        </p>
+        <p className="stub-row">
+          <span>Efectivo esperado:</span> <span>{formatSoles(close.expected_amount)}</span>
+        </p>
+        <p className="stub-row">
+          <span>Efectivo declarado:</span> <span>{formatSoles(close.declared_amount)}</span>
+        </p>
+        <p className="stub-row">
+          <span>Diferencia:</span>{" "}
+          <strong className={close.difference_amount < 0 ? "short" : undefined}>{formatDifference(close.difference_amount)}</strong>
+        </p>
+        {status.data?.status === "ready" && status.data.document_id ? (
+          <a href={api.documentDownloadUrl(orgId, status.data.document_id)}>Descargar reporte Z (PDF)</a>
+        ) : (
+          <p className="muted">Generando el reporte Z…</p>
+        )}
+      </div>
     </div>
   );
 }

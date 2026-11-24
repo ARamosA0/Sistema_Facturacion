@@ -35,6 +35,7 @@ export function OrganizationAdminPage() {
       {points.isError && <p role="alert" className="form-error">{errorMessage(points.error)}</p>}
       {points.data?.length === 0 && <p className="muted">Aún no hay puntos de venta.</p>}
       {!!points.data?.length && (
+        <div className="table-scroll">
         <table>
           <thead>
             <tr>
@@ -49,11 +50,13 @@ export function OrganizationAdminPage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
       <h2>Usuarios</h2>
       {users.isError && <p role="alert" className="form-error">{errorMessage(users.error)}</p>}
       {!!users.data?.length && (
+        <div className="table-scroll">
         <table>
           <thead>
             <tr>
@@ -74,6 +77,7 @@ export function OrganizationAdminPage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
       <NewOwnerForm />
     </section>

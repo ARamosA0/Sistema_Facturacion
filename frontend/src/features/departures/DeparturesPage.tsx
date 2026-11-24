@@ -62,15 +62,16 @@ export function DeparturesPage() {
       {departures.isError && <p role="alert" className="form-error">{errorMessage(departures.error)}</p>}
       {departures.data && departures.data.length === 0 && <p className="muted">Aún no hay salidas programadas.</p>}
       {departures.data && departures.data.length > 0 && (
+        <div className="table-scroll">
         <table>
           <thead>
             <tr>
               <th scope="col">Ruta</th>
               <th scope="col">Salida</th>
-              <th scope="col">Tarifa</th>
-              <th scope="col">Capacidad</th>
-              <th scope="col">Vendidos</th>
-              <th scope="col">Disponibles</th>
+              <th scope="col" className="num">Tarifa</th>
+              <th scope="col" className="num">Capacidad</th>
+              <th scope="col" className="num">Vendidos</th>
+              <th scope="col" className="num">Disponibles</th>
               <th scope="col">Conductores</th>
             </tr>
           </thead>
@@ -80,10 +81,10 @@ export function DeparturesPage() {
                 <tr>
                   <td>{routeName.get(d.route_id) ?? "—"}</td>
                   <td>{formatDateTime(d.departure_at)}</td>
-                  <td>{formatSoles(d.fare_amount)}</td>
-                  <td>{d.capacity}</td>
-                  <td>{d.sold_count}</td>
-                  <td>{d.capacity - d.sold_count}</td>
+                  <td className="num">{formatSoles(d.fare_amount)}</td>
+                  <td className="num">{d.capacity}</td>
+                  <td className="num">{d.sold_count}</td>
+                  <td className="num">{d.capacity - d.sold_count}</td>
                   <td>
                     <button
                       type="button"
@@ -109,11 +110,12 @@ export function DeparturesPage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
-      <h2>Nueva salida</h2>
       {routes.data && routes.data.length === 0 && <p className="muted">Primero crea una ruta.</p>}
       <form noValidate className="card" onSubmit={form.handleSubmit((v) => create.mutate(v))}>
+        <h2>Nueva salida</h2>
         <SelectField label="Ruta" error={errors.route_id?.message} {...form.register("route_id")}>
           <option value="">Selecciona…</option>
           {routes.data?.map((r) => (

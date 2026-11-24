@@ -1,67 +1,588 @@
-:root {
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --text: #1c2430;
-  --muted: #5d6878;
-  --border: #d8dde5;
-  --accent: #1f5fbf;
-  --accent-text: #ffffff;
-  --danger: #b42318;
-  --success: #15803d;
-  color-scheme: light;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: var(--text);
-  background: var(--bg);
+/* TransPort ERP: the counter's ticket book. One blue ink on paper, red only for
+   turn numerals and shortages, everything flat, one family (Archivo). */
+
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/archivo-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/archivo-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #12161c;
-    --surface: #1b212a;
-    --text: #e6e9ee;
-    --muted: #9aa4b2;
-    --border: #2f3844;
-    --accent: #5b9bff;
-    --accent-text: #0b1220;
-    --danger: #ff8a80;
-    --success: #6ee7a0;
-    color-scheme: dark;
+:root {
+  --paper: #fbfaf6; /* the page */
+  --sheet: #ffffff; /* forms, tables and stubs lie on it */
+  --ink: #1f3a93; /* the one printing ink: shell, headings, rules, actions */
+  --ink-deep: #172c70;
+  --ink-soft: #c7d1f0; /* ink-tinted text on the ink bar */
+  --tint: #eef1f8; /* hover and selection over a sheet */
+  --red: #c8102e; /* turn numerals and shortages only */
+  --rule: #d9dfee;
+  --field: #7d879e; /* input borders: 3:1 against the sheet */
+  --text: #1b1b1b;
+  --muted: #5e6577;
+
+  --radius: 2px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  color-scheme: light;
+  font-family: "Archivo", sans-serif;
+  font-size: 100%;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--paper);
+  caret-color: var(--ink);
+  scrollbar-color: var(--rule) var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+}
+
+/* Type: one family, a fixed 1.2 scale. */
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin: 0 0 var(--space-5);
+  text-wrap: balance;
+}
+h2 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--ink);
+  margin: var(--space-7) 0 var(--space-3);
+}
+p {
+  margin: 0 0 var(--space-3);
+  text-wrap: pretty;
+}
+strong {
+  font-weight: 600;
+}
+a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+a:hover {
+  color: var(--ink-deep);
+  text-decoration-thickness: 2px;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Shell: the ink bar across the top of every sheet. */
+.shell {
+  min-height: 100vh;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 4rem;
+  padding: 0 var(--space-6);
+  background: var(--ink);
+  color: var(--sheet);
+}
+.brand {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.topbar nav {
+  display: flex;
+  gap: var(--space-5);
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.topbar nav a {
+  color: var(--ink-soft);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  padding: var(--space-2) 0;
+  border-bottom: 2px solid transparent;
+}
+.topbar nav a:hover {
+  color: var(--sheet);
+}
+.topbar nav a.active {
+  color: var(--sheet);
+  border-bottom-color: var(--sheet);
+}
+.topbar :focus-visible {
+  outline-color: var(--sheet);
+}
+.topbar button.secondary {
+  background: transparent;
+  color: var(--sheet);
+  border-color: var(--ink-soft);
+}
+.topbar button.secondary:hover:not(:disabled) {
+  background: var(--ink-deep);
+}
+.content {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-6) var(--space-7);
+}
+.content > section > h1:first-child {
+  margin-top: var(--space-2);
+}
+
+/* Sign-in: one sheet on the paper. */
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+}
+.auth-page .card {
+  width: min(100%, 26rem);
+}
+.auth-brand {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: var(--space-5);
+}
+
+/* A sheet: forms and panels lie flat on the paper. */
+.card {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: var(--space-5);
+  max-width: 36rem;
+}
+.card > h2:first-child {
+  margin-top: 0;
+}
+.card > :last-child,
+.stub-body > :last-child {
+  margin-bottom: 0;
+}
+.card + .card,
+.card + .stub,
+.stub + .card {
+  margin-top: var(--space-4);
+}
+
+/* A stub: the closing slip torn from the ticket book. The head stays put; the
+   body unfurls from the perforation when it appears. */
+.stub {
+  background: var(--sheet);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  max-width: 36rem;
+  margin-bottom: var(--space-4);
+  animation: tear 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.stub-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-3);
+  border-bottom: 2px dashed var(--rule);
+}
+.stub-head h2 {
+  margin: 0;
+}
+.stub-mark {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--red);
+  letter-spacing: 0.04em;
+}
+.stub-body {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+.stub-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+.stub-row > :last-child {
+  font-weight: 600;
+  text-align: right;
+}
+.stub-body a {
+  display: inline-block;
+  margin-top: var(--space-3);
+  font-weight: 600;
+}
+@keyframes tear {
+  from {
+    clip-path: inset(0 0 calc(100% - 3.5rem) 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stub {
+    animation: none;
   }
 }
 
-body { margin: 0; }
-h1 { font-size: 1.5rem; margin: 0 0 1rem; }
-h2 { font-size: 1.1rem; margin: 2rem 0 0.75rem; }
+/* Fields */
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+}
+.field label {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+.field input,
+.field select {
+  font: inherit;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  color: var(--text);
+}
+.field select {
+  appearance: none;
+  padding-right: 2.5rem;
+  background: var(--sheet)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231f3a93' stroke-width='2'/%3E%3C/svg%3E")
+    no-repeat right var(--space-3) center;
+}
+.field input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Crect x='1.5' y='3' width='13' height='11.5' fill='none' stroke='%231f3a93' stroke-width='1.5'/%3E%3Cpath d='M1.5 6.5h13M5 1v3.5M11 1v3.5' stroke='%231f3a93' stroke-width='1.5'/%3E%3C/svg%3E")
+    no-repeat center / 1rem;
+}
+.field input:hover,
+.field select:hover {
+  border-color: var(--ink);
+}
+.field input:focus-visible,
+.field select:focus-visible {
+  border-color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: 0;
+}
+.field [aria-invalid="true"] {
+  border-color: var(--red);
+}
+.field-error,
+.form-error {
+  color: var(--red);
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin: 0;
+}
+.form-error {
+  margin-bottom: var(--space-3);
+}
+.form-success {
+  color: var(--ink);
+  font-weight: 600;
+  margin: 0 0 var(--space-3);
+}
+.muted {
+  color: var(--muted);
+}
 
-.auth-page { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
-.auth-page .card { width: min(100%, 24rem); }
+/* Buttons: printed in the ink; the secondary one is its outline. */
+button {
+  font: inherit;
+  font-weight: 600;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius);
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--sheet);
+  cursor: pointer;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+button:hover:not(:disabled) {
+  background: var(--ink-deep);
+  border-color: var(--ink-deep);
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+button.secondary {
+  background: var(--sheet);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+button.secondary:hover:not(:disabled) {
+  background: var(--tint);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+td button {
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-3);
+}
 
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; max-width: 32rem; }
-.card > h2:first-child { margin-top: 0; }
-.card + .card { margin-top: 1rem; }
+/* Tables: a sheet ruled in ink under the header. */
+.table-scroll {
+  overflow-x: auto;
+  margin-bottom: var(--space-4);
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink) var(--rule);
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  background: var(--sheet);
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  text-align: left;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--rule);
+  vertical-align: middle;
+  white-space: nowrap; /* narrow screens scroll the table, never break a date or an amount */
+}
+th:first-child,
+td:first-child {
+  padding-left: var(--space-4);
+}
+thead th {
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  border-bottom: 2px solid var(--ink);
+  white-space: nowrap;
+}
+tbody tr:hover {
+  background: var(--tint);
+}
+tfoot th,
+tfoot td {
+  font-weight: 700;
+  border-top: 2px solid var(--ink);
+  border-bottom: 0;
+}
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+.turn {
+  color: var(--red);
+  font-weight: 700;
+}
+.short {
+  color: var(--red);
+}
+td ul,
+.card ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--space-4);
+}
+.card li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--rule);
+}
 
-.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 0.75rem 1rem; background: var(--surface); border-bottom: 1px solid var(--border); }
-.brand { font-weight: 600; }
-.topbar nav { display: flex; flex-wrap: wrap; gap: 0.75rem; flex: 1; }
-.topbar nav a { color: var(--muted); text-decoration: none; padding: 0.25rem 0; border-bottom: 2px solid transparent; }
-.topbar nav a.active { color: var(--text); border-bottom-color: var(--accent); }
-.content { padding: 1.5rem 1rem; max-width: 60rem; margin: 0 auto; }
+/* Filters: a flat row of selects over what they scope. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  margin-bottom: var(--space-2);
+}
+.filters .field {
+  flex: 1 1 14rem;
+  max-width: 26rem;
+}
 
-.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; margin-bottom: 0.9rem; }
-.field label { font-weight: 500; font-size: 0.9rem; }
-.field input, .field select { font: inherit; padding: 0.5rem 0.6rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
-.field [aria-invalid="true"] { border-color: var(--danger); }
-.field-error, .form-error { color: var(--danger); font-size: 0.875rem; margin: 0; }
-.form-error { margin-bottom: 0.75rem; }
-.form-success { color: var(--success); margin: 0 0 0.75rem; }
-.muted { color: var(--muted); }
+/* Label and value pairs, ruled like the head of a ticket. */
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-5);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-4) 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+}
+.details dt {
+  color: var(--muted);
+}
+.details dd {
+  margin: 0;
+  font-weight: 600;
+}
+.details.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-7);
+}
+.details.totals > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.details.totals dt {
+  font-size: 0.875rem;
+}
+.details.totals dd {
+  font-variant-numeric: tabular-nums;
+}
+/* What the day sold leads; where and when it ran reads at body size. */
+.details.totals .lead dd {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+}
 
-button { font: inherit; padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text); cursor: pointer; }
-button.secondary { background: transparent; color: var(--text); border-color: var(--border); }
-button:disabled { opacity: 0.6; cursor: not-allowed; }
+/* Wide screens: the register's forms on the left, the stubs of its closes on the right. */
+@media (min-width: 64rem) {
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 36rem) minmax(0, 30rem);
+    grid-auto-flow: row dense;
+    gap: var(--space-4) var(--space-6);
+    align-items: start;
+  }
+  .workspace > *,
+  .workspace > .card,
+  .workspace > .stub {
+    grid-column: 1;
+    margin: 0; /* the grid's gap spaces them, not the stacking margins */
+  }
+  .workspace > .stub {
+    grid-column: 2;
+  }
+  .workspace > p {
+    grid-column: 1 / -1;
+  }
+  .fields-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-5);
+    max-width: 48rem;
+  }
+  .fields-2 > :not(.field) {
+    grid-column: 1 / -1;
+  }
+  .fields-2 > button {
+    grid-column: auto;
+    justify-self: start;
+  }
+}
 
-table { border-collapse: collapse; width: 100%; max-width: 40rem; background: var(--surface); border: 1px solid var(--border); }
-th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
-.details { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1rem; }
-.details dt { color: var(--muted); }
-.details dd { margin: 0; }
+/* Narrow screens: tablets and phones at the counter. */
+@media (max-width: 48rem) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-4);
+    padding: var(--space-3) var(--space-4) 0;
+  }
+  .topbar nav {
+    order: 3;
+    flex-basis: 100%;
+    padding-bottom: var(--space-1);
+  }
+  .topbar button.secondary {
+    margin-left: auto;
+  }
+  .content {
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
+  .table-scroll {
+    padding-bottom: var(--space-2);
+  }
+  .details.totals {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  .details.totals .lead dd {
+    font-size: 1.125rem;
+  }
+  .details.totals > div:not(.lead) {
+    grid-column: 1 / -1; /* a date needs the whole row; the two figures share the last one */
+  }
+  .table-scroll th:first-child:not(:last-child),
+  .table-scroll td:first-child:not(:last-child),
+  .table-scroll.pin-last th:last-child,
+  .table-scroll.pin-last td:last-child {
+    position: sticky;
+    background: var(--sheet);
+    z-index: 1;
+  }
+  .table-scroll th:first-child:not(:last-child),
+  .table-scroll td:first-child:not(:last-child) {
+    left: 0;
+    box-shadow: inset -1px 0 0 var(--rule); /* collapsed borders do not travel with sticky cells */
+  }
+  .table-scroll.pin-last th:last-child,
+  .table-scroll.pin-last td:last-child {
+    right: 0;
+    box-shadow: inset 1px 0 0 var(--rule);
+  }
+  .card,
+  .stub {
+    padding-inline: var(--space-4);
+  }
+  .stub {
+    padding: 0;
+  }
+  .stub-head,
+  .stub-body {
+    padding-inline: var(--space-4);
+  }
+}

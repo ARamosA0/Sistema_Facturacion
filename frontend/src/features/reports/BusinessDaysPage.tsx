@@ -20,7 +20,7 @@ export function BusinessDaysPage() {
   return (
     <section>
       <h1>Días operativos</h1>
-      <div className="card">
+      <div className="filters">
         <SelectField label="Punto de venta" value={pointId} onChange={(e) => setPointId(e.target.value)}>
           <option value="">Todos</option>
           {points.data?.map((p) => (
@@ -34,6 +34,7 @@ export function BusinessDaysPage() {
       {days.isError && <p role="alert" className="form-error">{errorMessage(days.error)}</p>}
       {days.data?.length === 0 && <p className="muted">Todavía no hay días operativos.</p>}
       {!!days.data?.length && (
+        <div className="table-scroll">
         <table>
           <thead>
             <tr>
@@ -41,7 +42,7 @@ export function BusinessDaysPage() {
               <th scope="col">Apertura</th>
               <th scope="col">Cierre Z</th>
               <th scope="col">Estado</th>
-              <th scope="col">Total vendido</th>
+              <th scope="col" className="num">Total vendido</th>
               <th scope="col">Detalle</th>
             </tr>
           </thead>
@@ -52,7 +53,7 @@ export function BusinessDaysPage() {
                 <td>{formatDateTime(d.opened_at)}</td>
                 <td>{d.closed_at ? formatDateTime(d.closed_at) : "—"}</td>
                 <td>{d.status === "open" ? "Abierto" : "Cerrado"}</td>
-                <td>{formatSoles(d.total_amount)}</td>
+                <td className="num">{formatSoles(d.total_amount)}</td>
                 <td>
                   <Link to={d.id}>Ver día</Link>
                 </td>
@@ -60,6 +61,7 @@ export function BusinessDaysPage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </section>
   );

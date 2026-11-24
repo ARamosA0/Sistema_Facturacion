@@ -30,6 +30,7 @@ export function PointsOfSalePage() {
       {list.isError && <p role="alert" className="form-error">{errorMessage(list.error)}</p>}
       {list.data && list.data.length === 0 && <p className="muted">Aún no hay puntos de venta.</p>}
       {list.data && list.data.length > 0 && (
+        <div className="table-scroll">
         <table>
           <thead>
             <tr>
@@ -46,10 +47,12 @@ export function PointsOfSalePage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
-      <h2>Nuevo punto de venta</h2>
       <form noValidate className="card" onSubmit={form.handleSubmit((v) => create.mutate(v))}>
+
+        <h2>Nuevo punto de venta</h2>
         <TextField label="Nombre" error={form.formState.errors.name?.message} {...form.register("name")} />
         {create.isError && (
           <p role="alert" className="form-error">

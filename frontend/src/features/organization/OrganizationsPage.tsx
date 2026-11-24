@@ -45,6 +45,7 @@ export function OrganizationsPage() {
       {orgs.isError && <p role="alert" className="form-error">{errorMessage(orgs.error)}</p>}
       {orgs.data && orgs.data.length === 0 && <p className="muted">Aún no hay organizaciones.</p>}
       {orgs.data && orgs.data.length > 0 && (
+        <div className="table-scroll">
         <table>
           <thead>
             <tr>
@@ -63,10 +64,12 @@ export function OrganizationsPage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
-      <h2>Nueva organización</h2>
       <form noValidate className="card" onSubmit={form.handleSubmit((v) => create.mutate(v))}>
+
+        <h2>Nueva organización</h2>
         <TextField label="Razón social" error={errors.legal_name?.message} {...form.register("legal_name")} />
         <TextField label="RUC (opcional)" inputMode="numeric" error={errors.tax_id?.message} {...form.register("tax_id")} />
         <TextField label="Correo del propietario" type="email" error={errors.owner_email?.message} {...form.register("owner_email")} />

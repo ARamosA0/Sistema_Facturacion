@@ -68,6 +68,7 @@ export function DriversPage() {
       {toggle.isError && <p role="alert" className="form-error">{errorMessage(toggle.error)}</p>}
       {drivers.data?.length === 0 && <p className="muted">Aún no hay conductores.</p>}
       {!!drivers.data?.length && (
+        <div className="table-scroll">
         <table>
           <thead>
             <tr>
@@ -101,10 +102,12 @@ export function DriversPage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
-      <h2>{editing ? `Editar a ${editing.first_name} ${editing.last_name}` : "Nuevo conductor"}</h2>
-      <form noValidate className="card" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
+      <form noValidate className="card fields-2" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
+
+        <h2>{editing ? `Editar a ${editing.first_name} ${editing.last_name}` : "Nuevo conductor"}</h2>
         <ProfileFields register={form.register} errors={errors} />
         <TextField label="Número de licencia" autoComplete="off" error={errors.license_number?.message} {...form.register("license_number")} />
         <SelectField label="Categoría de licencia" error={errors.license_category?.message} {...form.register("license_category")}>

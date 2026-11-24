@@ -15,7 +15,7 @@ El alcance se separa en planes que producen software verificable por sí solos, 
 | 0 | [Fundación local](2026-11-05-foundation-local-development-implementation-plan.md) | Monolito Go + React + PostgreSQL levantados con Docker; acceso multiempresa y contratos API v1. | — |
 | 1 | [Operación de transporte y ventas](2026-11-05-transport-sales-implementation-plan.md) | Un trabajador abre caja, vende cupos sin sobreventa y la cierra con reporte. | Ola 0 |
 | 1.5 | [Cambios por rol](2026-11-24-roles-administration-implementation-plan.md) (completa) | El trabajador solo ve lo suyo y confirma los cierres con contraseña; el propietario administra trabajadores, conductores y días; el admin administra organizaciones y lee sus ventas tras identificarse. | Ola 1 |
-| 1.6 | Mejora visual de las interfaces (plan por escribir, con la skill web-design-engineer) | Pantallas rediseñadas sin cambiar reglas ni contratos. | Ola 1.5 |
+| 1.6 | Mejora visual de las interfaces (completa, con la skill impeccable: [`DESIGN.md`](../../../DESIGN.md), [`PRODUCT.md`](../../../PRODUCT.md)) | Pantallas rediseñadas sin cambiar reglas ni contratos. | Ola 1.5 |
 | 2 | [Cobros, CPE y suscripciones](2026-11-05-integrations-fiscal-subscription-implementation-plan.md) | Pagos digitales conciliados, emisión CPE con failover y suscripción recurrente. | Olas 0–1; contratos comerciales de proveedores |
 | 3 | [AWS, Terraform y entrega continua](2026-11-05-aws-terraform-cicd-implementation-plan.md) | Entornos reproducibles y despliegue automatizado de imágenes inmutables en AWS. | Ola 0; Olas 1–2 para el paso a producción |
 

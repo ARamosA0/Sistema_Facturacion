@@ -29,6 +29,7 @@ export function PointOfSalePage() {
       <h2>Trabajadores</h2>
       {users.data?.length === 0 && <p className="muted">Este punto de venta aún no tiene trabajadores.</p>}
       {!!users.data?.length && (
+        <div className="table-scroll">
         <table>
           <thead>
             <tr>
@@ -51,6 +52,7 @@ export function PointOfSalePage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </section>
   );

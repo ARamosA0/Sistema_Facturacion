@@ -47,7 +47,7 @@ function OrganizationDailyReport() {
   return (
     <section>
       <h1>Reporte diario</h1>
-      <div className="card">
+      <div className="filters">
         <SelectField
           label="Punto de venta"
           value={pointId}

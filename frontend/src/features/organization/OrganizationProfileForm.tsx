@@ -70,7 +70,7 @@ export function OrganizationProfileForm({ org, legal = false }: { org: Organizat
   });
 
   return (
-    <form noValidate className="card" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
+    <form noValidate className="card fields-2" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
       <h2>Ficha</h2>
       {legal && (
         <>

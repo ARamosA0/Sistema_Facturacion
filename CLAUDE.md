@@ -31,8 +31,10 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
   - Usuarios con ficha y baja; `identity` pregunta a `salescash` por cajas abiertas vía `contracts.CashRegisters`
     (se asigna en `newAPI`). Conductores en `transport`. El admin actúa en `/organizations/:orgId/...`
     (`useOrganizationId()` toma primero la organización de la ruta).
-- Siguiente: Ola 1.6 (mejora visual, plan por escribir con la skill web-design-engineer) y luego la Ola 2 —
-  `docs/superpowers/plans/2026-11-05-integrations-fiscal-subscription-implementation-plan.md`.
+- Ola 1.6 completa: rediseño visual «Talonario» con la skill impeccable. `PRODUCT.md` (contexto del producto) y
+  `DESIGN.md` (sistema visual, con `.impeccable/design.json`) mandan sobre el aspecto; el contrato de dirección está en
+  `.impeccable/surfaces/frontend-src.md`.
+- Siguiente: Ola 2 — `docs/superpowers/plans/2026-11-05-integrations-fiscal-subscription-implementation-plan.md`.
 - Contrato HTTP: `api/openapi/v1.yaml` — actualizarlo junto con cualquier cambio de endpoint.
 - Si un cambio altera un requisito, actualizar spec/plan en el mismo commit.
 
@@ -121,6 +123,9 @@ React 19 + TypeScript 7 + Vite 8 + React Router 8 + TanStack Query + React Hook 
 Vitest + Testing Library (jsdom); Playwright para E2E (`e2e/`, excluido de Vitest). Estructura
 `src/{app,features,shared}`. La autorización real es la del servidor; los guards de la UI solo orientan.
 
+- Aspecto: `DESIGN.md`. Una tinta azul sobre papel, rojo solo para turnos, faltantes, la letra X/Z y errores; una
+  sola familia (Archivo, autoalojada en `src/app/fonts` con su licencia OFL); todo plano y sin modo oscuro. Los
+  estilos viven en `src/app/styles.css` (tokens en `:root`); no agregar colores, sombras ni fuentes fuera de él.
 - Toda llamada pasa por `shared/api/client.ts` (`api.*`), que valida cada respuesta con los esquemas Zod de
   `shared/api/schemas.ts` (espejo de `api/openapi/v1.yaml`) y lanza `ApiError` / `ContractError`.
 - La organización sale de la sesión (`useOrganizationId()`), nunca de un formulario.

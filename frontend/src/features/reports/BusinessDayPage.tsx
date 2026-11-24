@@ -51,15 +51,29 @@ export function BusinessDayPage() {
       {detail.isError && <p role="alert" className="form-error">{errorMessage(detail.error)}</p>}
       {d && (
         <>
-          <dl className="details">
-            <dt>Punto de venta</dt>
-            <dd>{points.data?.find((p) => p.id === d.day.point_of_sale_id)?.name ?? d.day.point_of_sale_id}</dd>
-            <dt>Apertura</dt>
-            <dd>{formatDateTime(d.day.opened_at)}</dd>
-            <dt>Cierre Z</dt>
-            <dd>{d.day.closed_at ? formatDateTime(d.day.closed_at) : "Abierto"}</dd>
-            <dt>Total vendido</dt>
-            <dd>{formatSoles(d.totals.total_amount)}</dd>
+          <dl className="details totals">
+            <div>
+              <dt>Punto de venta</dt>
+              <dd>{points.data?.find((p) => p.id === d.day.point_of_sale_id)?.name ?? d.day.point_of_sale_id}</dd>
+            </div>
+            <div>
+              <dt>Apertura</dt>
+              <dd>{formatDateTime(d.day.opened_at)}</dd>
+            </div>
+            <div>
+              <dt>Cierre Z</dt>
+              <dd>{d.day.closed_at ? formatDateTime(d.day.closed_at) : "Abierto"}</dd>
+            </div>
+            <div className="lead">
+              <dt>Total vendido</dt>
+              <dd>{formatSoles(d.totals.total_amount)}</dd>
+            </div>
+            <div className="lead">
+              <dt>Ventas</dt>
+              <dd>
+                {d.totals.sales_count} ({d.totals.passenger_count} pasajeros)
+              </dd>
+            </div>
           </dl>
           <p>
             <Link to={`${reports}/daily?day=${d.day.id}`}>Ventas del día por ruta y salida</Link>
@@ -78,37 +92,42 @@ export function BusinessDayPage() {
           <h2>Cajas</h2>
           {d.cash_sessions.length === 0 && <p className="muted">Aún no se abrió ninguna caja este día.</p>}
           {d.cash_sessions.length > 0 && (
+            <div className="table-scroll pin-last">
             <table>
               <thead>
                 <tr>
+                  <th scope="col">Turno</th>
                   <th scope="col">Cajero</th>
                   <th scope="col">Apertura</th>
                   <th scope="col">Cierre</th>
                   <th scope="col">Estado</th>
-                  <th scope="col">Ventas</th>
-                  <th scope="col">Total</th>
-                  <th scope="col">Esperado</th>
-                  <th scope="col">Declarado</th>
-                  <th scope="col">Diferencia</th>
+                  <th scope="col" className="num">Ventas</th>
+                  <th scope="col" className="num">Total</th>
+                  <th scope="col" className="num">Esperado</th>
+                  <th scope="col" className="num">Declarado</th>
+                  <th scope="col" className="num">Diferencia</th>
                   <th scope="col">Cierre X</th>
                 </tr>
               </thead>
               <tbody>
-                {d.cash_sessions.map((r) => (
+                {d.cash_sessions.map((r, i) => (
                   <tr key={r.id}>
+                    <td className="turn">{i + 1}</td>
                     <td>{cashier(r)}</td>
                     <td>{formatDateTime(r.opened_at)}</td>
                     <td>{r.closed_at ? formatDateTime(r.closed_at) : "—"}</td>
                     <td>{state(r)}</td>
-                    <td>{r.sales_count}</td>
-                    <td>{formatSoles(r.total_amount)}</td>
-                    <td>{money(r.expected_amount)}</td>
-                    <td>{money(r.declared_amount)}</td>
-                    <td>{r.difference_amount === null ? "—" : formatDifference(r.difference_amount)}</td>
+                    <td className="num">{r.sales_count}</td>
+                    <td className="num">{formatSoles(r.total_amount)}</td>
+                    <td className="num">{money(r.expected_amount)}</td>
+                    <td className="num">{money(r.declared_amount)}</td>
+                    <td className={(r.difference_amount ?? 0) < 0 ? "num short" : "num"}>
+                      {r.difference_amount === null ? "—" : formatDifference(r.difference_amount)}
+                    </td>
                     <td>
                       {r.document_id && <a href={api.documentDownloadUrl(orgId, r.document_id)}>PDF del X</a>}
                       {canClose && r.status === "open" && (
-                        <button type="button" className="secondary" onClick={() => setClosing(r)}>
+                        <button type="button" onClick={() => setClosing(r)}>
                           Cerrar caja
                         </button>
                       )}
@@ -117,6 +136,7 @@ export function BusinessDayPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
           {closing && (
             <CloseRegisterForm
