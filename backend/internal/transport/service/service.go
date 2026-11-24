@@ -30,9 +30,13 @@ func (s *Service) inTx(ctx context.Context, fn func(tx pgx.Tx, a *audit.Service)
 
 func event(ctx context.Context, actor contracts.Principal, orgID uuid.UUID, action, resourceType string, resourceID uuid.UUID, after any) audit.Event {
 	m := audit.RequestMetaFrom(ctx)
-	payload, _ := json.Marshal(after)
 	return audit.Event{
 		OrganizationID: orgID, ActorID: actor.UserID, Action: action, ResourceType: resourceType,
-		ResourceID: resourceID.String(), RequestID: m.RequestID, Origin: m.Origin, After: payload,
+		ResourceID: resourceID.String(), RequestID: m.RequestID, Origin: m.Origin, After: marshal(after),
 	}
+}
+
+func marshal(v any) json.RawMessage {
+	b, _ := json.Marshal(v)
+	return b
 }

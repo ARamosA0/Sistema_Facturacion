@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -44,4 +45,13 @@ func ListSellableDepartures(ctx context.Context, q querier, orgID uuid.UUID) ([]
 		WHERE d.organization_id = $1 AND d.status = 'scheduled' AND d.departure_at > now()
 		ORDER BY d.departure_at, d.id`, orgID)
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[model.SellableDeparture])
+}
+
+func FindDeparture(ctx context.Context, q querier, orgID, id uuid.UUID) (model.Departure, error) {
+	rows, _ := q.Query(ctx, `SELECT `+departureColumns+` FROM departures WHERE organization_id = $1 AND id = $2`, orgID, id)
+	d, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[model.Departure])
+	if errors.Is(err, pgx.ErrNoRows) {
+		return model.Departure{}, contracts.ErrNotFound
+	}
+	return d, err
 }

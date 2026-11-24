@@ -26,6 +26,12 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/departures", h.listDepartures)
 	r.Get("/departures/sellable", h.listSellableDepartures)
 	r.Post("/departures", h.createDeparture)
+	r.Get("/departures/{departureID}/drivers", h.departureDrivers)
+	r.Put("/departures/{departureID}/drivers/{driverID}", h.assignDriver)
+	r.Delete("/departures/{departureID}/drivers/{driverID}", h.unassignDriver)
+	r.Get("/drivers", h.listDrivers)
+	r.Post("/drivers", h.createDriver)
+	r.Patch("/drivers/{driverID}", h.updateDriver)
 }
 
 func orgParam(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {

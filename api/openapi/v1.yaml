@@ -403,6 +403,87 @@ paths:
                         destination: { type: string }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /organizations/{orgID}/drivers:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    get:
+      summary: Conductores de la organización (owner o admin). No son usuarios de la plataforma.
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Driver" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Registra un conductor (owner o admin)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/DriverInput" } } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/Driver" } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "`conflict`: el DNI ya es de otro conductor de la organización" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}/drivers/{driverID}:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: driverID, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      summary: Reemplaza los datos del conductor; `active` false lo deja fuera de nuevas asignaciones (owner o admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: "#/components/schemas/DriverInput" }
+                - type: object
+                  required: [active]
+                  properties:
+                    active: { type: boolean }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/Driver" } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "`conflict`: el DNI ya es de otro conductor de la organización" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}/departures/{departureID}/drivers:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: departureID, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Conductores asignados a una salida (owner o admin)
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Driver" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizations/{orgID}/departures/{departureID}/drivers/{driverID}:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: departureID, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: driverID, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      summary: >
+        Asigna el conductor a la salida (idempotente; owner o admin). Solo en salidas programadas que no partieron, con
+        un conductor activo cuya licencia no vence antes de la fecha de la salida (hora de Perú).
+      responses:
+        "204": { description: Asignado }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "`driver_not_assignable` (inactivo o licencia vencida para esa fecha) o `departure_not_editable` (no programada o ya partió)" }
+    delete:
+      summary: Quita el conductor de la salida, con las mismas condiciones de la salida (owner o admin)
+      responses:
+        "204": { description: Quitado (o no estaba asignado) }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "`departure_not_editable`" }
   /organizations/{orgID}/business-days:
     parameters: [{ $ref: "#/components/parameters/orgID" }]
     post:
@@ -757,6 +838,31 @@ components:
         capacity: { type: integer }
         sold_count: { type: integer, description: "cupos vendidos; disponibles = capacity - sold_count" }
         status: { type: string, enum: [scheduled, cancelled] }
+    DriverInput:
+      type: object
+      additionalProperties: false
+      required: [first_name, last_name, dni, license_number, license_category, license_expires_on, phone]
+      properties:
+        first_name: { type: string, maxLength: 200 }
+        last_name: { type: string, maxLength: 200 }
+        dni: { type: string, pattern: "^[0-9]{8}$", description: único en la organización }
+        license_number: { type: string, maxLength: 20 }
+        license_category: { type: string, enum: [A-I, A-IIa, A-IIb, A-IIIa, A-IIIb, A-IIIc] }
+        license_expires_on: { type: string, format: date }
+        phone: { type: string, pattern: "^\\+?[0-9]{6,15}$" }
+    Driver:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        first_name: { type: string }
+        last_name: { type: string }
+        dni: { type: string }
+        license_number: { type: string }
+        license_category: { type: string, enum: [A-I, A-IIa, A-IIb, A-IIIa, A-IIIb, A-IIIc] }
+        license_expires_on: { type: string, format: date }
+        phone: { type: string }
+        active: { type: boolean }
     CashSession:
       type: object
       properties:
