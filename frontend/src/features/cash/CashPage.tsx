@@ -46,7 +46,11 @@ export function CashPage() {
       closeForm.reset();
       client.setQueryData(currentSessionKey(orgId), null);
     },
-    onError: () => closeForm.resetField("password"),
+    onError: () => {
+      closeForm.resetField("password");
+      // cash_session_closed: an owner may have closed this register meanwhile.
+      return client.invalidateQueries({ queryKey: currentSessionKey(orgId) });
+    },
   });
 
   return (

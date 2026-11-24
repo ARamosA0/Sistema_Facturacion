@@ -39,10 +39,11 @@ func LatestXClosedBy(ctx context.Context, pool *pgxpool.Pool, orgID, userID uuid
 	return oneDocument(rows)
 }
 
-// LatestZOfPoint is the point's most recent Z close document.
+// LatestZOfPoint is the point's most recent Z close document. Documents stored
+// before closed_at existed have none: NULLs would sort first, so they are left out.
 func LatestZOfPoint(ctx context.Context, pool *pgxpool.Pool, orgID, posID uuid.UUID) (model.CashCloseDocument, error) {
 	rows, _ := pool.Query(ctx, `SELECT `+documentColumns+` FROM cash_close_documents
-		WHERE organization_id = $1 AND point_of_sale_id = $2 AND business_day_id IS NOT NULL
+		WHERE organization_id = $1 AND point_of_sale_id = $2 AND business_day_id IS NOT NULL AND closed_at IS NOT NULL
 		ORDER BY closed_at DESC, id DESC LIMIT 1`, orgID, posID)
 	return oneDocument(rows)
 }

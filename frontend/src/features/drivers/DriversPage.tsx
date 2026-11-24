@@ -37,8 +37,12 @@ export function DriversPage() {
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: empty });
   const refresh = () => client.invalidateQueries({ queryKey: key });
   const save = useMutation({
-    mutationFn: (v: z.output<typeof schema>) =>
-      editing ? api.updateDriver(orgId, editing.id, { ...v, active: editing.active }) : api.createDriver(orgId, v),
+    mutationFn: (v: z.output<typeof schema>) => {
+      if (!editing) return api.createDriver(orgId, v);
+      // The table may have (de)activated it since the form opened.
+      const active = drivers.data?.find((d) => d.id === editing.id)?.active ?? editing.active;
+      return api.updateDriver(orgId, editing.id, { ...v, active });
+    },
     onSuccess: () => {
       setEditing(null);
       form.reset(empty);

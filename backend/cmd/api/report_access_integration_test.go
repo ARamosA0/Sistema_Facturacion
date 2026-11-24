@@ -249,3 +249,19 @@ func TestAdminNeedsARecentReauthenticationForReports(t *testing.T) {
 	w.exec(`UPDATE sessions SET reauthenticated_at = now() - interval '16 minutes' WHERE reauthenticated_at IS NOT NULL`)
 	expectError(t, w.expect(w.do(admin, http.MethodGet, w.path("reports/daily-sales"), nil), http.StatusForbidden), "reauthentication_required")
 }
+
+// Z documents stored before closed_at existed must not hide a worker's new Z.
+func TestAnOlderZWithoutCloserDoesNotHideTheWorkersZ(t *testing.T) {
+	w := newWorld(t)
+	store := w.withStore()
+	a2 := w.signIn("a2@sales.test")
+	w.exec(`INSERT INTO cash_close_documents (organization_id, business_day_id, point_of_sale_id, object_key)
+		VALUES ('` + w.org.String() + `', uuidv7(), '` + w.posA.String() + `', 'organizations/legacy/z.pdf')`)
+	day := w.openDay(a2)
+	w.expect(w.closeDay(a2, day.ID), http.StatusOK)
+	w.deliver(store)
+
+	if got := w.download(a2, w.documentOf(a2, "business-days/"+day.ID+"/report")); got != http.StatusFound {
+		t.Fatalf("a2 downloading the Z it just did: %d", got)
+	}
+}

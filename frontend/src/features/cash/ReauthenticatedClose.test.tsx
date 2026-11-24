@@ -72,4 +72,23 @@ describe("closes confirmed with the password", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("La contraseña no es correcta.");
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({ password: "my-password-123" });
   });
+
+  // The owner may close a register left open: the worker's page must catch up.
+  it("refreshes the register when the owner already closed it", async () => {
+    mockApi({
+      "GET /v1/me": { status: 200, body: workerPrincipal },
+      [`GET ${base}/business-days/current`]: { status: 200, body: day },
+      [`GET ${base}/cash-sessions/current`]: (_b, n) =>
+        n === 0 ? { status: 200, body: register } : { status: 404, body: { error: "not_found" } },
+      [`POST ${base}/cash-sessions/${register.id}/close`]: { status: 409, body: { error: "cash_session_closed" } },
+    });
+    const { user } = renderApp("/cash");
+
+    await user.type(await screen.findByLabelText(/efectivo contado/i), "50");
+    await user.type(screen.getByLabelText(/^contraseña$/i), "my-password-123");
+    await user.click(screen.getByRole("button", { name: /cerrar caja/i }));
+
+    expect(await screen.findByRole("button", { name: /abrir caja/i })).toBeVisible();
+    expect(screen.getByRole("button", { name: /cierre z/i })).toBeEnabled();
+  });
 });

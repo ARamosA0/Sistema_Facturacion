@@ -58,4 +58,25 @@ describe("DriversPage", () => {
     const { id: _id, organization_id: _org, ...fields } = juan;
     expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ ...fields, active: false });
   });
+
+  it("keeps a driver deactivated while its edit form is open", async () => {
+    let active = true;
+    const calls = mockApi({
+      "GET /v1/me": { status: 200, body: ownerPrincipal },
+      [`GET ${base}/drivers`]: () => ({ status: 200, body: [{ ...juan, active }] }),
+      [`PATCH ${base}/drivers/${juan.id}`]: (body) => {
+        active = (body as { active: boolean }).active;
+        return { status: 200, body: { ...juan, active } };
+      },
+    });
+    const { user } = renderApp("/drivers");
+
+    await user.click(await screen.findByRole("button", { name: /editar/i }));
+    await user.click(screen.getByRole("button", { name: /desactivar/i }));
+    expect(await screen.findByRole("button", { name: /^activar/i })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /guardar cambios/i }));
+
+    await screen.findByRole("heading", { name: /nuevo conductor/i });
+    expect(calls.filter((c) => c.method === "PATCH").map((c) => (c.body as { active: boolean }).active)).toEqual([false, false]);
+  });
 });
