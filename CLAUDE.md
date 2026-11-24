@@ -73,7 +73,7 @@ Puertos ligados solo a 127.0.0.1.
 
 - Módulos en `internal/<dominio>` (`identity`, luego `transport`, `salescash`, …). Un dominio solo importa
   `internal/platform/*` y `internal/contracts`, nunca otro dominio (`internal/boundaries_test.go` lo verifica).
-  Detalle en `docs/architecture/module-boundaries.md`.
+  Detalle en `docs/architecture/module-boundaries.md`; carpetas y archivos en `docs/architecture/backend-structure.md`.
 - **Eventos:** `contracts.NewEvent(...)` + `outbox.Enqueue(ctx, tx, e)` dentro de la transacción del cambio;
   el worker publica con `outbox.DispatchPending` (al menos una vez: consumidores idempotentes por `event.ID`).
 - **Estructura de un módulo** (ver `internal/identity`), con un archivo por funcionalidad en cada carpeta:
