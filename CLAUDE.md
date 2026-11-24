@@ -23,7 +23,9 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
   - El worker entrega los eventos en proceso a los consumidores (`reporting`); cada consumidor es idempotente
     por `event.ID` (`outbox.FirstDelivery` o efectos que se pueden repetir).
   - Las migraciones del plan (`000002_*`, `000003_*`) ya están ocupadas: usar el siguiente número libre.
-- Siguiente: Ola 2 — `docs/superpowers/plans/2026-11-05-integrations-fiscal-subscription-implementation-plan.md`.
+- Siguiente: Ola 1.5 — `docs/superpowers/plans/2026-11-24-roles-administration-implementation-plan.md` (diseño
+  `docs/superpowers/specs/2026-11-24-ola-1-5-roles-design.md`). Luego la Ola 1.6 (mejora visual) y la Ola 2 —
+  `docs/superpowers/plans/2026-11-05-integrations-fiscal-subscription-implementation-plan.md`.
 - Contrato HTTP: `api/openapi/v1.yaml` — actualizarlo junto con cualquier cambio de endpoint.
 - Si un cambio altera un requisito, actualizar spec/plan en el mismo commit.
 
