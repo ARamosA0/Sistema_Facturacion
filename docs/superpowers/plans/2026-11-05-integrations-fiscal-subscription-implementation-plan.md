@@ -195,28 +195,39 @@ git commit -m "feat: add verified digital passenger payment orders"
 - Produces owner endpoint `PUT /v1/fiscal-settings` and sale field `fiscal_issue_choice`.
 - Produces `fiscal.ValidateCustomer(kind DocumentKind, customer Customer) error`.
 
-- [ ] **Step 1: Write failing tests for disabled issuance, boleta, invoice data and worker authorization**
+> **Hecho (2026-11-25), con una decisión del usuario y un cambio de dueño:**
+> - Decisión del usuario: la boleta pide **siempre** el DNI del pasajero (8 dígitos); la factura, RUC (11 dígitos) y
+>   razón social. Las reglas exactas de SUNAT llegan con la especificación del emisor elegido.
+> - La configuración «emitir» vive en `salescash` (tabla `fiscal_settings`, migración 000023), no en `fiscal`: es
+>   quien valida la venta y así no consulta a otro módulo al vender. `fiscal` recibirá la elección en el evento
+>   `sale_confirmed` (`fiscal_issue_choice`) para crear el comprobante (tarea 4).
+> - `PUT .../fiscal-settings` (solo owner, auditado; la organización o un punto, que prevalece) y
+>   `GET .../fiscal-settings/effective`. Con la emisión activa la venta exige `fiscal_issue_choice`; sin ella la
+>   rechaza. La elección queda fija en la venta (un trigger impide cambiarla).
+> - Vender muestra Boleta/Factura y sus campos solo si el punto emite.
+
+- [x] **Step 1: Write failing tests for disabled issuance, boleta, invoice data and worker authorization**
 
 ```go
 func TestInvoiceRequiresTaxIDAndLegalName(t *testing.T) { /* validation error */ }
 func TestWorkerMayChooseKindOnlyWhenOwnerEnabledIssuance(t *testing.T) { /* policy error */ }
 ```
 
-- [ ] **Step 2: Run fiscal-choice tests**
+- [x] **Step 2: Run fiscal-choice tests**
 
 Run: `cd backend && go test ./internal/fiscal ./internal/salescash -run 'Test(Invoice|Worker)'`  
 Expected: FAIL because fiscal settings and choice are missing.
 
-- [ ] **Step 3: Implement organization/point settings and immutable sale snapshot**
+- [x] **Step 3: Implement organization/point settings and immutable sale snapshot**
 
 Owners set `issue_enabled` at organization level and optional point override. The worker sees a boleta/factura selector only when enabled; the backend validates customer fields and copies the selected fiscal/customer data into an immutable sale snapshot. Exact SUNAT catalog rules are implemented after the authorized tax/PSE/OSE integration supplies its versioned specification, not guessed from frontend validation.
 
-- [ ] **Step 4: Verify UI and server validation agree**
+- [x] **Step 4: Verify UI and server validation agree**
 
 Run: `cd backend && go test -tags=integration ./internal/fiscal ./internal/salescash && cd ../frontend && pnpm test --run src/features/sales/SaleForm.test.tsx`  
 Expected: PASS; a forged browser request cannot bypass invoice data requirements.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/internal/fiscal backend/internal/salescash backend/migrations frontend/src/features/sales

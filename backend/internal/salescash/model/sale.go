@@ -25,6 +25,25 @@ type Sale struct {
 	CreatedAt      time.Time `json:"created_at"`
 	// PaymentExpiresAt ends a Yape/Plin sale's window to be paid; null for cash.
 	PaymentExpiresAt *time.Time `json:"payment_expires_at"`
+	// The fiscal choice, fixed at the sale; null when its point does not issue.
+	FiscalKind       *string `json:"fiscal_kind"`
+	CustomerDocument *string `json:"customer_document"`
+	CustomerName     *string `json:"customer_name"`
+}
+
+// FiscalChoice is the document a worker asks for: a boleta with the
+// passenger's DNI, or a factura with the customer's RUC and legal name.
+type FiscalChoice struct {
+	Kind             string
+	CustomerDocument string
+	CustomerName     string
+}
+
+// FiscalSetting is whether a point's sales carry a fiscal choice (point nil: the organization's).
+type FiscalSetting struct {
+	PointOfSaleID *uuid.UUID `json:"point_of_sale_id"`
+	IssueEnabled  bool       `json:"issue_enabled"`
+	UpdatedAt     time.Time  `json:"updated_at"`
 }
 
 const (
@@ -47,4 +66,5 @@ type CreateSaleInput struct {
 	DepartureID    uuid.UUID
 	PassengerCount int
 	PaymentMethod  string // "" is cash
+	Fiscal         *FiscalChoice
 }

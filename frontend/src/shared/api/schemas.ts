@@ -172,7 +172,12 @@ export const saleSchema = z.object({
   payment_method: z.enum(["cash", "yape_plin"]),
   status: z.enum(["confirmed", "pending_payment", "expired"]),
   created_at: timestamp,
+  // The fiscal choice fixed at the sale; null when its point does not issue documents.
+  fiscal_kind: z.enum(["boleta", "factura"]).nullable().default(null),
+  customer_document: z.string().nullable().default(null),
 });
+
+export const issuanceSchema = z.object({ issue_enabled: z.boolean() });
 
 export const cashCloseStatusSchema = z.object({
   status: z.enum(["pending", "ready"]),

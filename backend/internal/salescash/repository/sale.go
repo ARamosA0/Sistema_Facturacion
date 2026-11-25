@@ -12,7 +12,8 @@ import (
 )
 
 const saleColumns = `id, organization_id, cash_session_id, point_of_sale_id, seller_id, departure_id,
-	passenger_count, unit_fare_amount, total_amount, currency, payment_method, status, created_at, payment_expires_at`
+	passenger_count, unit_fare_amount, total_amount, currency, payment_method, status, created_at, payment_expires_at,
+	fiscal_kind, customer_document, customer_name`
 
 // LockIdempotencyKey serializes requests that share a key until commit, so a
 // concurrent retry waits and then finds the sale the first one created.
@@ -34,10 +35,11 @@ func InsertSale(ctx context.Context, tx pgx.Tx, s model.Sale, key string) (model
 	rows, _ := tx.Query(ctx, `
 		INSERT INTO sales (id, organization_id, cash_session_id, point_of_sale_id, seller_id, departure_id,
 			passenger_count, unit_fare_amount, total_amount, currency, payment_method, idempotency_key,
-			status, payment_expires_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING `+saleColumns,
+			status, payment_expires_at, fiscal_kind, customer_document, customer_name)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING `+saleColumns,
 		s.ID, s.OrganizationID, s.CashSessionID, s.PointOfSaleID, s.SellerID, s.DepartureID,
-		s.PassengerCount, s.UnitFareAmount, s.TotalAmount, s.Currency, s.PaymentMethod, key, s.Status, s.PaymentExpiresAt)
+		s.PassengerCount, s.UnitFareAmount, s.TotalAmount, s.Currency, s.PaymentMethod, key, s.Status, s.PaymentExpiresAt,
+		s.FiscalKind, s.CustomerDocument, s.CustomerName)
 	return pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[model.Sale])
 }
 

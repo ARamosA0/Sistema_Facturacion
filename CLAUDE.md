@@ -44,6 +44,8 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
     pago y aviso firmado del proveedor en `/v1/webhooks/...` fuera de la sesión (`passengerpayments/fake` para
     pruebas) y el total Yape/Plin aparte en el cierre X (migraciones 000020–000022). Una venta digital es de la caja
     pero no es efectivo: el esperado suma solo `cash_movements` y las consultas de ventas filtran `status = 'confirmed'`.
+  - Tarea 3 completa: el propietario activa la emisión (organización o punto; `salescash`, migración 000023) y la
+    venta lleva una elección boleta (DNI) o factura (RUC y razón social), fija, que viaja en `sale_confirmed`.
   - Las migraciones del plan (000004–000007) ya están ocupadas: usar el siguiente número libre.
 - Contrato HTTP: `api/openapi/v1.yaml` — actualizarlo junto con cualquier cambio de endpoint.
 - Si un cambio altera un requisito, actualizar spec/plan en el mismo commit.

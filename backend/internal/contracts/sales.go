@@ -25,4 +25,13 @@ type SaleConfirmed struct {
 	TotalAmount      int64     `json:"total_amount"` // céntimos
 	Currency         string    `json:"currency"`
 	PaymentMethod    string    `json:"payment_method"`
+	// FiscalIssueChoice is the document the sale asked for; nil when its point does not issue.
+	FiscalIssueChoice *FiscalIssueChoice `json:"fiscal_issue_choice,omitempty"`
+}
+
+// FiscalIssueChoice is the document a sale asked for, fixed at the sale.
+type FiscalIssueChoice struct {
+	Kind             string `json:"kind"`              // boleta or factura
+	CustomerDocument string `json:"customer_document"` // DNI for a boleta, RUC for a factura
+	CustomerName     string `json:"customer_name,omitempty"`
 }

@@ -22,6 +22,7 @@ import {
   sellableDepartureSchema,
   userDetailSchema,
   userSchema,
+  issuanceSchema,
 } from "./schemas";
 
 /** The server answered with an error status. */
@@ -133,6 +134,8 @@ export interface RecordSaleInput {
   cash_session_id: string;
   departure_id: string;
   passenger_count: number;
+  /** Required exactly when the point issues documents (see effectiveIssuance). */
+  fiscal_issue_choice?: { kind: "boleta" | "factura"; customer_document: string; customer_name?: string };
 }
 
 export const api = {
@@ -241,6 +244,9 @@ export const api = {
   documentDownloadUrl: (orgId: string, documentId: string) =>
     `/v1/organizations/${id(orgId)}/documents/${id(documentId)}/download`,
 
+  /** Whether the worker's point issues fiscal documents: its sales then need a boleta or factura choice. */
+  effectiveIssuance: (orgId: string) =>
+    request("GET", `/v1/organizations/${id(orgId)}/fiscal-settings/effective`, issuanceSchema),
   recordSale: (orgId: string, input: RecordSaleInput, idempotencyKey: string) =>
     request("POST", `/v1/organizations/${id(orgId)}/sales`, saleSchema, input, { "Idempotency-Key": idempotencyKey }),
 

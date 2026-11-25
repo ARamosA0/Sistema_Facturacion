@@ -14,9 +14,13 @@ import (
 // organization_id in addition to the policy checks in the service.
 type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-const pgUniqueViolation = "23505"
+const (
+	pgUniqueViolation     = "23505"
+	pgForeignKeyViolation = "23503"
+)
 
 func pgCode(err error) string {
 	var pgErr *pgconn.PgError

@@ -212,3 +212,60 @@ describe("Sale counter", () => {
     expect(screen.getByRole("radio", { name: /Lima → Huancayo/ })).not.toBeChecked(); // ready for the next passenger
   });
 });
+
+describe("Sale counter with fiscal documents", () => {
+  const issuing = (enabled: boolean) => ({ [`GET ${base}/fiscal-settings/effective`]: { status: 200, body: { issue_enabled: enabled } } });
+  const counter = {
+    "GET /v1/me": { status: 200, body: workerPrincipal },
+    [`GET ${base}/points-of-sale/${POS_A}`]: { status: 200, body: posA },
+    [`GET ${base}/cash-sessions/current`]: { status: 200, body: session },
+    [`GET ${base}/departures/sellable`]: { status: 200, body: [departure] },
+    [`GET ${base}/reports/my-cash-session`]: { status: 200, body: report(0, 0) },
+  };
+
+  it("asks for the passenger's DNI on a boleta and sends the choice with the sale", async () => {
+    const calls = mockApi({ ...counter, ...issuing(true), [`POST ${base}/sales`]: { status: 201, body: sale } });
+    const { user } = renderApp("/sales");
+
+    await user.click(await screen.findByRole("radio", { name: /Lima → Huancayo/ }));
+    expect(screen.getByRole("radio", { name: /^boleta$/i })).toBeChecked();
+    await user.click(screen.getByRole("button", { name: /confirmar venta/i }));
+    expect(await screen.findByText(/ingresa el dni del pasajero/i)).toBeVisible();
+    expect(posts(calls)).toHaveLength(0);
+
+    await user.type(screen.getByLabelText(/^dni del pasajero$/i), "12345678");
+    await user.click(screen.getByRole("button", { name: /confirmar venta/i }));
+    await screen.findByRole("status");
+    expect(posts(calls)[0].body).toMatchObject({ fiscal_issue_choice: { kind: "boleta", customer_document: "12345678" } });
+  });
+
+  it("asks for the RUC and the legal name on a factura", async () => {
+    const calls = mockApi({ ...counter, ...issuing(true), [`POST ${base}/sales`]: { status: 201, body: sale } });
+    const { user } = renderApp("/sales");
+
+    await user.click(await screen.findByRole("radio", { name: /Lima → Huancayo/ }));
+    await user.click(screen.getByRole("radio", { name: /^factura$/i }));
+    expect(screen.queryByLabelText(/^dni del pasajero$/i)).toBeNull();
+    await user.type(screen.getByLabelText(/^ruc$/i), "20123456789");
+    await user.click(screen.getByRole("button", { name: /confirmar venta/i }));
+    expect(await screen.findByText(/ingresa la razón social/i)).toBeVisible();
+
+    await user.type(screen.getByLabelText(/^razón social$/i), "Expreso Sur SAC");
+    await user.click(screen.getByRole("button", { name: /confirmar venta/i }));
+    await screen.findByRole("status");
+    expect(posts(calls)[0].body).toMatchObject({
+      fiscal_issue_choice: { kind: "factura", customer_document: "20123456789", customer_name: "Expreso Sur SAC" },
+    });
+  });
+
+  it("asks nothing fiscal when the point does not issue documents", async () => {
+    const calls = mockApi({ ...counter, ...issuing(false), [`POST ${base}/sales`]: { status: 201, body: sale } });
+    const { user } = renderApp("/sales");
+
+    await user.click(await screen.findByRole("radio", { name: /Lima → Huancayo/ }));
+    expect(screen.queryByRole("radio", { name: /^boleta$/i })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /confirmar venta/i }));
+    await screen.findByRole("status");
+    expect(posts(calls)[0].body).not.toHaveProperty("fiscal_issue_choice");
+  });
+});

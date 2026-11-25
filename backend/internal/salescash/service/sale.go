@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -45,6 +47,11 @@ func (s *Service) RecordCashSale(ctx context.Context, p contracts.Principal, org
 	case in.PassengerCount <= 0:
 		return model.Sale{}, false, contracts.ValidationError{Field: "passenger_count"}
 	}
+	if in.Fiscal != nil {
+		if err := validateFiscalChoice(in.Fiscal); err != nil {
+			return model.Sale{}, false, err
+		}
+	}
 
 	var sale model.Sale
 	created := false
@@ -59,7 +66,7 @@ func (s *Service) RecordCashSale(ctx context.Context, p contracts.Principal, org
 		if found {
 			if existing.SellerID != p.UserID || existing.CashSessionID != in.CashSessionID ||
 				existing.DepartureID != in.DepartureID || existing.PassengerCount != in.PassengerCount ||
-				existing.PaymentMethod != in.PaymentMethod {
+				existing.PaymentMethod != in.PaymentMethod || !sameChoice(existing, in.Fiscal) {
 				return contracts.ErrConflict
 			}
 			sale = existing
@@ -79,6 +86,14 @@ func (s *Service) RecordCashSale(ctx context.Context, p contracts.Principal, org
 		case session.BusinessDayID == nil: // opened before business days: the sale would count in no day
 			return model.ErrBusinessDayNotOpen
 		}
+		// The owner decides whether this point's sales carry a fiscal choice; a forged request cannot skip it.
+		issue, err := repository.IssueEnabled(ctx, tx, orgID, posID)
+		if err != nil {
+			return err
+		}
+		if issue != (in.Fiscal != nil) {
+			return contracts.ValidationError{Field: "fiscal_issue_choice"}
+		}
 
 		saleID, err := uuid.NewV7()
 		if err != nil {
@@ -96,6 +111,12 @@ func (s *Service) RecordCashSale(ctx context.Context, p contracts.Principal, org
 			DepartureID: in.DepartureID, PassengerCount: in.PassengerCount, UnitFareAmount: r.UnitFareAmount,
 			TotalAmount: r.UnitFareAmount * int64(in.PassengerCount), Currency: r.Currency, PaymentMethod: in.PaymentMethod,
 			Status: model.SaleConfirmed,
+		}
+		if c := in.Fiscal; c != nil {
+			draft.FiscalKind, draft.CustomerDocument = &c.Kind, &c.CustomerDocument
+			if c.CustomerName != "" {
+				draft.CustomerName = &c.CustomerName
+			}
 		}
 		if in.PaymentMethod == model.PaymentMethodYapePlin {
 			until := time.Now().Add(model.DigitalPaymentWindow)
@@ -129,12 +150,56 @@ func publishConfirmed(ctx context.Context, tx pgx.Tx, sale model.Sale, dayID uui
 		PointOfSaleID: sale.PointOfSaleID, SellerID: sale.SellerID,
 		DepartureID: sale.DepartureID, RouteID: r.RouteID, RouteOrigin: r.RouteOrigin, RouteDestination: r.RouteDestination,
 		DepartureAt: r.DepartureAt, PassengerCount: sale.PassengerCount, TotalAmount: sale.TotalAmount,
-		Currency: sale.Currency, PaymentMethod: sale.PaymentMethod,
+		Currency: sale.Currency, PaymentMethod: sale.PaymentMethod, FiscalIssueChoice: issueChoice(sale),
 	})
 	if err != nil {
 		return err
 	}
 	return outbox.Enqueue(ctx, tx, e)
+}
+
+var (
+	dniPattern = regexp.MustCompile(`^[0-9]{8}$`)
+	rucPattern = regexp.MustCompile(`^[0-9]{11}$`)
+)
+
+// validateFiscalChoice trims the choice and checks it: a boleta needs the
+// passenger's DNI; a factura, the customer's RUC and legal name. The exact
+// SUNAT rules arrive with the selected issuer's specification.
+func validateFiscalChoice(c *model.FiscalChoice) error {
+	c.CustomerDocument, c.CustomerName = strings.TrimSpace(c.CustomerDocument), strings.TrimSpace(c.CustomerName)
+	switch {
+	case c.Kind != "boleta" && c.Kind != "factura":
+		return contracts.ValidationError{Field: "fiscal_kind"}
+	case c.Kind == "boleta" && !dniPattern.MatchString(c.CustomerDocument),
+		c.Kind == "factura" && !rucPattern.MatchString(c.CustomerDocument):
+		return contracts.ValidationError{Field: "customer_document"}
+	case c.Kind == "factura" && c.CustomerName == "", len([]rune(c.CustomerName)) > 200:
+		return contracts.ValidationError{Field: "customer_name"}
+	}
+	return nil
+}
+
+func sameChoice(s model.Sale, c *model.FiscalChoice) bool {
+	if c == nil || s.FiscalKind == nil {
+		return c == nil && s.FiscalKind == nil
+	}
+	name := ""
+	if s.CustomerName != nil {
+		name = *s.CustomerName
+	}
+	return *s.FiscalKind == c.Kind && *s.CustomerDocument == c.CustomerDocument && name == c.CustomerName
+}
+
+func issueChoice(s model.Sale) *contracts.FiscalIssueChoice {
+	if s.FiscalKind == nil {
+		return nil
+	}
+	c := &contracts.FiscalIssueChoice{Kind: *s.FiscalKind, CustomerDocument: *s.CustomerDocument}
+	if s.CustomerName != nil {
+		c.CustomerName = *s.CustomerName
+	}
+	return c
 }
 
 // systemEvent audits what the platform did on its own (a payment, an expiry): no user acted.

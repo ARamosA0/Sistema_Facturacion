@@ -21,7 +21,21 @@ const schema = z.object({
     .regex(/^\d{1,4}$/, { error: "Ingresa la cantidad de pasajeros" })
     .transform(Number)
     .refine((n) => n >= 1, { error: "Ingresa al menos un pasajero" }),
+  // Used only when the point issues documents (checked on submit: it depends on the server's setting).
+  fiscal_kind: z.enum(["boleta", "factura"]),
+  customer_document: z.string().trim(),
+  customer_name: z.string().trim(),
 });
+
+type FiscalField = "customer_document" | "customer_name";
+
+/** What a boleta or factura still lacks: a boleta names the passenger's DNI; a factura, the RUC and legal name. */
+function missingFiscal(v: z.output<typeof schema>): [FiscalField, string] | null {
+  if (v.fiscal_kind === "boleta" && !/^\d{8}$/.test(v.customer_document)) return ["customer_document", "Ingresa el DNI del pasajero (8 dígitos)"];
+  if (v.fiscal_kind === "factura" && !/^\d{11}$/.test(v.customer_document)) return ["customer_document", "Ingresa el RUC (11 dígitos)"];
+  if (v.fiscal_kind === "factura" && !v.customer_name) return ["customer_name", "Ingresa la razón social"];
+  return null;
+}
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -59,7 +73,16 @@ function Counter({ session }: { session: CashSession }) {
   const departures = useQuery({ queryKey: departuresKey, queryFn: () => api.sellableDepartures(orgId) });
   // The register's figures come from a projection: they catch up a few seconds after each sale.
   const report = useQuery({ queryKey: reportKey, queryFn: () => api.myCashSession(orgId), refetchInterval: 5000 });
-  const form = useForm({ resolver: zodResolver(schema), defaultValues: { departure_id: "", passenger_count: "1" } });
+  const form = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { departure_id: "", passenger_count: "1", fiscal_kind: "boleta" as const, customer_document: "", customer_name: "" },
+  });
+  // On an error the selector stays hidden: the server enforces the setting and the sale reports it.
+  const issuance = useQuery({
+    queryKey: ["organizations", orgId, "fiscal-settings", "effective"],
+    queryFn: () => api.effectiveIssuance(orgId),
+  });
+  const issuing = issuance.data?.issue_enabled === true;
   const picker = useRef<HTMLFieldSetElement>(null);
   // One idempotency key per intended sale: retrying the same sale after a
   // network failure reuses it, so the server never records it twice.
@@ -67,11 +90,14 @@ function Counter({ session }: { session: CashSession }) {
 
   const sell = useMutation({
     mutationFn: (v: z.output<typeof schema>) => {
-      const sale = JSON.stringify([session.id, v.departure_id, v.passenger_count]);
+      const choice = issuing
+        ? { kind: v.fiscal_kind, customer_document: v.customer_document, ...(v.fiscal_kind === "factura" && { customer_name: v.customer_name }) }
+        : undefined;
+      const sale = JSON.stringify([session.id, v.departure_id, v.passenger_count, choice]);
       if (pending.current?.sale !== sale) pending.current = { key: crypto.randomUUID(), sale };
       return api.recordSale(
         orgId,
-        { cash_session_id: session.id, departure_id: v.departure_id, passenger_count: v.passenger_count },
+        { cash_session_id: session.id, departure_id: v.departure_id, passenger_count: v.passenger_count, fiscal_issue_choice: choice },
         pending.current.key,
       );
     },
@@ -104,7 +130,15 @@ function Counter({ session }: { session: CashSession }) {
 
   return (
     <div className="workspace">
-      <form noValidate className="card" onSubmit={form.handleSubmit((v) => sell.mutate(v))}>
+      <form
+        noValidate
+        className="card"
+        onSubmit={form.handleSubmit((v) => {
+          const missing = issuing && missingFiscal(v);
+          if (missing) form.setError(missing[0], { message: missing[1] }, { shouldFocus: true });
+          else sell.mutate(v);
+        })}
+      >
         <fieldset className="picker" ref={picker} aria-invalid={errors.departure_id ? true : undefined}>
           <legend>Salida</legend>
           {departures.isPending && <p className="muted">Cargando…</p>}
@@ -156,6 +190,32 @@ function Counter({ session }: { session: CashSession }) {
             +
           </button>
         </div>
+        {issuing && (
+          <fieldset className="choice">
+            <legend>Comprobante</legend>
+            <label>
+              <input type="radio" value="boleta" {...form.register("fiscal_kind")} /> Boleta
+            </label>
+            <label>
+              <input type="radio" value="factura" {...form.register("fiscal_kind")} /> Factura
+            </label>
+          </fieldset>
+        )}
+        {issuing && form.watch("fiscal_kind") === "boleta" && (
+          <TextField
+            label="DNI del pasajero"
+            inputMode="numeric"
+            autoComplete="off"
+            error={errors.customer_document?.message}
+            {...form.register("customer_document")}
+          />
+        )}
+        {issuing && form.watch("fiscal_kind") === "factura" && (
+          <>
+            <TextField label="RUC" inputMode="numeric" autoComplete="off" error={errors.customer_document?.message} {...form.register("customer_document")} />
+            <TextField label="Razón social" autoComplete="off" error={errors.customer_name?.message} {...form.register("customer_name")} />
+          </>
+        )}
         <p className="total">
           <span>Total a cobrar en efectivo</span> <strong>{formatSoles(selected ? selected.fare_amount * passengers : 0)}</strong>
         </p>
@@ -189,6 +249,12 @@ function Counter({ session }: { session: CashSession }) {
               {sold && (
                 <p className="stub-row">
                   <span>{`${sold.origin} → ${sold.destination}`}</span> <span>{formatDateTime(sold.departure_at)}</span>
+                </p>
+              )}
+              {sell.data.fiscal_kind && (
+                <p className="stub-row">
+                  <span>{sell.data.fiscal_kind === "boleta" ? "Boleta" : "Factura"}</span>{" "}
+                  <span>{`${sell.data.fiscal_kind === "boleta" ? "DNI" : "RUC"} ${sell.data.customer_document}`}</span>
                 </p>
               )}
               <p className="stub-row">

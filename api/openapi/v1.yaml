@@ -519,6 +519,50 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "422":
           description: "`validation_failed` en `provider` (sin adaptador registrado), `priority` o `credentials`"
+  /organizations/{orgID}/fiscal-settings:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    put:
+      summary: >
+        Activa o desactiva la emisión de comprobantes para la organización (`point_of_sale_id` null) o para un punto
+        de venta, que así prevalece sobre la de la organización (solo owner; auditado). Sin ninguna, no se emite.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [issue_enabled]
+              properties:
+                point_of_sale_id: { type: [string, "null"], format: uuid }
+                issue_enabled: { type: boolean }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  point_of_sale_id: { type: [string, "null"], format: uuid }
+                  issue_enabled: { type: boolean }
+                  updated_at: { type: string, format: date-time }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { description: "`validation_failed` en `point_of_sale_id` (no es de la organización)" }
+  /organizations/{orgID}/fiscal-settings/effective:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: point_of_sale_id, in: query, required: false, description: Obligatorio para owner o admin; el trabajador ve su punto, schema: { type: string, format: uuid } }
+    get:
+      summary: Si las ventas del punto llevan elección de comprobante (la del punto, si no la de la organización)
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { issue_enabled: { type: boolean } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { description: "`validation_failed` en `point_of_sale_id`" }
   /organizations/{orgID}/sales/{saleID}/payment-order:
     parameters:
       - { $ref: "#/components/parameters/orgID" }
@@ -851,6 +895,18 @@ paths:
                 departure_id: { type: string, format: uuid }
                 passenger_count: { type: integer, minimum: 1, maximum: 1000 }
                 payment_method: { type: string, enum: [cash, yape_plin], default: cash }
+                fiscal_issue_choice:
+                  description: >
+                    Obligatoria si el punto emite comprobantes (`/fiscal-settings/effective`) y prohibida si no
+                    (`validation_failed` en `fiscal_issue_choice`). Boleta: DNI de 8 dígitos; factura: RUC de 11
+                    dígitos y razón social. Queda fija en la venta.
+                  type: object
+                  additionalProperties: false
+                  required: [kind, customer_document]
+                  properties:
+                    kind: { type: string, enum: [boleta, factura] }
+                    customer_document: { type: string, pattern: "^[0-9]{8}([0-9]{3})?$" }
+                    customer_name: { type: string, maxLength: 200, description: obligatoria en factura }
       responses:
         "200":
           description: Reintento con la misma Idempotency-Key; la venta original
@@ -1097,6 +1153,9 @@ components:
           format: date-time
           nullable: true
           description: Fin del plazo para pagar una venta Yape/Plin; null en efectivo
+        fiscal_kind: { type: [string, "null"], enum: [boleta, factura, null], description: null si el punto no emite }
+        customer_document: { type: [string, "null"], description: DNI (boleta) o RUC (factura) }
+        customer_name: { type: [string, "null"] }
     BusinessDaySummary:
       type: object
       properties:
