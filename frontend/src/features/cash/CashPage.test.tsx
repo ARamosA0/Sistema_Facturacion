@@ -77,3 +77,19 @@ describe("CashPage", () => {
     expect(screen.getByRole("button", { name: /abrir caja/i })).toBeVisible(); // the register can open again
   });
 });
+
+describe("CashPage order", () => {
+  it("puts the open register before the day's Z and leads back to selling", async () => {
+    mockApi({
+      "GET /v1/me": { status: 200, body: workerPrincipal },
+      [`GET ${base}/business-days/current`]: { status: 200, body: day },
+      [`GET ${base}/cash-sessions/current`]: { status: 200, body: open },
+    });
+    renderApp("/cash");
+
+    const x = await screen.findByRole("button", { name: /cerrar caja/i });
+    const z = screen.getByRole("button", { name: /cierre z/i });
+    expect(x.compareDocumentPosition(z) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // X first: it closes the shift
+    expect(screen.getByRole("link", { name: /ir a vender/i })).toHaveAttribute("href", "/sales");
+  });
+});

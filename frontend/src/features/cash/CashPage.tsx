@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { Link } from "react-router";
 import { z } from "zod";
 import { api, errorMessage } from "../../shared/api/client";
 import type { CashSession } from "../../shared/api/schemas";
@@ -53,8 +54,6 @@ export function CashPage() {
         {current.isError && <p role="alert" className="form-error">{errorMessage(current.error)}</p>}
         {closed && <CloseSummary session={closed} />}
         {day.isError && <p role="alert" className="form-error">{errorMessage(day.error)}</p>}
-        {current.isSuccess && day.isSuccess && <BusinessDayCard day={day.data} registerOpen={current.data !== null} />}
-
         {current.data === null && day.data && <OpenRegisterForm onOpened={() => setClosed(null)} />}
 
         {current.data && (
@@ -66,6 +65,11 @@ export function CashPage() {
             <h2>Caja abierta</h2>
             <p>
               Desde {formatDateTime(current.data.opened_at)} con {formatSoles(current.data.opening_amount)} iniciales.
+            </p>
+            <p>
+              <Link className="button" to="/sales">
+                Ir a vender
+              </Link>
             </p>
             <TextField
               label="Efectivo contado (S/)"
@@ -86,6 +90,9 @@ export function CashPage() {
             </button>
           </form>
         )}
+
+        {/* The day after the register: its Z ends the day, once every register had its X. */}
+        {current.isSuccess && day.isSuccess && <BusinessDayCard day={day.data} registerOpen={current.data !== null} />}
       </div>
     </section>
   );

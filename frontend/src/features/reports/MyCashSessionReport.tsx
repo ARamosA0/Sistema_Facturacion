@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, errorMessage } from "../../shared/api/client";
 import { useOrganizationId } from "../../shared/auth/session";
-import { formatDateTime } from "../../shared/format";
+import { formatDateTime, formatSoles } from "../../shared/format";
 import { SalesTable } from "./SalesTable";
 
 /** Worker: the sales of its open register or, without one, of the last it opened. Nothing else. */
@@ -21,10 +21,20 @@ export function MyCashSessionReport() {
       {report.data && !register && <p className="muted">Todavía no abriste una caja.</p>}
       {register && (
         <>
+          <dl className="details totals">
+            <div className="lead">
+              <dt>Total vendido</dt>
+              <dd>{formatSoles(report.data!.totals.total_amount)}</dd>
+            </div>
+            <div className="lead">
+              <dt>Ventas</dt>
+              <dd>{`${report.data!.totals.sales_count} (${report.data!.totals.passenger_count} pasajeros)`}</dd>
+            </div>
+          </dl>
           <p>
             {register.status === "open"
-              ? `Tu caja está abierta desde ${formatDateTime(register.opened_at)}.`
-              : `Tu última caja: abierta ${formatDateTime(register.opened_at)}, cerrada ${formatDateTime(register.closed_at!)}.`}
+              ? `Tu caja está abierta desde ${formatDateTime(register.opened_at)}`
+              : `Tu última caja: abierta ${formatDateTime(register.opened_at)}, cerrada ${formatDateTime(register.closed_at!)}`}
           </p>
           <SalesTable rows={report.data!.rows} empty="No hay ventas en esta caja." />
         </>

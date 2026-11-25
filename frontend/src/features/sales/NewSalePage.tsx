@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { ApiError, api, errorMessage } from "../../shared/api/client";
 import type { CashSession } from "../../shared/api/schemas";
-import { useOrganizationId, usePrincipal } from "../../shared/auth/session";
+import { useOrganizationId } from "../../shared/auth/session";
 import { formatDateTime, formatDay, formatSoles, formatTime } from "../../shared/format";
 import { TextField } from "../../shared/ui/fields";
 import { BusinessDayCard } from "../cash/BusinessDayCard";
@@ -30,25 +30,11 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  * place, then sells from the open register. The server sets the fare and holds the seats.
  */
 export function NewSalePage() {
-  const orgId = useOrganizationId();
-  const posId = usePrincipal().point_of_sale_id ?? "";
-  const session = useCurrentCashSession();
-  const pos = useQuery({
-    queryKey: ["organizations", orgId, "points-of-sale", posId],
-    queryFn: () => api.getPointOfSale(orgId, posId),
-    enabled: posId !== "",
-  });
+  const session = useCurrentCashSession(); // the bar above shows the point of sale
 
   return (
     <section>
-      <header className="page-head">
-        <h1>Vender pasajes</h1>
-        {pos.data && (
-          <p className="muted">
-            Punto de venta: <strong>{pos.data.name}</strong>
-          </p>
-        )}
-      </header>
+      <h1>Vender pasajes</h1>
       {session.isPending && <p className="muted">Cargando…</p>}
       {session.isError && <p role="alert" className="form-error">{errorMessage(session.error)}</p>}
       {session.data === null && <OpenShift />}

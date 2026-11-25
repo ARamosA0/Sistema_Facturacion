@@ -170,6 +170,23 @@ a:hover {
 .menu-toggle {
   display: none;
 }
+/* The worker's bar: tabs, then where it sells and its register, then signing out. */
+.shell:not(.sided) .nav-area {
+  display: contents;
+}
+.shell:not(.sided) .nav-area > button {
+  order: 3;
+}
+.shift {
+  order: 2;
+  margin: 0;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.shift strong {
+  color: var(--sheet);
+  margin-right: var(--space-2);
+}
 .content {
   max-width: 80rem;
   margin: 0 auto;
@@ -408,6 +425,35 @@ button.quiet:hover:not(:disabled) {
 }
 button.wide {
   width: 100%;
+}
+/* A link that leads to the next step looks like the secondary button. */
+a.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  font-weight: 600;
+  text-decoration: none;
+}
+a.button:hover {
+  background: var(--tint);
+}
+
+/* A state printed as a small flat label: open, closed, in progress. */
+.badge {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.topbar .badge {
+  color: var(--sheet);
 }
 button:disabled {
   opacity: 0.45;
@@ -853,9 +899,20 @@ td ul,
     gap: var(--space-3);
     padding: 0 var(--space-4);
   }
-  /* The worker's tabs move to the bottom edge, under the thumb. */
-  .shell:not(.sided) .nav-area {
-    justify-content: flex-end;
+  /* The worker's tabs move to the bottom edge, under the thumb; its status takes a line of its own. */
+  .shell:not(.sided) .topbar {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: var(--space-2);
+  }
+  .shell:not(.sided) .nav-area > button {
+    margin-left: auto;
+  }
+  .shift {
+    order: 4;
+    flex-basis: 100%;
+    font-size: 0.875rem;
+    padding-bottom: var(--space-1);
   }
   .shell:not(.sided) .topbar nav {
     position: fixed;

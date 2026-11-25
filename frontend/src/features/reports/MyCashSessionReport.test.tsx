@@ -70,3 +70,19 @@ describe("worker's daily report", () => {
     expect(await screen.findByText("Todavía no abriste una caja.")).toBeVisible();
   });
 });
+
+describe("worker's daily report figures", () => {
+  it("leads with what the register sold", async () => {
+    mockApi({
+      "GET /v1/me": { status: 200, body: workerPrincipal },
+      [`GET ${base}/reports/my-cash-session`]: {
+        status: 200,
+        body: { cash_session: register, rows: [row], totals: { sales_count: 1, passenger_count: 2, total_amount: 9000 } },
+      },
+    });
+    renderApp("/reports/daily");
+
+    expect((await screen.findByText("Total vendido")).nextElementSibling).toHaveTextContent("S/ 90.00");
+    expect(screen.getByText("1 (2 pasajeros)")).toBeVisible();
+  });
+});

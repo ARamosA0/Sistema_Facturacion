@@ -1,8 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router";
-import { errorMessage } from "../shared/api/client";
+import { useCurrentCashSession } from "../features/cash/currentSession";
+import { api, errorMessage } from "../shared/api/client";
 import type { Role } from "../shared/api/schemas";
-import { usePrincipal, useSignOut } from "../shared/auth/session";
+import { useOrganizationId, usePrincipal, useSignOut } from "../shared/auth/session";
+import { formatTime } from "../shared/format";
 
 type NavGroup = { label?: string; items: { to: string; label: string }[] };
 
@@ -74,6 +77,7 @@ export function AppLayout() {
               </div>
             ))}
           </nav>
+          {role === "worker" && <ShiftStatus />}
           <button type="button" className="quiet" onClick={() => signOut.mutate()} disabled={signOut.isPending}>
             Cerrar sesión
           </button>
@@ -88,5 +92,33 @@ export function AppLayout() {
         <Outlet />
       </main>
     </div>
+  );
+}
+
+/** Where the worker sells and whether its register is open, on every page it visits. */
+function ShiftStatus() {
+  const orgId = useOrganizationId();
+  const posId = usePrincipal().point_of_sale_id ?? "";
+  const session = useCurrentCashSession();
+  const pos = useQuery({
+    queryKey: ["organizations", orgId, "points-of-sale", posId],
+    queryFn: () => api.getPointOfSale(orgId, posId),
+    enabled: posId !== "",
+  });
+
+  return (
+    <p className="shift">
+      {pos.data && <strong>{pos.data.name}</strong>}{" "}
+      {session.data === null && (
+        <span>
+          Caja <b className="badge">cerrada</b>
+        </span>
+      )}
+      {session.data && (
+        <span>
+          Caja <b className="badge">abierta</b> desde {formatTime(session.data.opened_at)}
+        </span>
+      )}
+    </p>
   );
 }
