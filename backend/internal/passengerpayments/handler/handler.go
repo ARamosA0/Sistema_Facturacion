@@ -27,6 +27,43 @@ func New(svc *service.Service) *Handler { return &Handler{svc: svc} }
 func (h *Handler) Routes(r chi.Router) {
 	r.Put("/passenger-payment-providers/{provider}", h.configure)
 	r.Post("/sales/{saleID}/payment-order", h.startPayment)
+	r.Get("/sales/{saleID}/payment-order", h.orderOfSale)
+	r.Get("/passenger-payment-providers", h.list)
+	r.Get("/passenger-payment-providers/effective", h.canCharge)
+}
+
+func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
+	orgID, err := uuid.Parse(chi.URLParam(r, "orgID"))
+	if err != nil {
+		httpx.WriteError(w, http.StatusNotFound, "not_found")
+		return
+	}
+	p, _ := contracts.PrincipalFrom(r.Context())
+	list, err := h.svc.ListProviders(r.Context(), p, orgID)
+	httpx.Respond(w, r, http.StatusOK, list, err)
+}
+
+func (h *Handler) canCharge(w http.ResponseWriter, r *http.Request) {
+	orgID, err := uuid.Parse(chi.URLParam(r, "orgID"))
+	if err != nil {
+		httpx.WriteError(w, http.StatusNotFound, "not_found")
+		return
+	}
+	p, _ := contracts.PrincipalFrom(r.Context())
+	ok, err := h.svc.CanCharge(r.Context(), p, orgID)
+	httpx.Respond(w, r, http.StatusOK, map[string]bool{"available": ok}, err)
+}
+
+func (h *Handler) orderOfSale(w http.ResponseWriter, r *http.Request) {
+	orgID, err := uuid.Parse(chi.URLParam(r, "orgID"))
+	saleID, err2 := uuid.Parse(chi.URLParam(r, "saleID"))
+	if err != nil || err2 != nil {
+		httpx.WriteError(w, http.StatusNotFound, "not_found")
+		return
+	}
+	p, _ := contracts.PrincipalFrom(r.Context())
+	order, err := h.svc.OrderOfSale(r.Context(), p, orgID, saleID)
+	httpx.Respond(w, r, http.StatusOK, order, err)
 }
 
 // Webhooks registers the providers' callbacks relative to /v1/webhooks. They

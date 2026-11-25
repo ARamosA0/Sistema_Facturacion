@@ -8,6 +8,8 @@ services:
   api:
     build: { target: dev }
     volumes: ["./backend:/src"]
+    environment:
+      INTEGRATIONS_FAKE: "true" # simulated Yape/Plin and CPE providers; never in production
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
       start_period: 120s
@@ -17,6 +19,8 @@ services:
     entrypoint: []
     command: ["go", "run", "./cmd/worker"]
     volumes: ["./backend:/src"]
+    environment:
+      INTEGRATIONS_FAKE: "true"
 
   web:
     build: { target: dev }

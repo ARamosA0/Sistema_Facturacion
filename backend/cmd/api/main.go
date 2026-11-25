@@ -17,11 +17,15 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	fiscalfake "github.com/ARamosA0/Sistema_Facturacion/backend/internal/fiscal/fake"
 	fiscalhandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/fiscal/handler"
+	fiscalmodel "github.com/ARamosA0/Sistema_Facturacion/backend/internal/fiscal/model"
 	fiscalservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/fiscal/service"
 	identityhandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/handler"
 	identityservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/service"
+	paymentsfake "github.com/ARamosA0/Sistema_Facturacion/backend/internal/passengerpayments/fake"
 	paymentshandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/passengerpayments/handler"
+	paymentsmodel "github.com/ARamosA0/Sistema_Facturacion/backend/internal/passengerpayments/model"
 	paymentsservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/passengerpayments/service"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/config"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/db"
@@ -92,17 +96,27 @@ func main() {
 		logger.Error("invalid configuration", "error", err)
 		os.Exit(1)
 	}
-	// No provider adapters yet: each is registered once its provider is selected
-	// and certified (docs/adr). Until then configuring one answers 422 on "provider".
-	payments := paymentsservice.New(pool, env, nil)
+	// No real provider adapters yet: each is registered once its provider is
+	// selected and certified (docs/adr). Development may run the simulated ones.
+	paymentAdapters, issuerAdapters := map[string]paymentsmodel.Adapter{}, map[string]fiscalmodel.Adapter{}
+	simulated := os.Getenv("INTEGRATIONS_FAKE") == "true"
+	if simulated {
+		logger.Warn("simulated payment and fiscal providers enabled: development only")
+		paymentAdapters["fakepay"], issuerAdapters["fakesunat"] = paymentsfake.New, fiscalfake.New
+	}
+	payments := paymentsservice.New(pool, env, paymentAdapters)
 	payments.Sales = salescashservice.New(pool, transportservice.New(pool))
 	paymentsHTTP := paymentshandler.New(payments)
+	webhooks := []func(chi.Router){paymentsHTTP.Webhooks}
+	if simulated {
+		webhooks = append(webhooks, paymentsfake.DevRoutes(payments.HandleWebhook))
+	}
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr,
 		Handler: withWebhooks(newAPI(pool, store,
 			paymentsHTTP.Routes,
-			fiscalhandler.New(fiscalservice.New(pool, env, nil)).Routes,
-		), paymentsHTTP.Webhooks),
+			fiscalhandler.New(fiscalservice.New(pool, env, issuerAdapters)).Routes,
+		), webhooks...),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

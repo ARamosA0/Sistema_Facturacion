@@ -88,3 +88,13 @@ func (h *Handler) effectiveIssuance(w http.ResponseWriter, r *http.Request) {
 	enabled, err := h.svc.EffectiveIssuance(r.Context(), p, orgID, pos)
 	httpx.Respond(w, r, http.StatusOK, map[string]bool{"issue_enabled": enabled}, err)
 }
+
+func (h *Handler) listFiscalSettings(w http.ResponseWriter, r *http.Request) {
+	orgID, ok := orgParam(w, r)
+	if !ok {
+		return
+	}
+	p, _ := contracts.PrincipalFrom(r.Context())
+	list, err := h.svc.ListFiscalSettings(r.Context(), p, orgID)
+	httpx.Respond(w, r, http.StatusOK, list, err)
+}

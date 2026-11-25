@@ -55,3 +55,12 @@ func EnabledIssuers(ctx context.Context, q querier, orgID uuid.UUID) ([]EnabledI
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[EnabledIssuer])
 }
+
+func ListIssuers(ctx context.Context, q querier, orgID uuid.UUID) ([]model.Config, error) {
+	rows, err := q.Query(ctx, `SELECT provider, enabled, priority, updated_at FROM fiscal_issuers
+		WHERE organization_id = $1 ORDER BY priority, provider`, orgID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[model.Config])
+}

@@ -49,6 +49,9 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
   - Tarea 4 completa: `fiscal` crea el comprobante de cada venta con elección (serie por punto y tipo, migración
     000024) y el worker lo emite con respaldo seguro: intento registrado antes de enviar, consulta al emisor que no
     respondió y paso al siguiente solo si se prueba que no lo tiene. Sin adaptadores reales todavía (tarea 5).
+  - Tarea 6 en curso (pantallas; la suscripción espera su política): 6a hecha, las lecturas que usan las pantallas y
+    los simuladores de desarrollo (`INTEGRATIONS_FAKE=true` en `compose.dev.yaml`: `fakepay`, cuyo enlace de pago
+    entrega el aviso firmado en `/v1/webhooks/dev/fakepay/pay`, y el emisor `fakesunat`). Nunca en producción.
   - Las migraciones del plan (000004–000007) ya están ocupadas: usar el siguiente número libre.
 - Contrato HTTP: `api/openapi/v1.yaml` — actualizarlo junto con cualquier cambio de endpoint.
 - Si un cambio altera un requisito, actualizar spec/plan en el mismo commit.

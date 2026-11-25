@@ -16,6 +16,7 @@ import (
 
 // querier is satisfied by *pgxpool.Pool and pgx.Tx. Every query filters by organization_id.
 type querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
@@ -58,4 +59,14 @@ func EnabledProvider(ctx context.Context, q querier, orgID, posID uuid.UUID) (pr
 		ORDER BY point_of_sale_id NULLS LAST
 		LIMIT 1`, orgID, posID).Scan(&provider, &secretName)
 	return provider, secretName, err
+}
+
+// ListProviders is every configured account of the organization.
+func ListProviders(ctx context.Context, q querier, orgID uuid.UUID) ([]model.Config, error) {
+	rows, err := q.Query(ctx, `SELECT provider, point_of_sale_id, enabled, updated_at FROM passenger_payment_providers
+		WHERE organization_id = $1 ORDER BY point_of_sale_id NULLS FIRST, provider`, orgID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[model.Config])
 }

@@ -50,3 +50,11 @@ func (s *Service) EffectiveIssuance(ctx context.Context, p contracts.Principal, 
 	}
 	return repository.IssueEnabled(ctx, s.pool, orgID, *pos)
 }
+
+// ListFiscalSettings is the organization's setting and each point's override.
+func (s *Service) ListFiscalSettings(ctx context.Context, p contracts.Principal, orgID uuid.UUID) ([]model.FiscalSetting, error) {
+	if err := p.AuthorizeOrganization(orgID, contracts.RoleOwner, contracts.RoleAdmin); err != nil {
+		return nil, err
+	}
+	return repository.ListFiscalSettings(ctx, s.pool, orgID)
+}

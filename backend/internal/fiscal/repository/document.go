@@ -2,10 +2,13 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/contracts"
 )
 
 // Document is a CPE as the issuing job reads it.
@@ -117,4 +120,24 @@ func ScheduleRetry(ctx context.Context, q execer, id uuid.UUID) error {
 	_, err := q.Exec(ctx, `UPDATE fiscal_documents SET status = 'retry_scheduled', attempts = attempts + 1,
 		next_attempt_at = now() + least(power(2, attempts), 60) * interval '1 minute' WHERE id = $1`, id)
 	return err
+}
+
+// DocumentStatus is a sale's document as the counter follows it.
+type DocumentStatus struct {
+	Kind   string `json:"kind"`
+	Series string `json:"series"`
+	Number int64  `json:"number"`
+	Status string `json:"status"`
+}
+
+// DocumentOfSale is the sale's document; posID nil reads any point's.
+func DocumentOfSale(ctx context.Context, q querier, orgID, saleID uuid.UUID, posID *uuid.UUID) (DocumentStatus, error) {
+	var d DocumentStatus
+	err := q.QueryRow(ctx, `SELECT kind, series, number, status FROM fiscal_documents
+		WHERE organization_id = $1 AND sale_id = $2 AND ($3::uuid IS NULL OR point_of_sale_id = $3)`, orgID, saleID, posID).
+		Scan(&d.Kind, &d.Series, &d.Number, &d.Status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return d, contracts.ErrNotFound
+	}
+	return d, err
 }

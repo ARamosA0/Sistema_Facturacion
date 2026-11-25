@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/contracts"
+	fiscalfake "github.com/ARamosA0/Sistema_Facturacion/backend/internal/fiscal/fake"
+	fiscalmodel "github.com/ARamosA0/Sistema_Facturacion/backend/internal/fiscal/model"
 	fiscalservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/fiscal/service"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/config"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/db"
@@ -58,8 +60,14 @@ func main() {
 		logger.Error("invalid configuration", "error", err)
 		os.Exit(1)
 	}
-	// No issuer adapters yet (see cmd/api): documents wait, retried, until one is certified.
-	fiscal := fiscalservice.New(pool, env, nil)
+	// No real issuer adapters yet (see cmd/api): documents wait, retried, until one
+	// is certified. Development may run the simulated issuer.
+	issuers := map[string]fiscalmodel.Adapter{}
+	if os.Getenv("INTEGRATIONS_FAKE") == "true" {
+		logger.Warn("simulated fiscal issuer enabled: development only")
+		issuers["fakesunat"] = fiscalfake.New
+	}
+	fiscal := fiscalservice.New(pool, env, issuers)
 	fiscal.Files = store
 
 	reporting := reportingservice.New(pool)

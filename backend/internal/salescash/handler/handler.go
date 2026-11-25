@@ -32,6 +32,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/sales", h.recordSale)
 	r.Put("/fiscal-settings", h.setFiscalSetting)
 	r.Get("/fiscal-settings/effective", h.effectiveIssuance)
+	r.Get("/fiscal-settings", h.listFiscalSettings)
 }
 
 func orgParam(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {

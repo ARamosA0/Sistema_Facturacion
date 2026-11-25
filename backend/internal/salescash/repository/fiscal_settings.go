@@ -35,3 +35,12 @@ func IssueEnabled(ctx context.Context, q querier, orgID, posID uuid.UUID) (bool,
 			ORDER BY point_of_sale_id NULLS LAST LIMIT 1), false)`, orgID, posID).Scan(&enabled)
 	return enabled, err
 }
+
+func ListFiscalSettings(ctx context.Context, q querier, orgID uuid.UUID) ([]model.FiscalSetting, error) {
+	rows, err := q.Query(ctx, `SELECT point_of_sale_id, issue_enabled, updated_at FROM fiscal_settings
+		WHERE organization_id = $1 ORDER BY point_of_sale_id NULLS FIRST`, orgID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[model.FiscalSetting])
+}

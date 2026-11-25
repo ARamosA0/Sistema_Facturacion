@@ -521,6 +521,11 @@ paths:
           description: "`validation_failed` en `provider` (sin adaptador registrado), `priority` o `credentials`"
   /organizations/{orgID}/fiscal-settings:
     parameters: [{ $ref: "#/components/parameters/orgID" }]
+    get:
+      summary: La configuración de la organización y la de cada punto que la reemplaza (owner o admin)
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Forbidden" }
     put:
       summary: >
         Activa o desactiva la emisión de comprobantes para la organización (`point_of_sale_id` null) o para un punto
@@ -550,6 +555,63 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { description: "`validation_failed` en `point_of_sale_id` (no es de la organización)" }
+  /organizations/{orgID}/passenger-payment-providers:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    get:
+      summary: Adaptadores de cobro disponibles y cuentas configuradas, sin credenciales (owner o admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  available: { type: array, items: { type: string } }
+                  configured: { type: array, items: { $ref: "#/components/schemas/PassengerPaymentProvider" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizations/{orgID}/passenger-payment-providers/effective:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    get:
+      summary: Si el punto del trabajador puede cobrar con Yape/Plin (cuenta habilitada con adaptador registrado)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { available: { type: boolean } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /organizations/{orgID}/fiscal-issuers:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    get:
+      summary: Adaptadores de emisión disponibles y emisores configurados, sin credenciales (owner o admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  available: { type: array, items: { type: string } }
+                  configured: { type: array, items: { $ref: "#/components/schemas/FiscalIssuer" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /organizations/{orgID}/sales/{saleID}/fiscal-document:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: saleID, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: El comprobante de una venta (el trabajador, de las ventas de su punto)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  kind: { type: string, enum: [boleta, factura] }
+                  series: { type: string }
+                  number: { type: integer }
+                  status: { type: string, enum: [pending_issue, retry_scheduled, accepted, rejected] }
+        "404": { description: Sin comprobante (aún no se crea, la venta no lo pidió o es de otro punto) }
   /organizations/{orgID}/fiscal-settings/effective:
     parameters:
       - { $ref: "#/components/parameters/orgID" }
@@ -567,6 +629,11 @@ paths:
     parameters:
       - { $ref: "#/components/parameters/orgID" }
       - { name: saleID, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: La orden de cobro de una venta del punto del trabajador (para seguir su estado)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/PaymentOrder" } } } }
+        "404": { description: La venta no tiene orden o es de otro punto }
     post:
       summary: >
         Crea la orden de cobro Yape/Plin de una venta `pending_payment`, con la cuenta de comercio de su punto de venta

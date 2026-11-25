@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -157,4 +158,13 @@ func (s *Service) HandleWebhook(ctx context.Context, provider string, orderID uu
 			ResourceType: "passenger_payment_order", ResourceID: orderID.String(), Origin: "passenger-payments", After: after,
 		})
 	})
+}
+
+// OrderOfSale is the payment order of a sale of the worker's point.
+func (s *Service) OrderOfSale(ctx context.Context, p contracts.Principal, orgID, saleID uuid.UUID) (model.Order, error) {
+	if err := p.AuthorizeOrganization(orgID, contracts.RoleWorker); err != nil || !p.PointOfSaleID.Valid {
+		return model.Order{}, cmp.Or(err, contracts.ErrForbidden)
+	}
+	o, err := repository.OrderOfPointSale(ctx, s.pool, orgID, p.PointOfSaleID.UUID, saleID)
+	return o.Order, err
 }

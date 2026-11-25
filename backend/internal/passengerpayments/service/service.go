@@ -4,10 +4,13 @@ package service
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -115,4 +118,32 @@ func (s *Service) build(ctx context.Context, orgID uuid.UUID, provider, secretNa
 		return nil, err
 	}
 	return adapter(credentials)
+}
+
+// Providers is what the owner sees: the adapters the platform offers and the
+// accounts configured, never their credentials.
+type Providers struct {
+	Available  []string       `json:"available"`
+	Configured []model.Config `json:"configured"`
+}
+
+func (s *Service) ListProviders(ctx context.Context, p contracts.Principal, orgID uuid.UUID) (Providers, error) {
+	if err := p.AuthorizeOrganization(orgID, contracts.RoleOwner, contracts.RoleAdmin); err != nil {
+		return Providers{}, err
+	}
+	configured, err := repository.ListProviders(ctx, s.pool, orgID)
+	return Providers{Available: slices.Sorted(maps.Keys(s.adapters)), Configured: configured}, err
+}
+
+// CanCharge tells the worker whether its point has an enabled account it can charge through.
+func (s *Service) CanCharge(ctx context.Context, p contracts.Principal, orgID uuid.UUID) (bool, error) {
+	if err := p.AuthorizeOrganization(orgID, contracts.RoleWorker); err != nil || !p.PointOfSaleID.Valid {
+		return false, cmp.Or(err, contracts.ErrForbidden)
+	}
+	provider, _, err := repository.EnabledProvider(ctx, s.pool, orgID, p.PointOfSaleID.UUID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	_, registered := s.adapters[provider]
+	return registered, err
 }

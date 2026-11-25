@@ -7,6 +7,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -104,4 +106,34 @@ func (s *Service) IssuersFor(ctx context.Context, orgID uuid.UUID) ([]model.Issu
 		issuers = append(issuers, issuer)
 	}
 	return issuers, nil
+}
+
+// Issuers is what the owner sees: the adapters the platform offers and the
+// issuers configured, never their credentials.
+type Issuers struct {
+	Available  []string       `json:"available"`
+	Configured []model.Config `json:"configured"`
+}
+
+func (s *Service) ListIssuers(ctx context.Context, p contracts.Principal, orgID uuid.UUID) (Issuers, error) {
+	if err := p.AuthorizeOrganization(orgID, contracts.RoleOwner, contracts.RoleAdmin); err != nil {
+		return Issuers{}, err
+	}
+	configured, err := repository.ListIssuers(ctx, s.pool, orgID)
+	return Issuers{Available: slices.Sorted(maps.Keys(s.adapters)), Configured: configured}, err
+}
+
+// DocumentOfSale follows a sale's document: a worker, of its own point's sales.
+func (s *Service) DocumentOfSale(ctx context.Context, p contracts.Principal, orgID, saleID uuid.UUID) (repository.DocumentStatus, error) {
+	if err := p.AuthorizeOrganization(orgID); err != nil {
+		return repository.DocumentStatus{}, err
+	}
+	var pos *uuid.UUID
+	if p.Role == contracts.RoleWorker {
+		if !p.PointOfSaleID.Valid {
+			return repository.DocumentStatus{}, contracts.ErrForbidden
+		}
+		pos = &p.PointOfSaleID.UUID
+	}
+	return repository.DocumentOfSale(ctx, s.pool, orgID, saleID, pos)
 }

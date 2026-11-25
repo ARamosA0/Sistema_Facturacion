@@ -36,6 +36,12 @@ func OrderOfSale(ctx context.Context, q querier, orgID, saleID uuid.UUID) (Store
 		FROM passenger_payment_orders WHERE organization_id = $1 AND sale_id = $2`, orgID, saleID))
 }
 
+// OrderOfPointSale is the sale's order only if the sale is of that point of sale.
+func OrderOfPointSale(ctx context.Context, q querier, orgID, posID, saleID uuid.UUID) (StoredOrder, error) {
+	return scanOrder(q.QueryRow(ctx, `SELECT `+orderColumns+`, organization_id, secret_name
+		FROM passenger_payment_orders WHERE organization_id = $1 AND point_of_sale_id = $2 AND sale_id = $3`, orgID, posID, saleID))
+}
+
 // LockOrder finds an order by its ID alone: a callback carries no tenant. The ID is unguessable.
 func LockOrder(ctx context.Context, q querier, id uuid.UUID) (StoredOrder, error) {
 	return scanOrder(q.QueryRow(ctx, `SELECT `+orderColumns+`, organization_id, secret_name
