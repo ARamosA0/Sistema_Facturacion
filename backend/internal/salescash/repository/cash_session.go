@@ -60,7 +60,7 @@ func Totals(ctx context.Context, tx pgx.Tx, orgID, id uuid.UUID) (SessionTotals,
 	err := tx.QueryRow(ctx, `
 		SELECT (SELECT coalesce(sum(amount), 0) FROM cash_movements WHERE organization_id = $1 AND cash_session_id = $2),
 		       count(*), coalesce(sum(passenger_count), 0)
-		FROM sales WHERE organization_id = $1 AND cash_session_id = $2`, orgID, id).
+		FROM sales WHERE organization_id = $1 AND cash_session_id = $2 AND status = 'confirmed'`, orgID, id).
 		Scan(&t.CashSalesAmount, &t.SalesCount, &t.PassengerCount)
 	return t, err
 }

@@ -127,6 +127,19 @@ git commit -m "feat: add encrypted integration credentials and provider registri
 - Produces `payment.Service.StartSalePayment(ctx context.Context, principal identity.Principal, saleID uuid.UUID) (Checkout, error)` and `HandleWebhook(ctx context.Context, providerName string, headers http.Header, body []byte) error`.
 - Produces `POST /v1/sales/{id}/payment-order` and `POST /v1/webhooks/passenger-payments/{provider}`.
 
+> **Decisiones del usuario (2026-11-25):** una venta Yape/Plin reserva sus cupos **10 minutos** mientras espera el
+> pago; cuenta en la caja del trabajador pero **aparte**: sale como «Yape/Plin» en el reporte y en el cierre X y no
+> suma al efectivo esperado.
+>
+> **Avance — 2a (venta digital pendiente), hecho:** `POST .../sales` con `payment_method: yape_plin` crea la venta
+> `pending_payment` con sus cupos reservados hasta `payment_expires_at`, sin movimiento de caja ni `sale_confirmed`
+> (migración 000020). `salescash.ConfirmPaidSale` la confirma una sola vez (importe y moneda exactos; fuera de plazo
+> es `contracts.ErrPaymentWindowClosed`, aunque el vencimiento aún no haya corrido) y publica `sale_confirmed` con su
+> medio de pago. El worker corre `ExpirePendingSales` cada 30 s: vence las impagas y libera sus cupos. Una caja con
+> un cobro en curso no cierra (409 `payments_pending`). Los reportes y el frontend aceptan `yape_plin`.
+> Pendiente: 2b (orden de pago, adaptador simulado y aviso firmado del proveedor) y 2c (el monto Yape/Plin aparte
+> en el cierre X y su PDF).
+
 - [ ] **Step 1: Write failing tests for valid, duplicate, forged and amount-mismatched webhooks**
 
 ```go

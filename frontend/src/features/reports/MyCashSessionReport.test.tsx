@@ -86,3 +86,23 @@ describe("worker's daily report figures", () => {
     expect(screen.getByText("1 (2 pasajeros)")).toBeVisible();
   });
 });
+
+describe("worker's daily report with digital sales", () => {
+  it("reads a Yape/Plin row next to the cash ones", async () => {
+    mockApi({
+      "GET /v1/me": { status: 200, body: workerPrincipal },
+      [`GET ${base}/reports/my-cash-session`]: {
+        status: 200,
+        body: {
+          cash_session: register,
+          rows: [row, { ...row, payment_method: "yape_plin" }],
+          totals: { sales_count: 2, passenger_count: 4, total_amount: 18000 },
+        },
+      },
+    });
+    renderApp("/reports/daily");
+
+    expect(await screen.findByRole("cell", { name: "Yape/Plin" })).toBeVisible();
+    expect(screen.getByRole("cell", { name: "Efectivo" })).toBeVisible();
+  });
+});

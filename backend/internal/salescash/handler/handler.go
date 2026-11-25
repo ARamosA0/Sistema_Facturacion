@@ -48,6 +48,7 @@ var conflicts = map[error]string{
 	model.ErrBusinessDayOpen:    "business_day_open",
 	model.ErrBusinessDayNotOpen: "business_day_not_open",
 	model.ErrBusinessDayClosed:  "business_day_closed",
+	model.ErrPaymentsPending:    "payments_pending",
 }
 
 // fail maps salescash's own errors; the shared ones go through httpx.Fail.

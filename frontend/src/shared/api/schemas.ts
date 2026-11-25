@@ -167,8 +167,8 @@ export const saleSchema = z.object({
   unit_fare_amount: z.int(),
   total_amount: z.int(),
   currency: z.literal("PEN"),
-  payment_method: z.enum(["cash"]),
-  status: z.enum(["confirmed"]),
+  payment_method: z.enum(["cash", "yape_plin"]),
+  status: z.enum(["confirmed", "pending_payment", "expired"]),
   created_at: timestamp,
 });
 
@@ -186,7 +186,7 @@ export const dailySalesReportSchema = z.object({
         point_of_sale_id: z.uuid(),
         route_id: z.uuid(),
         departure_id: z.uuid(),
-        payment_method: z.enum(["cash"]),
+        payment_method: z.enum(["cash", "yape_plin"]),
         route_origin: z.string(),
         route_destination: z.string(),
         departure_at: timestamp.nullable(),

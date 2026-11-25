@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -16,16 +18,24 @@ import (
 
 const maxIdempotencyKeyLen = 128
 
-// RecordCashSale confirms a cash sale in one transaction: cash session check,
-// seat reservation, sale, cash movement, sale_confirmed event and audit. A
-// retry with the same idempotency key returns the original sale with
-// created=false; the same key for a different request is a conflict.
+// RecordCashSale records a sale at the worker's open register in one
+// transaction: session check, seat reservation, sale and audit. A cash sale
+// (the default) is confirmed at once with its cash movement and sale_confirmed
+// event; a Yape/Plin sale holds its seats for model.DigitalPaymentWindow,
+// pending ConfirmPaidSale or ExpirePendingSales. A retry with the same
+// idempotency key returns the original sale with created=false; the same key
+// for a different request is a conflict.
 func (s *Service) RecordCashSale(ctx context.Context, p contracts.Principal, orgID uuid.UUID, key string, in model.CreateSaleInput) (model.Sale, bool, error) {
 	posID, err := sellerPoint(p, orgID)
 	if err != nil {
 		return model.Sale{}, false, err
 	}
+	if in.PaymentMethod == "" {
+		in.PaymentMethod = model.PaymentMethodCash
+	}
 	switch {
+	case in.PaymentMethod != model.PaymentMethodCash && in.PaymentMethod != model.PaymentMethodYapePlin:
+		return model.Sale{}, false, contracts.ValidationError{Field: "payment_method"}
 	case key == "" || len(key) > maxIdempotencyKeyLen:
 		return model.Sale{}, false, contracts.ValidationError{Field: "idempotency_key"}
 	case in.CashSessionID == uuid.Nil:
@@ -48,7 +58,8 @@ func (s *Service) RecordCashSale(ctx context.Context, p contracts.Principal, org
 		}
 		if found {
 			if existing.SellerID != p.UserID || existing.CashSessionID != in.CashSessionID ||
-				existing.DepartureID != in.DepartureID || existing.PassengerCount != in.PassengerCount {
+				existing.DepartureID != in.DepartureID || existing.PassengerCount != in.PassengerCount ||
+				existing.PaymentMethod != in.PaymentMethod {
 				return contracts.ErrConflict
 			}
 			sale = existing
@@ -80,35 +91,123 @@ func (s *Service) RecordCashSale(ctx context.Context, p contracts.Principal, org
 		if err != nil {
 			return err
 		}
-		sale, err = repository.InsertSale(ctx, tx, model.Sale{
+		draft := model.Sale{
 			ID: saleID, OrganizationID: orgID, CashSessionID: session.ID, PointOfSaleID: posID, SellerID: p.UserID,
 			DepartureID: in.DepartureID, PassengerCount: in.PassengerCount, UnitFareAmount: r.UnitFareAmount,
-			TotalAmount: r.UnitFareAmount * int64(in.PassengerCount), Currency: r.Currency, PaymentMethod: model.PaymentMethodCash,
-		}, key)
-		if err != nil {
+			TotalAmount: r.UnitFareAmount * int64(in.PassengerCount), Currency: r.Currency, PaymentMethod: in.PaymentMethod,
+			Status: model.SaleConfirmed,
+		}
+		if in.PaymentMethod == model.PaymentMethodYapePlin {
+			until := time.Now().Add(model.DigitalPaymentWindow)
+			draft.Status, draft.PaymentExpiresAt = model.SalePendingPayment, &until
+		}
+		if sale, err = repository.InsertSale(ctx, tx, draft, key); err != nil {
 			return err
+		}
+		created = true
+		if sale.Status == model.SalePendingPayment {
+			return a.Record(ctx, event(ctx, p, orgID, "sale.pending_payment", "sale", sale.ID, sale))
 		}
 		if err := repository.InsertSaleMovement(ctx, tx, sale); err != nil {
 			return err
 		}
-		e, err := contracts.NewEvent(contracts.EventSaleConfirmed, orgID, sale.ID, audit.RequestMetaFrom(ctx).RequestID, contracts.SaleConfirmed{
-			SaleID: sale.ID, CashSessionID: sale.CashSessionID, BusinessDayID: *session.BusinessDayID,
-			PointOfSaleID: sale.PointOfSaleID, SellerID: sale.SellerID,
-			DepartureID: sale.DepartureID, RouteID: r.RouteID, RouteOrigin: r.RouteOrigin, RouteDestination: r.RouteDestination,
-			DepartureAt: r.DepartureAt, PassengerCount: sale.PassengerCount, TotalAmount: sale.TotalAmount,
-			Currency: sale.Currency, PaymentMethod: sale.PaymentMethod,
-		})
-		if err != nil {
+		if err := publishConfirmed(ctx, tx, sale, *session.BusinessDayID, r); err != nil {
 			return err
 		}
-		if err := outbox.Enqueue(ctx, tx, e); err != nil {
-			return err
-		}
-		created = true
 		return a.Record(ctx, event(ctx, p, orgID, "sale.confirmed", "sale", sale.ID, sale))
 	})
 	if err != nil {
 		return model.Sale{}, false, err
 	}
 	return sale, created, nil
+}
+
+// publishConfirmed enqueues sale_confirmed, with the labels reports need.
+func publishConfirmed(ctx context.Context, tx pgx.Tx, sale model.Sale, dayID uuid.UUID, r contracts.CapacityReservation) error {
+	e, err := contracts.NewEvent(contracts.EventSaleConfirmed, sale.OrganizationID, sale.ID, audit.RequestMetaFrom(ctx).RequestID, contracts.SaleConfirmed{
+		SaleID: sale.ID, CashSessionID: sale.CashSessionID, BusinessDayID: dayID,
+		PointOfSaleID: sale.PointOfSaleID, SellerID: sale.SellerID,
+		DepartureID: sale.DepartureID, RouteID: r.RouteID, RouteOrigin: r.RouteOrigin, RouteDestination: r.RouteDestination,
+		DepartureAt: r.DepartureAt, PassengerCount: sale.PassengerCount, TotalAmount: sale.TotalAmount,
+		Currency: sale.Currency, PaymentMethod: sale.PaymentMethod,
+	})
+	if err != nil {
+		return err
+	}
+	return outbox.Enqueue(ctx, tx, e)
+}
+
+// systemEvent audits what the platform did on its own (a payment, an expiry): no user acted.
+func systemEvent(origin, action string, sale model.Sale) audit.Event {
+	after, _ := json.Marshal(sale)
+	return audit.Event{
+		OrganizationID: sale.OrganizationID, Action: action, ResourceType: "sale", ResourceID: sale.ID.String(),
+		Origin: origin, After: after,
+	}
+}
+
+// ConfirmPaidSale confirms a Yape/Plin sale its payment provider proved paid.
+// It is idempotent: a sale already confirmed stays as it is. A payment of
+// another amount or currency is contracts.ErrConflict; one after the window
+// closed is contracts.ErrPaymentWindowClosed.
+func (s *Service) ConfirmPaidSale(ctx context.Context, orgID, saleID uuid.UUID, amount int64, currency string) error {
+	return s.inTx(ctx, func(tx pgx.Tx, a *audit.Service) error {
+		sale, err := repository.LockSale(ctx, tx, orgID, saleID)
+		switch {
+		case err != nil:
+			return err
+		case sale.PaymentMethod == model.PaymentMethodCash:
+			return contracts.ErrConflict
+		case sale.Status == model.SaleConfirmed:
+			return nil
+		case sale.Status == model.SaleExpired || !time.Now().Before(*sale.PaymentExpiresAt):
+			return contracts.ErrPaymentWindowClosed
+		case amount != sale.TotalAmount || currency != sale.Currency:
+			return contracts.ErrConflict
+		}
+		// The register stays open while a payment is pending, so the sale counts in its X.
+		session, err := repository.LockSession(ctx, tx, orgID, sale.CashSessionID)
+		if err != nil {
+			return err
+		}
+		r, err := s.capacity.Reserve(ctx, tx, orgID, sale.DepartureID, sale.ID, sale.PassengerCount) // returns the held seats
+		if err != nil {
+			return err
+		}
+		if err := repository.SetSaleStatus(ctx, tx, orgID, sale.ID, model.SaleConfirmed); err != nil {
+			return err
+		}
+		sale.Status = model.SaleConfirmed
+		if err := publishConfirmed(ctx, tx, sale, *session.BusinessDayID, r); err != nil {
+			return err
+		}
+		return a.Record(ctx, systemEvent("passenger-payments", "sale.paid", sale))
+	})
+}
+
+// ExpirePendingSales closes the window of every unpaid Yape/Plin sale past its
+// end and releases its seats. The worker runs it periodically; it returns how many expired.
+func (s *Service) ExpirePendingSales(ctx context.Context) (int, error) {
+	var n int
+	err := s.inTx(ctx, func(tx pgx.Tx, a *audit.Service) error {
+		overdue, err := repository.LockOverduePayments(ctx, tx)
+		if err != nil {
+			return err
+		}
+		for _, sale := range overdue {
+			if err := s.capacity.Release(ctx, tx, sale.OrganizationID, sale.ID); err != nil {
+				return err
+			}
+			if err := repository.SetSaleStatus(ctx, tx, sale.OrganizationID, sale.ID, model.SaleExpired); err != nil {
+				return err
+			}
+			sale.Status = model.SaleExpired
+			if err := a.Record(ctx, systemEvent("salescash-expiry", "sale.payment_expired", sale)); err != nil {
+				return err
+			}
+		}
+		n = len(overdue)
+		return nil
+	})
+	return n, err
 }

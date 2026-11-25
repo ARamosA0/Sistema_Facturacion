@@ -65,7 +65,7 @@ export function SalesTable({ rows: all, pointName, empty }: { rows: DailySalesRo
                 {pointName && <td>{pointName.get(r.point_of_sale_id) ?? r.point_of_sale_id}</td>}
                 <td data-label={pointName ? "Ruta" : undefined}>{routeLabel(r)}</td>
                 <td data-label="Salida">{departureLabel(r)}</td>
-                <td data-label="Medio de pago">{r.payment_method === "cash" ? "Efectivo" : r.payment_method}</td>
+                <td data-label="Medio de pago">{r.payment_method === "cash" ? "Efectivo" : "Yape/Plin"}</td>
                 <td className="num" data-label="Ventas">
                   {r.sales_count}
                 </td>

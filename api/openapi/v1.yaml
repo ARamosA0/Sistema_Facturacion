@@ -670,7 +670,7 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "403": { description: "`forbidden` (rol o caja ajena) o `invalid_password`" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: "`cash_session_closed`: ya estaba cerrada" }
+        "409": { description: "`cash_session_closed`: ya estaba cerrada; `payments_pending`: una venta Yape/Plin espera su pago (o que venza su plazo)" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
   /organizations/{orgID}/cash-sessions/{sessionID}/report:
     parameters:
@@ -786,8 +786,11 @@ paths:
     parameters: [{ $ref: "#/components/parameters/orgID" }]
     post:
       summary: >
-        Venta en efectivo (solo el trabajador que abrió la caja). En una sola transacción reserva cupos,
-        registra la venta y el movimiento de caja y publica sale_confirmed. La tarifa la pone el servidor.
+        Venta del trabajador que abrió la caja; la tarifa la pone el servidor. En efectivo (por omisión), en una sola
+        transacción reserva cupos, registra la venta y el movimiento de caja y publica sale_confirmed. Con
+        `payment_method: yape_plin` la venta queda `pending_payment` con sus cupos reservados hasta
+        `payment_expires_at` (10 minutos): se confirma cuando el proveedor prueba el pago y, si no, vence y libera los
+        cupos. No es efectivo: no entra al efectivo esperado de la caja.
       parameters:
         - name: Idempotency-Key
           in: header
@@ -806,12 +809,13 @@ paths:
                 cash_session_id: { type: string, format: uuid }
                 departure_id: { type: string, format: uuid }
                 passenger_count: { type: integer, minimum: 1, maximum: 1000 }
+                payment_method: { type: string, enum: [cash, yape_plin], default: cash }
       responses:
         "200":
           description: Reintento con la misma Idempotency-Key; la venta original
           content: { application/json: { schema: { $ref: "#/components/schemas/Sale" } } }
         "201":
-          description: Venta confirmada
+          description: Venta confirmada (efectivo) o pendiente de pago (Yape/Plin)
           content: { application/json: { schema: { $ref: "#/components/schemas/Sale" } } }
         "400": { $ref: "#/components/responses/Error" }
         "403": { description: Rol sin permiso, o la caja es de otro trabajador o punto de venta }
@@ -1027,9 +1031,14 @@ components:
         unit_fare_amount: { type: integer, description: tarifa de la salida en céntimos }
         total_amount: { type: integer, description: unit_fare_amount × passenger_count }
         currency: { type: string, enum: [PEN] }
-        payment_method: { type: string, enum: [cash] }
-        status: { type: string, enum: [confirmed] }
+        payment_method: { type: string, enum: [cash, yape_plin] }
+        status: { type: string, enum: [confirmed, pending_payment, expired] }
         created_at: { type: string, format: date-time }
+        payment_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Fin del plazo para pagar una venta Yape/Plin; null en efectivo
     BusinessDaySummary:
       type: object
       properties:
@@ -1087,7 +1096,7 @@ components:
         point_of_sale_id: { type: string, format: uuid }
         route_id: { type: string, format: uuid }
         departure_id: { type: string, format: uuid }
-        payment_method: { type: string, enum: [cash] }
+        payment_method: { type: string, enum: [cash, yape_plin] }
         sales_count: { type: integer }
         passenger_count: { type: integer }
         total_amount: { type: integer, description: céntimos }

@@ -78,6 +78,13 @@ func (s *Service) CloseSession(ctx context.Context, p contracts.Principal, orgID
 		case open.Status != model.SessionOpen:
 			return model.ErrCashSessionClosed
 		}
+		pending, err := repository.PendingPayments(ctx, tx, orgID, sessionID)
+		if err != nil {
+			return err
+		}
+		if pending > 0 { // money in flight: wait for the payment or for its window to close
+			return model.ErrPaymentsPending
+		}
 		totals, err := repository.Totals(ctx, tx, orgID, sessionID)
 		if err != nil {
 			return err

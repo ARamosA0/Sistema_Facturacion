@@ -15,6 +15,8 @@ import (
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/outbox"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/storage"
 	reportingservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/reporting/service"
+	salescashservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/salescash/service"
+	transportservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/transport/service"
 )
 
 func main() {
@@ -58,6 +60,11 @@ func main() {
 		return nil
 	}
 
+	// Unpaid Yape/Plin sales give their seats back once their window closes (at most this late).
+	sales := salescashservice.New(pool, transportservice.New(pool))
+	expiry := time.NewTicker(30 * time.Second)
+	defer expiry.Stop()
+
 	logger.Info("worker started; dispatching outbox events")
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
@@ -69,6 +76,13 @@ func main() {
 		case <-ticker.C:
 			if _, err := outbox.DispatchPending(ctx, pool, publish, 100); err != nil && ctx.Err() == nil {
 				logger.Error("outbox dispatch failed", "error", err)
+			}
+		case <-expiry.C:
+			n, err := sales.ExpirePendingSales(ctx)
+			if err != nil && ctx.Err() == nil {
+				logger.Error("expiring unpaid sales failed", "error", err)
+			} else if n > 0 {
+				logger.Info("unpaid sales expired", "sales", n)
 			}
 		}
 	}

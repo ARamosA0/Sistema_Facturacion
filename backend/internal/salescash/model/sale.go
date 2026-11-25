@@ -1,6 +1,7 @@
 package model
 
 import (
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -22,12 +23,28 @@ type Sale struct {
 	PaymentMethod  string    `json:"payment_method"`
 	Status         string    `json:"status"`
 	CreatedAt      time.Time `json:"created_at"`
+	// PaymentExpiresAt ends a Yape/Plin sale's window to be paid; null for cash.
+	PaymentExpiresAt *time.Time `json:"payment_expires_at"`
 }
 
-const PaymentMethodCash = "cash"
+const (
+	PaymentMethodCash     = "cash"
+	PaymentMethodYapePlin = "yape_plin"
+
+	SaleConfirmed      = "confirmed"
+	SalePendingPayment = "pending_payment"
+	SaleExpired        = "expired"
+
+	// DigitalPaymentWindow is how long a Yape/Plin sale holds its seats unpaid.
+	DigitalPaymentWindow = 10 * time.Minute
+)
+
+// ErrPaymentsPending: a register cannot close while a sale's payment is in flight.
+var ErrPaymentsPending = errors.New("payments pending")
 
 type CreateSaleInput struct {
 	CashSessionID  uuid.UUID
 	DepartureID    uuid.UUID
 	PassengerCount int
+	PaymentMethod  string // "" is cash
 }

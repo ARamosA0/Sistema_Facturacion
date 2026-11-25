@@ -21,6 +21,7 @@ func (h *Handler) recordSale(w http.ResponseWriter, r *http.Request) {
 		CashSessionID  uuid.UUID `json:"cash_session_id"`
 		DepartureID    uuid.UUID `json:"departure_id"`
 		PassengerCount int       `json:"passenger_count"`
+		PaymentMethod  string    `json:"payment_method"` // optional: cash unless "yape_plin"
 	}
 	if !httpx.DecodeJSON(w, r, &body) {
 		return
@@ -28,6 +29,7 @@ func (h *Handler) recordSale(w http.ResponseWriter, r *http.Request) {
 	p, _ := contracts.PrincipalFrom(r.Context())
 	sale, created, err := h.svc.RecordCashSale(r.Context(), p, orgID, r.Header.Get("Idempotency-Key"), model.CreateSaleInput{
 		CashSessionID: body.CashSessionID, DepartureID: body.DepartureID, PassengerCount: body.PassengerCount,
+		PaymentMethod: body.PaymentMethod,
 	})
 	if err != nil {
 		fail(w, r, err)
