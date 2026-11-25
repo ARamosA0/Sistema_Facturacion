@@ -106,7 +106,7 @@ base de datos (se corren con `-tags=integration`).
 | `salescash` | días operativos, cajas, ventas, movimientos de caja | abrir caja, vender, cierre X, cierre Z |
 | `reporting` | proyecciones para reportes y documentos de cierre | reporte diario, cajas del día, PDF de X y Z |
 | `passengerpayments` | la cuenta de comercio con que cobra cada punto (la suya o la de la organización), las órdenes de cobro y los avisos de los proveedores | configurar credenciales, crear la orden Yape/Plin de una venta, verificar el aviso (`/v1/webhooks/...`, sin sesión); `fake/` simula un proveedor |
-| `fiscal` | los emisores de CPE de la organización y su orden | configurar credenciales y prioridad, listar los emisores a intentar |
+| `fiscal` | los emisores de CPE de la organización y su orden, las series y los comprobantes | configurar emisores; crear el comprobante de una venta (al recibir `sale_confirmed`) y emitirlo con respaldo entre emisores |
 
 `identity` también monta las rutas de los demás bajo `/v1/organizations/{orgID}`, después de comprobar la sesión
 y el acceso a la organización. `reporting` no lee tablas de otros módulos: arma sus tablas con los eventos que

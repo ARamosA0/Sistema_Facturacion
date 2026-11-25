@@ -38,6 +38,14 @@ func (fakeAdapter) VerifyWebhook(context.Context, http.Header, []byte) (payments
 	return paymentsmodel.ProviderEvent{}, errors.New("not used")
 }
 
+func (fakeAdapter) Submit(context.Context, fiscalmodel.Submission) (fiscalmodel.Result, error) {
+	return fiscalmodel.Result{}, errors.New("not used")
+}
+
+func (fakeAdapter) FindByIdempotencyKey(context.Context, string) (fiscalmodel.Lookup, error) {
+	return fiscalmodel.Lookup{}, errors.New("not used")
+}
+
 func build(name string, raw json.RawMessage) (fakeAdapter, error) {
 	var c struct {
 		APIKey string `json:"api_key"`

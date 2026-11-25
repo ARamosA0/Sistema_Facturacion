@@ -20,6 +20,10 @@ type querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
+type execer interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
 // UpsertIssuer records the issuer under secretName, which must already be
 // stored: contracts.ValidationError{credentials} otherwise.
 func UpsertIssuer(ctx context.Context, q querier, orgID uuid.UUID, provider string, in model.ConfigureInput, secretName string) (model.Config, error) {

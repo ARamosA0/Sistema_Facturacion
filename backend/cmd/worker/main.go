@@ -10,9 +10,11 @@ import (
 	"time"
 
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/contracts"
+	fiscalservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/fiscal/service"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/config"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/db"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/outbox"
+	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/secrets"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/storage"
 	reportingservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/reporting/service"
 	salescashservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/salescash/service"
@@ -46,6 +48,20 @@ func main() {
 		os.Exit(1)
 	}
 
+	key, err := config.IntegrationsKey()
+	if err != nil {
+		logger.Error("invalid configuration", "error", err)
+		os.Exit(1)
+	}
+	env, err := secrets.NewEnvelope([]byte(key.Reveal()))
+	if err != nil {
+		logger.Error("invalid configuration", "error", err)
+		os.Exit(1)
+	}
+	// No issuer adapters yet (see cmd/api): documents wait, retried, until one is certified.
+	fiscal := fiscalservice.New(pool, env, nil)
+	fiscal.Files = store
+
 	reporting := reportingservice.New(pool)
 	documents := reportingservice.NewDocuments(pool, store)
 	// shortcut: consumers run in-process; publish to the managed queue when modules become services (wave 3).
@@ -54,6 +70,9 @@ func main() {
 			return err
 		}
 		if err := documents.Consume(ctx, e); err != nil {
+			return err
+		}
+		if err := fiscal.Consume(ctx, e); err != nil {
 			return err
 		}
 		logger.Info("event published", "event_id", e.ID, "name", e.Name, "organization_id", e.OrganizationID)
@@ -83,6 +102,10 @@ func main() {
 				logger.Error("expiring unpaid sales failed", "error", err)
 			} else if n > 0 {
 				logger.Info("unpaid sales expired", "sales", n)
+			}
+			// Fiscal documents whose turn came (first issue or a scheduled retry).
+			if _, err := fiscal.IssueDue(ctx); err != nil && ctx.Err() == nil {
+				logger.Error("issuing fiscal documents failed", "error", err)
 			}
 		}
 	}

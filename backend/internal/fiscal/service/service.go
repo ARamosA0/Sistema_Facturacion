@@ -23,6 +23,10 @@ type Service struct {
 	pool     *pgxpool.Pool
 	env      *secrets.Envelope
 	adapters map[string]model.Adapter // by provider name; an unknown name is rejected, never replaced
+	// Files keeps an accepted document's XML, CDR and PDF; the worker sets it (S3).
+	Files interface {
+		Put(ctx context.Context, key string, data []byte, contentType string) error
+	}
 }
 
 func New(pool *pgxpool.Pool, env *secrets.Envelope, adapters map[string]model.Adapter) *Service {

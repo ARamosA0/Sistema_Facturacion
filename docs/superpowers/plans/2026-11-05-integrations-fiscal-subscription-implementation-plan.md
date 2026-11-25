@@ -248,7 +248,20 @@ git commit -m "feat: add configurable fiscal choice for ticket sales"
 - Produces `fiscal.Orchestrator.Issue(ctx context.Context, documentID uuid.UUID) error`.
 - Produces `fiscal.Document{ID, Series, Number, IdempotencyKey, Status, ProviderTrail}` statuses `pending_issue`, `submitting`, `accepted`, `rejected`, `retry_scheduled`.
 
-- [ ] **Step 1: Write failing tests for number reservation, accepted provider, timeout failover and all-provider outage**
+> **Hecho (2026-11-25):**
+> - Decisión del usuario: **una serie por punto de venta y tipo** (B001/F001 el primer punto que emite, B002/F002 el
+>   siguiente), con números consecutivos (migración 000024).
+> - `fiscal.Consume` crea el documento al recibir `sale_confirmed` con elección fiscal: serie, número y clave de
+>   idempotencia en una transacción (`outbox.FirstDelivery` evita duplicados), `pending_issue`.
+> - El worker corre `IssueDue` cada 30 s. Por documento, con un candado propio: el intento se registra como enviado
+>   **antes** de salir; si un emisor no responde, se le consulta por la clave; solo si se prueba que no lo tiene se
+>   prueba el siguiente con la misma serie, número y clave; si no se puede saber, se reintenta después sin tocar
+>   otro emisor. Todos caídos: `retry_scheduled` con espera de 1, 2, 4… minutos (máximo una hora); la venta no cambia.
+>   Un comprobante aceptado guarda XML, CDR y PDF una sola vez.
+> - No hecho: adaptadores reales y sus pruebas de conformidad (tarea 5); los datos del emisor (RUC y razón social de
+>   la organización) en el envío, que define el adaptador certificado; consulta y descarga de comprobantes (tarea 6).
+
+- [x] **Step 1: Write failing tests for number reservation, accepted provider, timeout failover and all-provider outage**
 
 ```go
 func TestTimeoutChecksFirstIssuerBeforeTryingSecond(t *testing.T) { /* no duplicate Submit */ }
@@ -256,21 +269,21 @@ func TestAllIssuerFailuresLeaveConfirmedSaleWithPendingDocument(t *testing.T) { 
 func TestConcurrentIssueUsesOneSeriesNumber(t *testing.T) { /* unique pair */ }
 ```
 
-- [ ] **Step 2: Run fiscal orchestrator tests**
+- [x] **Step 2: Run fiscal orchestrator tests**
 
 Run: `cd backend && go test -tags=integration ./internal/fiscal -run 'Test(Timeout|AllIssuer|Concurrent)'`  
 Expected: FAIL because documents, issuers and worker handler do not exist.
 
-- [ ] **Step 3: Implement immutable CPE document lifecycle and ordered failover**
+- [x] **Step 3: Implement immutable CPE document lifecycle and ordered failover**
 
 Upon confirmed sale with fiscal choice, reserve series/number and common idempotency key in one transaction, create `pending_issue`, and enqueue the job. For each enabled issuer in order: submit; on indeterminate error call `FindByIdempotencyKey`; only continue when it proves no acceptance. Store request/result hashes and provider trail; accepted result triggers XML/CDR/PDF persistence under versioned S3 keys. A retryable all-provider outage schedules a bounded backoff without touching the sale/cash state. `FakeSUNATIssuer` and `FakePSEIssuer` certify the factory behavior; replace/add adapters only with the selected provider's conformance tests and homologation evidence.
 
-- [ ] **Step 4: Verify failure recovery and files**
+- [x] **Step 4: Verify failure recovery and files**
 
 Run: `cd backend && go test -tags=integration ./internal/fiscal/... ./internal/jobs/... && go test ./...`  
 Expected: PASS; test storage contains XML, CDR and PDF only for accepted simulated CPE.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/internal/fiscal backend/internal/jobs backend/migrations backend/cmd/worker
