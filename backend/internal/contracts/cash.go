@@ -34,13 +34,15 @@ type CashSessionClosed struct {
 	OpenedAt      time.Time     `json:"opened_at"`
 	ClosedAt      time.Time     `json:"closed_at"`
 	// ClosedBy is the opener or an owner; uuid.Nil in events published before it existed.
-	ClosedBy         uuid.UUID `json:"closed_by"`
-	OpeningAmount    int64     `json:"opening_amount"`
-	CashSalesAmount  int64     `json:"cash_sales_amount"`
-	ExpectedAmount   int64     `json:"expected_amount"`
-	DeclaredAmount   int64     `json:"declared_amount"`
-	DifferenceAmount int64     `json:"difference_amount"`
-	SalesCount       int       `json:"sales_count"`
-	PassengerCount   int       `json:"passenger_count"`
-	Currency         string    `json:"currency"`
+	ClosedBy        uuid.UUID `json:"closed_by"`
+	OpeningAmount   int64     `json:"opening_amount"`
+	CashSalesAmount int64     `json:"cash_sales_amount"`
+	// DigitalSalesAmount is the register's Yape/Plin sales: counted apart, never as cash (0 in older events).
+	DigitalSalesAmount int64  `json:"digital_sales_amount"`
+	ExpectedAmount     int64  `json:"expected_amount"`
+	DeclaredAmount     int64  `json:"declared_amount"`
+	DifferenceAmount   int64  `json:"difference_amount"`
+	SalesCount         int    `json:"sales_count"`
+	PassengerCount     int    `json:"passenger_count"`
+	Currency           string `json:"currency"`
 }

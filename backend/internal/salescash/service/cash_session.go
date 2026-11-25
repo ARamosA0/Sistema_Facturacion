@@ -90,13 +90,13 @@ func (s *Service) CloseSession(ctx context.Context, p contracts.Principal, orgID
 			return err
 		}
 		expected := open.OpeningAmount + totals.CashSalesAmount
-		if closed, err = repository.CloseSession(ctx, tx, orgID, sessionID, p.UserID, expected, declared); err != nil {
+		if closed, err = repository.CloseSession(ctx, tx, orgID, sessionID, p.UserID, expected, declared, totals.DigitalSalesAmount); err != nil {
 			return err
 		}
 		e, err := contracts.NewEvent(contracts.EventCashSessionClosed, orgID, sessionID, audit.RequestMetaFrom(ctx).RequestID, contracts.CashSessionClosed{
 			CashSessionID: closed.ID, BusinessDayID: nullable(closed.BusinessDayID), PointOfSaleID: closed.PointOfSaleID, OpenedBy: closed.OpenedBy,
 			OpenedAt: closed.OpenedAt, ClosedAt: *closed.ClosedAt, ClosedBy: p.UserID, OpeningAmount: closed.OpeningAmount,
-			CashSalesAmount: totals.CashSalesAmount, ExpectedAmount: expected, DeclaredAmount: declared,
+			CashSalesAmount: totals.CashSalesAmount, DigitalSalesAmount: totals.DigitalSalesAmount, ExpectedAmount: expected, DeclaredAmount: declared,
 			DifferenceAmount: *closed.DifferenceAmount, SalesCount: totals.SalesCount, PassengerCount: totals.PassengerCount,
 			Currency: closed.Currency,
 		})

@@ -93,3 +93,23 @@ describe("CashPage order", () => {
     expect(screen.getByRole("link", { name: /ir a vender/i })).toHaveAttribute("href", "/sales");
   });
 });
+
+describe("CashPage with Yape/Plin sales", () => {
+  it("shows the Yape/Plin sales apart from the cash in the X stub", async () => {
+    mockApi({
+      "GET /v1/me": { status: 200, body: workerPrincipal },
+      [`GET ${base}/business-days/current`]: { status: 200, body: day },
+      [`GET ${base}/cash-sessions/current`]: { status: 200, body: open },
+      [`POST ${base}/cash-sessions/${open.id}/close`]: { status: 200, body: { ...closed, digital_sales_amount: 9000 } },
+      [`GET ${base}/cash-sessions/${open.id}/report`]: { status: 200, body: { status: "pending", document_id: null } },
+    });
+    const { user } = renderApp("/cash");
+
+    await user.type(await screen.findByLabelText(/efectivo contado/i), "135");
+    await user.type(screen.getByLabelText(/^contraseña$/i), "worker-password-1");
+    await user.click(screen.getByRole("button", { name: /cerrar caja/i }));
+
+    const stub = await screen.findByRole("region", { name: /cierre de caja/i });
+    expect(stub).toHaveTextContent(/yape\/plin.*s\/ 90\.00/i);
+  });
+});

@@ -12,7 +12,7 @@ import (
 )
 
 const sessionColumns = `id, organization_id, point_of_sale_id, opened_by, opening_amount, currency, status, opened_at, closed_at,
-	expected_amount, declared_amount, difference_amount, business_day_id, closed_by`
+	expected_amount, declared_amount, difference_amount, business_day_id, closed_by, digital_sales_amount`
 
 // InsertSession reports a point of sale that already has an open session as a conflict.
 func InsertSession(ctx context.Context, q querier, orgID, posID, dayID, openedBy uuid.UUID, openingAmount int64) (model.CashSession, error) {
@@ -53,23 +53,27 @@ type SessionTotals struct {
 	CashSalesAmount int64
 	SalesCount      int
 	PassengerCount  int
+	// DigitalSalesAmount is the confirmed Yape/Plin sales: no cash comes with them.
+	DigitalSalesAmount int64
 }
 
 func Totals(ctx context.Context, tx pgx.Tx, orgID, id uuid.UUID) (SessionTotals, error) {
 	var t SessionTotals
 	err := tx.QueryRow(ctx, `
 		SELECT (SELECT coalesce(sum(amount), 0) FROM cash_movements WHERE organization_id = $1 AND cash_session_id = $2),
-		       count(*), coalesce(sum(passenger_count), 0)
+		       count(*), coalesce(sum(passenger_count), 0),
+		       coalesce(sum(total_amount) FILTER (WHERE payment_method <> 'cash'), 0)
 		FROM sales WHERE organization_id = $1 AND cash_session_id = $2 AND status = 'confirmed'`, orgID, id).
-		Scan(&t.CashSalesAmount, &t.SalesCount, &t.PassengerCount)
+		Scan(&t.CashSalesAmount, &t.SalesCount, &t.PassengerCount, &t.DigitalSalesAmount)
 	return t, err
 }
 
-func CloseSession(ctx context.Context, tx pgx.Tx, orgID, id, closedBy uuid.UUID, expected, declared int64) (model.CashSession, error) {
+func CloseSession(ctx context.Context, tx pgx.Tx, orgID, id, closedBy uuid.UUID, expected, declared, digital int64) (model.CashSession, error) {
 	rows, _ := tx.Query(ctx, `
 		UPDATE cash_sessions SET status = 'closed', closed_at = now(), closed_by = $5,
-			expected_amount = $3::bigint, declared_amount = $4::bigint, difference_amount = $4::bigint - $3::bigint
-		WHERE organization_id = $1 AND id = $2 RETURNING `+sessionColumns, orgID, id, expected, declared, closedBy)
+			expected_amount = $3::bigint, declared_amount = $4::bigint, difference_amount = $4::bigint - $3::bigint,
+			digital_sales_amount = $6
+		WHERE organization_id = $1 AND id = $2 RETURNING `+sessionColumns, orgID, id, expected, declared, closedBy, digital)
 	return oneSession(rows)
 }
 

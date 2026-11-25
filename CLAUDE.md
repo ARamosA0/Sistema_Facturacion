@@ -40,9 +40,10 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
 - Ola 2 en curso — `docs/superpowers/plans/2026-11-05-integrations-fiscal-subscription-implementation-plan.md`:
   - Tarea 1 completa: credenciales cifradas (`platform/secrets`, clave maestra `INTEGRATIONS_KEY`) y los módulos
     `passengerpayments` y `fiscal` (migración 000019). La API aún no registra adaptadores (`newAPI(..., more...)`).
-  - Tarea 2 en curso: hechas 2a (ventas Yape/Plin pendientes 10 min, `ConfirmPaidSale`, vencimiento en el worker,
-    migración 000020) y 2b (orden de pago y aviso firmado del proveedor en `/v1/webhooks/...`, fuera de la sesión;
-    `passengerpayments/fake` para pruebas; migración 000021). Falta 2c: el monto Yape/Plin aparte en el cierre X.
+  - Tarea 2 completa: ventas Yape/Plin pendientes 10 min (`ConfirmPaidSale`, vencimiento en el worker), orden de
+    pago y aviso firmado del proveedor en `/v1/webhooks/...` fuera de la sesión (`passengerpayments/fake` para
+    pruebas) y el total Yape/Plin aparte en el cierre X (migraciones 000020–000022). Una venta digital es de la caja
+    pero no es efectivo: el esperado suma solo `cash_movements` y las consultas de ventas filtran `status = 'confirmed'`.
   - Las migraciones del plan (000004–000007) ya están ocupadas: usar el siguiente número libre.
 - Contrato HTTP: `api/openapi/v1.yaml` — actualizarlo junto con cualquier cambio de endpoint.
 - Si un cambio altera un requisito, actualizar spec/plan en el mismo commit.

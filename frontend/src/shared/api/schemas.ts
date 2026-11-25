@@ -99,6 +99,8 @@ export const cashSessionSchema = z.object({
   expected_amount: z.int().nullable(),
   declared_amount: z.int().nullable(),
   difference_amount: z.int().nullable(),
+  // The register's Yape/Plin sales, set at close (null while open and in older responses).
+  digital_sales_amount: z.int().nullable().default(null),
 });
 
 export const businessDaySchema = z.object({

@@ -162,3 +162,51 @@ func TestSaleRejectsAnUnknownPaymentMethod(t *testing.T) {
 	body := map[string]any{"cash_session_id": s.ID, "departure_id": w.departure, "passenger_count": 1, "payment_method": "card"}
 	expectError(t, w.expect(w.do(a1, http.MethodPost, w.path("sales"), body, "Idempotency-Key", "k"), http.StatusUnprocessableEntity), "payment_method")
 }
+
+func TestXCloseShowsYapePlinApartFromTheCash(t *testing.T) {
+	w := newWorld(t)
+	a1 := w.signIn("a1@sales.test")
+	s := w.openSession(a1) // S/ 50.00 opening
+	w.expect(w.sell(a1, "cash-1", s.ID, 1), http.StatusCreated)
+	sale := w.sellDigital(a1, "digital-1", s.ID, 2)
+	if err := w.salescash().ConfirmPaidSale(context.Background(), w.org, uuid.MustParse(sale.ID), 9000, "PEN"); err != nil {
+		t.Fatal(err)
+	}
+
+	var closed struct {
+		ExpectedAmount     int64 `json:"expected_amount"`
+		DifferenceAmount   int64 `json:"difference_amount"`
+		DigitalSalesAmount int64 `json:"digital_sales_amount"`
+	}
+	w.expect(w.closeSession(a1, s.ID, 9500), http.StatusOK).decode(t, &closed)
+	if closed.ExpectedAmount != 9500 || closed.DifferenceAmount != 0 || closed.DigitalSalesAmount != 9000 {
+		t.Fatalf("X close = %+v; want S/ 95.00 of cash expected and S/ 90.00 of Yape/Plin apart", closed)
+	}
+	if n := w.count(`SELECT count(*) FROM outbox_events WHERE name = 'cash_session_closed'
+		AND (payload->>'digital_sales_amount')::bigint = 9000 AND (payload->>'sales_count')::int = 2`); n != 1 {
+		t.Fatal("the cash_session_closed event does not carry the Yape/Plin total")
+	}
+}
+
+func TestZCloseCountsOnlyConfirmedSales(t *testing.T) {
+	w := newWorld(t)
+	a1 := w.signIn("a1@sales.test")
+	s := w.openSession(a1)
+	w.sellDigital(a1, "digital-1", s.ID, 2)
+	w.exec(`UPDATE sales SET payment_expires_at = now() - interval '1 second'`)
+	if _, err := w.salescash().ExpirePendingSales(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	w.expect(w.sell(a1, "cash-1", s.ID, 1), http.StatusCreated)
+	w.expect(w.closeSession(a1, s.ID, 9500), http.StatusOK)
+
+	var dayID string
+	if err := w.pool.QueryRow(context.Background(), `SELECT business_day_id FROM cash_sessions WHERE id = $1`, s.ID).Scan(&dayID); err != nil {
+		t.Fatal(err)
+	}
+	w.expect(w.closeDay(a1, dayID), http.StatusOK)
+	if n := w.count(`SELECT count(*) FROM outbox_events WHERE name = 'business_day_closed'
+		AND (payload->'shifts'->0->>'sales_count')::int = 1 AND (payload->'shifts'->0->>'passenger_count')::int = 1`); n != 1 {
+		t.Fatal("the Z counted the expired Yape/Plin sale in its shift")
+	}
+}

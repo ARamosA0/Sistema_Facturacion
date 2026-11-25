@@ -29,6 +29,8 @@ type CashSession struct {
 	BusinessDayID *uuid.UUID `json:"business_day_id"`
 	// The worker who opened it or an owner; nil while open.
 	ClosedBy *uuid.UUID `json:"closed_by"`
+	// Set at close: its Yape/Plin sales, apart from the cash.
+	DigitalSalesAmount *int64 `json:"digital_sales_amount"`
 }
 
 const SessionOpen = "open"

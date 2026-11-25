@@ -59,10 +59,11 @@ func CountOpenSessions(ctx context.Context, tx pgx.Tx, orgID, dayID uuid.UUID) (
 func DayShifts(ctx context.Context, tx pgx.Tx, orgID, dayID uuid.UUID) ([]contracts.CashSessionClosed, error) {
 	rows, _ := tx.Query(ctx, `
 		SELECT s.id, s.business_day_id, s.point_of_sale_id, s.opened_by, s.opened_at, s.closed_at, s.closed_by, s.opening_amount,
-		       s.expected_amount - s.opening_amount, s.expected_amount, s.declared_amount, s.difference_amount,
+		       s.expected_amount - s.opening_amount, coalesce(s.digital_sales_amount, 0),
+		       s.expected_amount, s.declared_amount, s.difference_amount,
 		       count(sa.id)::int, coalesce(sum(sa.passenger_count), 0)::int, s.currency
 		FROM cash_sessions s
-		LEFT JOIN sales sa ON sa.organization_id = s.organization_id AND sa.cash_session_id = s.id
+		LEFT JOIN sales sa ON sa.organization_id = s.organization_id AND sa.cash_session_id = s.id AND sa.status = 'confirmed'
 		WHERE s.organization_id = $1 AND s.business_day_id = $2
 		GROUP BY s.id ORDER BY s.opened_at, s.id`, orgID, dayID)
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[contracts.CashSessionClosed])

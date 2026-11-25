@@ -85,6 +85,7 @@ func CashClosePDF(c contracts.CashSessionClosed) ([]byte, error) {
 		fmt.Sprintf("Ventas: %d (%d pasajeros)", c.SalesCount, c.PassengerCount),
 		"Monto inicial: "+soles(c.OpeningAmount),
 		"Ventas en efectivo: "+soles(c.CashSalesAmount),
+		"Ventas Yape/Plin (no son efectivo): "+soles(c.DigitalSalesAmount),
 		"Efectivo esperado: "+soles(c.ExpectedAmount),
 		"Efectivo declarado: "+soles(c.DeclaredAmount),
 		"Diferencia: "+difference(c.DifferenceAmount),

@@ -146,7 +146,12 @@ git commit -m "feat: add encrypted integration credentials and provider registri
 > `salescash`), una sola vez. Un pago fuera de plazo deja la orden `paid_after_expiry`, auditada, para devolver el
 > dinero. El adaptador simulado `passengerpayments/fake` firma con HMAC-SHA256; la API todavía no registra ninguno.
 > No hecho: `GetStatus` (conciliación de estados dudosos), que llega con el primer proveedor real.
-> Pendiente: 2c (el monto Yape/Plin aparte en el cierre X y su PDF).
+>
+> **Avance — 2c (cierre X), hecho:** el cierre guarda y publica el total Yape/Plin de la caja
+> (`digital_sales_amount`, migración 000022); el talón X y su PDF lo muestran aparte («no es efectivo») y el efectivo
+> esperado no cambia. Se corrigió que los turnos del Z contaran ventas digitales vencidas.
+> No hecho: el total Yape/Plin del día en el PDF del Z (sus filas por salida ya lo incluyen en el total); las
+> pantallas de cobro del trabajador (QR, pendiente/pagado) son de la tarea 6.
 
 - [x] **Step 1: Write failing tests for valid, duplicate, forged and amount-mismatched webhooks**
 
@@ -161,16 +166,16 @@ func TestDuplicateWebhookIsIdempotent(t *testing.T) { /* one movement/event */ }
 Run: `cd backend && go test -tags=integration ./internal/passengerpayments -run 'Test(Valid|Forged|Duplicate)'`  
 Expected: FAIL because orders/webhook processing do not exist.
 
-- [ ] **Step 3: Implement pending digital sales and verified confirmation**
+- [x] **Step 3: Implement pending digital sales and verified confirmation**
 
 Create a pending sale and capacity reservation only while its provider order is live; use expiry/job release on abandonment. Verify the exact signature, event ID, organization credentials, amount and currency before confirmation. Persist raw protected webhook evidence, provider reference and processed event ID before producing `payment_confirmed`/`sale_confirmed`. The fake adapter signs deterministic test payloads; a real adapter is introduced only after its selected provider contract is documented in `docs/adr`.
 
-- [ ] **Step 4: Verify webhook and reconciliation behavior**
+- [x] **Step 4: Verify webhook and reconciliation behavior**
 
 Run: `cd backend && go test -tags=integration ./internal/passengerpayments/... && go test ./...`  
 Expected: PASS; replays and invalid callbacks do not alter cash, capacity or CPE state.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/internal/passengerpayments backend/internal/salescash backend/migrations api/openapi/v1.yaml

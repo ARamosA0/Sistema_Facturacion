@@ -1025,6 +1025,9 @@ components:
         difference_amount: { type: [integer, "null"], description: al cierre; declarado − esperado }
         business_day_id: { type: [string, "null"], format: uuid, description: null en cajas previas a los días operativos }
         closed_by: { type: [string, "null"], format: uuid, description: quien hizo el X (quien la abrió o un propietario) }
+        digital_sales_amount:
+          type: [integer, "null"]
+          description: al cierre; ventas Yape/Plin de la caja en céntimos, aparte del efectivo (no entran al esperado)
     BusinessDay:
       type: object
       properties:

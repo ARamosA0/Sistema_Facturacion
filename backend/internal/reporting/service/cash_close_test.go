@@ -66,3 +66,18 @@ func TestCashReportPDFSaysWhenTheOwnerClosedIt(t *testing.T) {
 		}
 	}
 }
+
+func TestCashClosePDFShowsYapePlinApartFromTheCash(t *testing.T) {
+	doc, err := CashClosePDF(contracts.CashSessionClosed{
+		CashSessionID: uuid.New(), OpenedBy: uuid.New(), Currency: "PEN",
+		CashSalesAmount: 4500, DigitalSalesAmount: 9000, ExpectedAmount: 9500, DeclaredAmount: 9500,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Ventas en efectivo: S/ 45.00", "Ventas Yape/Plin \\(no son efectivo\\): S/ 90.00", "Efectivo esperado: S/ 95.00"} {
+		if !bytes.Contains(doc, []byte(want)) {
+			t.Errorf("the X close PDF lacks %q", want)
+		}
+	}
+}

@@ -120,6 +120,11 @@ function CloseSummary({ session }: { session: CashSession }) {
         <p className="stub-row">
           <span>Efectivo declarado:</span> <span>{formatSoles(session.declared_amount ?? 0)}</span>
         </p>
+        {!!session.digital_sales_amount && (
+          <p className="stub-row">
+            <span>Yape/Plin (no es efectivo):</span> <span>{formatSoles(session.digital_sales_amount)}</span>
+          </p>
+        )}
         <p className="stub-row">
           <span>Diferencia:</span>{" "}
           <strong className={(session.difference_amount ?? 0) < 0 ? "short" : undefined}>
