@@ -30,6 +30,7 @@ test("worker sells remaining capacity then closes a cash session", async ({ page
   const destination = `Ica ${id}`;
 
   await signIn(page, adminEmail, adminPassword);
+  await page.getByRole("button", { name: /nueva organización/i }).click();
   await page.getByLabel(/razón social/i).fill(`E2E Caja ${id}`);
   await page.getByLabel(/correo del propietario/i).fill(ownerEmail);
   await page.getByLabel(/contraseña del propietario/i).fill(password);

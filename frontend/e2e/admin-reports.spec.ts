@@ -15,6 +15,7 @@ test("admin confirms its password to read an organization's business days", asyn
   await page.getByLabel(/^contraseña$/i).fill(adminPassword);
   await page.getByRole("button", { name: /ingresar/i }).click();
   await expect(page).toHaveURL(/\/organizations$/);
+  await page.getByRole("button", { name: /nueva organización/i }).click();
   await page.getByLabel(/razón social/i).fill(orgName);
   await page.getByLabel(/correo del propietario/i).fill(`owner-${id}@e2e.test`);
   await page.getByLabel(/contraseña del propietario/i).fill("e2e-password-123");

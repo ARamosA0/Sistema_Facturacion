@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { Link } from "react-router";
 import { z } from "zod";
 import { api, errorMessage } from "../../shared/api/client";
-import { useOrganizationId } from "../../shared/auth/session";
+import { useOrganizationId, usePrincipal } from "../../shared/auth/session";
 import { SelectField, TextField } from "../../shared/ui/fields";
 import { Panel } from "../../shared/ui/Panel";
 import { ProfileFields, displayName, emptyProfile, profileSchema, statusLabel } from "./ProfileFields";
@@ -47,6 +47,7 @@ export function WorkersPage() {
   const noPoints = points.data?.length === 0;
   const pointName = new Map(points.data?.map((p) => [p.id, p.name]));
   const workers = users.data?.filter((u) => u.role === "worker");
+  const linked = usePrincipal().role === "owner"; // a worker's page is the owner's route; the admin reads the list
 
   return (
     <section className="split">
@@ -94,7 +95,7 @@ export function WorkersPage() {
                 {workers.map((u) => (
                   <tr key={u.id} className={u.id === create.data?.id ? "fresh" : undefined}>
                     <td>
-                      <Link to={`/workers/${u.id}`}>{displayName(u)}</Link>
+                      {linked ? <Link to={`/workers/${u.id}`}>{displayName(u)}</Link> : displayName(u)}
                     </td>
                     <td data-label="Punto de venta">{(u.point_of_sale_id && pointName.get(u.point_of_sale_id)) ?? "—"}</td>
                     <td data-label="Correo">{u.email}</td>

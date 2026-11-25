@@ -31,6 +31,7 @@ describe("OrganizationAdminPage", () => {
     expect(await screen.findByText(/cambios guardados/i)).toBeVisible();
     expect(calls.find((c) => c.method === "PATCH")?.body).toMatchObject({ legal_name: "Transportes Demo S.A.C.", tax_id: "20123456789" });
 
+    await user.click(screen.getByRole("button", { name: /nuevo propietario/i }));
     const form = screen.getByRole("form", { name: /nuevo propietario/i });
     await user.type(within(form).getByLabelText(/^correo$/i), "eva@demo.test");
     await user.type(within(form).getByLabelText(/^contraseña$/i), "owner-password-1");

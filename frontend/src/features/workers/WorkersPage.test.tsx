@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { mockApi } from "../../test/api";
-import { ORG_ID, POS_B, ownerPrincipal, posA, posB } from "../../test/fixtures";
+import { ORG_ID, POS_B, adminPrincipal, ownerPrincipal, posA, posB } from "../../test/fixtures";
 import { renderApp, useTestCleanup } from "../../test/render";
 import { worker } from "./fixtures";
 
@@ -176,3 +176,17 @@ describe("WorkersPage list", () => {
 });
 
 const ownerUser = { ...worker, id: "01a20917-b000-7000-8000-000000000001", email: "owner@demo.test", role: "owner", point_of_sale_id: null };
+
+describe("WorkersPage for the admin", () => {
+  it("lists an organization's workers without linking to the owner's worker page", async () => {
+    mockApi({
+      "GET /v1/me": { status: 200, body: adminPrincipal },
+      [listPath]: { status: 200, body: [posA] },
+      [`GET /v1/organizations/${ORG_ID}/users`]: { status: 200, body: [worker] },
+    });
+    renderApp(`/organizations/${ORG_ID}/workers`);
+
+    const row = await screen.findByRole("row", { name: /ana quispe/i });
+    expect(within(row).queryByRole("link")).toBeNull(); // /workers/:id is the owner's route
+  });
+});

@@ -39,6 +39,7 @@ describe("OrganizationsPage (admin)", () => {
     });
     const { user } = renderApp("/organizations");
 
+    await user.click(await screen.findByRole("button", { name: /nueva organización/i }));
     await user.type(await screen.findByLabelText(/razón social/i), "Nuevo SAC");
     await user.type(screen.getByLabelText(/ruc/i), "20999999999");
     await user.type(screen.getByLabelText(/correo del propietario/i), "owner@nuevo.test");
@@ -61,6 +62,7 @@ describe("OrganizationsPage (admin)", () => {
     });
     const { user } = renderApp("/organizations");
 
+    await user.click(await screen.findByRole("button", { name: /nueva organización/i }));
     await user.type(await screen.findByLabelText(/razón social/i), "Nuevo SAC");
     await user.type(screen.getByLabelText(/ruc/i), "123");
     await user.type(screen.getByLabelText(/correo del propietario/i), "owner@nuevo.test");

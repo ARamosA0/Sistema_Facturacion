@@ -27,6 +27,7 @@ test("admin onboards an organization, its owner creates a worker, the worker rea
 
   await signIn(page, adminEmail, adminPassword);
   await expect(page).toHaveURL(/\/organizations$/);
+  await page.getByRole("button", { name: /nueva organización/i }).click();
   await page.getByLabel(/razón social/i).fill(orgName);
   await page.getByLabel(/correo del propietario/i).fill(ownerEmail);
   await page.getByLabel(/contraseña del propietario/i).fill(password);
