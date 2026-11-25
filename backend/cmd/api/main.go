@@ -17,10 +17,15 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	fiscalhandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/fiscal/handler"
+	fiscalservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/fiscal/service"
 	identityhandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/handler"
 	identityservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/identity/service"
+	paymentshandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/passengerpayments/handler"
+	paymentsservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/passengerpayments/service"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/config"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/db"
+	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/secrets"
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/storage"
 	reportinghandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/reporting/handler"
 	reportingservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/reporting/service"
@@ -77,9 +82,24 @@ func main() {
 		return
 	}
 
+	key, err := config.IntegrationsKey()
+	if err != nil {
+		logger.Error("invalid configuration", "error", err)
+		os.Exit(1)
+	}
+	env, err := secrets.NewEnvelope([]byte(key.Reveal()))
+	if err != nil {
+		logger.Error("invalid configuration", "error", err)
+		os.Exit(1)
+	}
+	// No provider adapters yet: each is registered once its provider is selected
+	// and certified (docs/adr). Until then configuring one answers 422 on "provider".
 	srv := &http.Server{
-		Addr:              cfg.HTTPAddr,
-		Handler:           newAPI(pool, store),
+		Addr: cfg.HTTPAddr,
+		Handler: newAPI(pool, store,
+			paymentshandler.New(paymentsservice.New(pool, env, nil)).Routes,
+			fiscalhandler.New(fiscalservice.New(pool, env, nil)).Routes,
+		),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -102,17 +122,18 @@ func main() {
 }
 
 // newAPI wires every module on one pool. identity mounts the other modules'
-// routes under /organizations/{orgID}, behind its session and tenant checks.
-func newAPI(pool *pgxpool.Pool, store reportingservice.Storage) http.Handler {
+// routes under /organizations/{orgID}, behind its session and tenant checks;
+// more adds the routes of modules built outside (the integrations, which need the master key).
+func newAPI(pool *pgxpool.Pool, store reportingservice.Storage, more ...func(chi.Router)) http.Handler {
 	transportSvc := transportservice.New(pool)
 	salescashSvc := salescashservice.New(pool, transportSvc)
 	identitySvc := identityservice.New(pool)
 	identitySvc.CashRegisters = salescashSvc
-	return newRouter(identityhandler.New(identitySvc,
+	return newRouter(identityhandler.New(identitySvc, append([]func(chi.Router){
 		transporthandler.New(transportSvc).Routes,
 		salescashhandler.New(salescashSvc).Routes,
 		reportinghandler.New(reportingservice.New(pool), reportingservice.NewDocuments(pool, store)).Routes,
-	).Routes)
+	}, more...)...).Routes)
 }
 
 // newRouter builds the HTTP router; each v1 function mounts a module's routes.

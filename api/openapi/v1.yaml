@@ -451,6 +451,74 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: "`conflict`: el DNI ya es de otro conductor de la organización" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
+  /organizations/{orgID}/passenger-payment-providers/{provider}:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: provider, in: path, required: true, description: Nombre de un adaptador registrado, schema: { type: string } }
+    put:
+      summary: >
+        Configura la cuenta de comercio Yape/Plin de la organización (`point_of_sale_id` null) o la propia de un punto
+        de venta (solo owner; auditado). Las credenciales se guardan cifradas y ninguna respuesta las devuelve; sin
+        `credentials` se conservan las guardadas. Un punto cobra con su cuenta habilitada o, si no tiene, con la de la
+        organización.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [enabled]
+              properties:
+                point_of_sale_id: { type: string, format: uuid, nullable: true }
+                enabled: { type: boolean }
+                credentials:
+                  type: object
+                  description: Objeto propio del adaptador; obligatorio la primera vez
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/PassengerPaymentProvider" } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "`conflict`: ya hay otro proveedor habilitado para ese punto (o para la organización)" }
+        "422":
+          description: >
+            `validation_failed` en `provider` (sin adaptador registrado), `credentials` (faltan la primera vez, no son
+            un objeto o el adaptador las rechaza) o `point_of_sale_id` (no es de la organización)
+  /organizations/{orgID}/fiscal-issuers/{provider}:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: provider, in: path, required: true, description: Nombre de un adaptador registrado (SUNAT, PSE u OSE), schema: { type: string } }
+    put:
+      summary: >
+        Configura un emisor de CPE de la organización: si está habilitado y su prioridad (1 se intenta primero) (solo
+        owner; auditado). Las credenciales se guardan cifradas y ninguna respuesta las devuelve; sin `credentials` se
+        conservan las guardadas (para reordenar).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [enabled, priority]
+              properties:
+                enabled: { type: boolean }
+                priority: { type: integer, minimum: 1, maximum: 100 }
+                credentials:
+                  type: object
+                  description: Objeto propio del adaptador; obligatorio la primera vez
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/FiscalIssuer" } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422":
+          description: "`validation_failed` en `provider` (sin adaptador registrado), `priority` o `credentials`"
   /organizations/{orgID}/departures/{departureID}/drivers:
     parameters:
       - { $ref: "#/components/parameters/orgID" }
@@ -838,6 +906,24 @@ components:
         capacity: { type: integer }
         sold_count: { type: integer, description: "cupos vendidos; disponibles = capacity - sold_count" }
         status: { type: string, enum: [scheduled, cancelled] }
+    PassengerPaymentProvider:
+      type: object
+      description: Una cuenta de comercio configurada; nunca sus credenciales
+      required: [provider, point_of_sale_id, enabled, updated_at]
+      properties:
+        provider: { type: string }
+        point_of_sale_id: { type: string, format: uuid, nullable: true, description: null para la cuenta de la organización }
+        enabled: { type: boolean }
+        updated_at: { type: string, format: date-time }
+    FiscalIssuer:
+      type: object
+      description: Un emisor de CPE configurado; nunca sus credenciales
+      required: [provider, enabled, priority, updated_at]
+      properties:
+        provider: { type: string }
+        enabled: { type: boolean }
+        priority: { type: integer }
+        updated_at: { type: string, format: date-time }
     DriverInput:
       type: object
       additionalProperties: false

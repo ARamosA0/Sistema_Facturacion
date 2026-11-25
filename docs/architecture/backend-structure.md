@@ -18,6 +18,8 @@ backend/
 │   ├── transport/       módulo: rutas, salidas, cupos, conductores
 │   ├── salescash/       módulo: día operativo, caja, ventas, cierres X y Z
 │   ├── reporting/       módulo: reportes y PDF de cierres
+│   ├── passengerpayments/  módulo: cuentas de comercio Yape/Plin (Ola 2)
+│   ├── fiscal/          módulo: emisores de CPE y su orden (Ola 2)
 │   └── boundaries_test.go   verifica que ningún módulo importe a otro
 ├── migrations/          cambios de la base de datos, numerados
 ├── Dockerfile
@@ -60,6 +62,7 @@ Piezas técnicas que usan todos los módulos. No saben nada de ventas ni de tran
 | `httpx/` | leer cuerpos JSON y responder errores con el mismo formato en todos los módulos |
 | `outbox/` | guardar eventos junto con el cambio y entregarlos después (al menos una vez; `FirstDelivery` evita procesar dos veces el mismo) |
 | `pdf/` | generar los PDF de una página de los cierres |
+| `secrets/` | guardar credenciales de integración cifradas (una clave por secreto, envuelta por la clave maestra `INTEGRATIONS_KEY`); nunca se imprimen ni se devuelven |
 | `storage/` | guardar archivos en S3 y crear enlaces de descarga firmados |
 
 ## Un módulo por dentro
@@ -102,6 +105,8 @@ base de datos (se corren con `-tags=integration`).
 | `transport` | rutas, salidas, reservas de cupos, conductores | programar una salida, asignar conductores |
 | `salescash` | días operativos, cajas, ventas, movimientos de caja | abrir caja, vender, cierre X, cierre Z |
 | `reporting` | proyecciones para reportes y documentos de cierre | reporte diario, cajas del día, PDF de X y Z |
+| `passengerpayments` | la cuenta de comercio con que cobra cada punto (la suya o la de la organización) | configurar credenciales, elegir el adaptador de un punto |
+| `fiscal` | los emisores de CPE de la organización y su orden | configurar credenciales y prioridad, listar los emisores a intentar |
 
 `identity` también monta las rutas de los demás bajo `/v1/organizations/{orgID}`, después de comprobar la sesión
 y el acceso a la organización. `reporting` no lee tablas de otros módulos: arma sus tablas con los eventos que

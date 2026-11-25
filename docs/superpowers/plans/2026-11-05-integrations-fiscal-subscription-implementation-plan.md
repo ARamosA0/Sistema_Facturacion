@@ -69,28 +69,45 @@ Estas puertas no impiden implementar fábricas, simuladores y pruebas. Sí impid
 - Produces `subscription.GatewayFactory.For(method subscription.PaymentMethod) (subscription.Gateway, error)`.
 - Produces owner-only endpoints `PUT /v1/passenger-payment-providers/{provider}` and `PUT /v1/fiscal-issuers/{provider}` that write credential payloads into `secrets.Store` and return only provider status/reference metadata.
 
-- [ ] **Step 1: Write failing tests for encryption, secret redaction and provider registration**
+> **Hecho (2026-11-25), adaptado al código actual:**
+> - `internal/platform/secrets` (`envelope.go`, `store.go`): AES-256-GCM con una clave de datos por secreto, envuelta
+>   por la clave maestra `INTEGRATIONS_KEY` (32 bytes en base64; solo la lee la API, aparte de `config.Load`). La
+>   referencia (organización + nombre) va atada al cifrado. El almacén escribe en la misma transacción que la
+>   configuración que lo nombra.
+> - Módulos `passengerpayments` y `fiscal` con la estructura `model/repository/service/handler`; migración
+>   `000019_integration_credentials` (las del plan ya estaban ocupadas).
+> - Endpoints bajo `/v1/organizations/{orgID}`: `PUT .../passenger-payment-providers/{provider}` (cuenta de la
+>   organización o de un punto; el punto usa la suya habilitada o la de la organización, como pide la spec) y
+>   `PUT .../fiscal-issuers/{provider}` (habilitado y prioridad). Solo el propietario; auditados sin credenciales.
+>   Sin `credentials` se conservan las guardadas, para reordenar o deshabilitar.
+> - `ProviderFor(org, punto)` e `IssuersFor(org)` (las fábricas del plan) rechazan un adaptador no registrado en
+>   vez de saltarlo.
+> - No hecho: el registro de pasarelas de suscripción pasa a la tarea 6, donde existe la primera; `fake_store.go`
+>   no hizo falta (las pruebas usan PostgreSQL). La API no registra adaptadores todavía: configurar uno responde
+>   422 en `provider` hasta que llegue el primero (tarea 2 y tarea 4).
+
+- [x] **Step 1: Write failing tests for encryption, secret redaction and provider registration**
 
 ```go
 func TestSecretStoreRoundTripsWithoutLoggingPlaintext(t *testing.T) { /* log lacks secret */ }
 func TestIssuerFactoryReturnsOnlyEnabledProvidersInConfiguredOrder(t *testing.T) { /* deterministic order */ }
 ```
 
-- [ ] **Step 2: Run platform and registry tests**
+- [x] **Step 2: Run platform and registry tests**
 
 Run: `cd backend && go test ./internal/platform/secrets ./internal/passengerpayments ./internal/fiscal ./internal/subscription`  
 Expected: FAIL because the store and factories do not exist.
 
-- [ ] **Step 3: Implement secret references and adapter registries**
+- [x] **Step 3: Implement secret references and adapter registries**
 
 Persist encrypted payloads locally with a development key only; store a reference in domain tables. Production wiring will resolve the same references from Secrets Manager using task IAM roles. Registries accept named adapters and reject unknown/disabled names without falling back silently. The owner credential endpoints record an audit event and accept secrets only over authenticated TLS; the frontend receives only provider label/status, never a credential.
 
-- [ ] **Step 4: Verify no credential is rendered or logged**
+- [x] **Step 4: Verify no credential is rendered or logged**
 
 Run: `cd backend && go test ./internal/platform/secrets ./internal/passengerpayments ./internal/fiscal ./internal/subscription && rg -n '(secret|token|password)' .env.example frontend/src`  
 Expected: tests PASS; search returns names/placeholders only.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/internal/platform/secrets backend/internal/passengerpayments backend/internal/fiscal backend/internal/subscription

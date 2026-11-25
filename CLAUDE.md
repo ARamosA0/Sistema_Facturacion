@@ -37,7 +37,10 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
 - Ola 1.7 completa (`2026-11-24-ux-restructure-plan.md`): reestructuración de la experiencia con los estilos de la 1.6.
   El trabajador vende desde `/sales` y abre ahí el día y la caja; el propietario entra a `/today` (Hoy); el
   propietario y el admin tienen barra lateral; altas y ediciones se abren en un panel junto a su lista.
-- Siguiente: Ola 2 — `docs/superpowers/plans/2026-11-05-integrations-fiscal-subscription-implementation-plan.md`.
+- Ola 2 en curso — `docs/superpowers/plans/2026-11-05-integrations-fiscal-subscription-implementation-plan.md`:
+  - Tarea 1 completa: credenciales cifradas (`platform/secrets`, clave maestra `INTEGRATIONS_KEY`) y los módulos
+    `passengerpayments` y `fiscal` (migración 000019). La API aún no registra adaptadores (`newAPI(..., more...)`).
+  - Las migraciones del plan (000004–000007) ya están ocupadas: usar el siguiente número libre.
 - Contrato HTTP: `api/openapi/v1.yaml` — actualizarlo junto con cualquier cambio de endpoint.
 - Si un cambio altera un requisito, actualizar spec/plan en el mismo commit.
 
@@ -98,6 +101,8 @@ Puertos ligados solo a 127.0.0.1.
 - **Auditoría:** las acciones sensibles se registran con `audit.NewService(tx).Record(...)` **en la misma
   transacción** que el cambio (`Service.inTx`). Nunca incluir contraseñas, hashes ni credenciales en `Before/After`.
   `audit_events` es append-only por triggers.
+- **Credenciales de integración** (cobros, CPE): se guardan con `platform/secrets` en la misma transacción que su
+  configuración; ninguna respuesta, log ni evento de auditoría las lleva (solo `credentials_replaced`).
 - **Secretos:** valores sensibles de config usan `config.Secret` (redactado en fmt/slog/JSON; `.Reveal()` solo
   donde se necesita). Los errores nombran la variable, nunca su valor. No loguear tokens ni contraseñas.
 - **Sesiones:** cookie opaca `sf_session` (HttpOnly, Secure, SameSite=Lax); en BD solo el SHA-256.
