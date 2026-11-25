@@ -247,6 +247,7 @@ export type CashSession = z.infer<typeof cashSessionSchema>;
 export type BusinessDay = z.infer<typeof businessDaySchema>;
 export type BusinessDayClose = z.infer<typeof businessDayCloseSchema>;
 export type BusinessDaySummary = z.infer<typeof businessDaySummarySchema>;
+export type BusinessDayTotal = z.infer<typeof businessDayTotalSchema>;
 export type DailySalesRow = z.output<typeof dailySalesReportSchema>["rows"][number];
 export type CashSessionSummary = z.infer<typeof cashSessionSummarySchema>;
 export type Driver = z.infer<typeof driverSchema>;

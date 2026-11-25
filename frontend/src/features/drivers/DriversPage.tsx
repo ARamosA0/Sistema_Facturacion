@@ -7,6 +7,7 @@ import { api, errorMessage, type DriverInput } from "../../shared/api/client";
 import { type Driver, licenseCategories } from "../../shared/api/schemas";
 import { useOrganizationId } from "../../shared/auth/session";
 import { SelectField, TextField } from "../../shared/ui/fields";
+import { Panel } from "../../shared/ui/Panel";
 import { ProfileFields, emptyProfile, profileSchema, profileValues, statusLabel } from "../workers/ProfileFields";
 
 const schema = profileSchema.extend({
@@ -33,7 +34,9 @@ export function DriversPage() {
   const client = useQueryClient();
   const key = ["organizations", orgId, "drivers"];
   const drivers = useQuery({ queryKey: key, queryFn: () => api.listDrivers(orgId) });
-  const [editing, setEditing] = useState<Driver | null>(null);
+  // The panel holds the new driver's form or one driver's, to edit.
+  const [panel, setPanel] = useState<"new" | Driver | null>(null);
+  const editing = panel === "new" ? null : panel;
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: empty });
   const refresh = () => client.invalidateQueries({ queryKey: key });
   const save = useMutation({
@@ -44,7 +47,7 @@ export function DriversPage() {
       return api.updateDriver(orgId, editing.id, { ...v, active });
     },
     onSuccess: () => {
-      setEditing(null);
+      setPanel(null);
       form.reset(empty);
       return refresh();
     },
@@ -53,94 +56,100 @@ export function DriversPage() {
     mutationFn: (d: Driver) => api.updateDriver(orgId, d.id, { ...fields(d), active: !d.active }),
     onSuccess: refresh,
   });
-  const edit = (d: Driver) => {
-    setEditing(d);
+  const open = (d: Driver | "new") => {
+    setPanel(d);
     save.reset();
-    form.reset({ ...profileValues(d), license_number: d.license_number, license_category: d.license_category, license_expires_on: d.license_expires_on });
+    form.reset(
+      d === "new"
+        ? empty
+        : { ...profileValues(d), license_number: d.license_number, license_category: d.license_category, license_expires_on: d.license_expires_on },
+    );
   };
+  const count = drivers.data?.length ?? 0;
   const errors = form.formState.errors;
 
   return (
-    <section>
-      <h1>Conductores</h1>
-      {drivers.isPending && <p className="muted">Cargando…</p>}
-      {drivers.isError && <p role="alert" className="form-error">{errorMessage(drivers.error)}</p>}
-      {toggle.isError && <p role="alert" className="form-error">{errorMessage(toggle.error)}</p>}
-      {drivers.data?.length === 0 && <p className="muted">Aún no hay conductores.</p>}
-      {!!drivers.data?.length && (
-        <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Nombre</th>
-              <th scope="col">DNI</th>
-              <th scope="col">Licencia</th>
-              <th scope="col">Vence</th>
-              <th scope="col">Teléfono</th>
-              <th scope="col">Estado</th>
-              <th scope="col">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {drivers.data.map((d) => (
-              <tr key={d.id}>
-                <td>{`${d.first_name} ${d.last_name}`}</td>
-                <td>{d.dni}</td>
-                <td>{`${d.license_number} · ${d.license_category}`}</td>
-                <td>{d.license_expires_on}</td>
-                <td>{d.phone}</td>
-                <td>{statusLabel(d.active ? "active" : "inactive")}</td>
-                <td>
-                  <button type="button" className="secondary" onClick={() => edit(d)}>
-                    Editar
-                  </button>{" "}
-                  <button type="button" className="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(d)}>
-                    {d.active ? "Desactivar" : "Activar"}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <section className="split">
+      <div>
+        <div className="page-head">
+          <h1>Conductores</h1>
+          {count > 0 && <p className="muted">{count === 1 ? "1 conductor" : `${count} conductores`}</p>}
+          <button type="button" aria-expanded={panel === "new"} onClick={() => open("new")}>
+            Nuevo conductor
+          </button>
         </div>
-      )}
-
-      <form noValidate className="card fields-2" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
-
-        <h2>{editing ? `Editar a ${editing.first_name} ${editing.last_name}` : "Nuevo conductor"}</h2>
-        <ProfileFields register={form.register} errors={errors} />
-        <TextField label="Número de licencia" autoComplete="off" error={errors.license_number?.message} {...form.register("license_number")} />
-        <SelectField label="Categoría de licencia" error={errors.license_category?.message} {...form.register("license_category")}>
-          <option value="">Selecciona…</option>
-          {licenseCategories.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </SelectField>
-        <TextField label="Vencimiento de la licencia" type="date" error={errors.license_expires_on?.message} {...form.register("license_expires_on")} />
-        {save.isError && (
-          <p role="alert" className="form-error">
-            {errorMessage(save.error, { conflict: "Ya existe un conductor con ese DNI." })}
-          </p>
+        {drivers.isPending && <p className="muted">Cargando…</p>}
+        {drivers.isError && <p role="alert" className="form-error">{errorMessage(drivers.error)}</p>}
+        {toggle.isError && <p role="alert" className="form-error">{errorMessage(toggle.error)}</p>}
+        {drivers.data?.length === 0 && <p className="muted">Aún no hay conductores.</p>}
+        {!!drivers.data?.length && (
+          <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Nombre</th>
+                <th scope="col">DNI</th>
+                <th scope="col">Licencia</th>
+                <th scope="col">Vence</th>
+                <th scope="col">Teléfono</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {drivers.data.map((d) => (
+                <tr key={d.id}>
+                  <td>{`${d.first_name} ${d.last_name}`}</td>
+                  <td>{d.dni}</td>
+                  <td>{`${d.license_number} · ${d.license_category}`}</td>
+                  <td>{d.license_expires_on}</td>
+                  <td>{d.phone}</td>
+                  <td>{statusLabel(d.active ? "active" : "inactive")}</td>
+                  <td>
+                    <button type="button" className="secondary" aria-expanded={editing?.id === d.id} onClick={() => open(d)}>
+                      Editar
+                    </button>{" "}
+                    <button type="button" className="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(d)}>
+                      {d.active ? "Desactivar" : "Activar"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          </div>
         )}
-        <button type="submit" disabled={save.isPending}>
-          {editing ? "Guardar cambios" : "Registrar conductor"}
-        </button>
-        {editing && (
-          <>
-            {" "}
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => {
-                setEditing(null);
-                form.reset(empty);
-              }}
-            >
-              Cancelar
+
+      </div>
+
+      {panel && (
+        <Panel
+          key={editing?.id ?? "new"}
+          label={editing ? `Editar a ${editing.first_name} ${editing.last_name}` : "Nuevo conductor"}
+          onClose={() => setPanel(null)}
+        >
+          <form noValidate onSubmit={form.handleSubmit((v) => save.mutate(v))}>
+            <h2>{editing ? `Editar a ${editing.first_name} ${editing.last_name}` : "Nuevo conductor"}</h2>
+            <ProfileFields register={form.register} errors={errors} />
+            <TextField label="Número de licencia" autoComplete="off" error={errors.license_number?.message} {...form.register("license_number")} />
+            <SelectField label="Categoría de licencia" error={errors.license_category?.message} {...form.register("license_category")}>
+              <option value="">Selecciona…</option>
+              {licenseCategories.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </SelectField>
+            <TextField label="Vencimiento de la licencia" type="date" error={errors.license_expires_on?.message} {...form.register("license_expires_on")} />
+            {save.isError && (
+              <p role="alert" className="form-error">
+                {errorMessage(save.error, { conflict: "Ya existe un conductor con ese DNI." })}
+              </p>
+            )}
+            <button type="submit" disabled={save.isPending}>
+              {editing ? "Guardar cambios" : "Registrar conductor"}
             </button>
-          </>
-        )}
-      </form>
+          </form>
+        </Panel>
+      )}
     </section>
   );
 }

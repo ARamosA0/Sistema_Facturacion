@@ -12,6 +12,8 @@ describe("SignInPage", () => {
       "GET /v1/me": unauthenticated,
       "POST /v1/auth/sign-in": { status: 200, body: ownerPrincipal },
       [`GET /v1/organizations/${ORG_ID}`]: { status: 200, body: organization },
+      [`GET /v1/organizations/${ORG_ID}/points-of-sale`]: { status: 200, body: [posA] },
+      [`GET /v1/organizations/${ORG_ID}/reports/business-days`]: { status: 200, body: [] },
     });
     const { router, user } = renderApp("/sign-in");
 
@@ -19,9 +21,9 @@ describe("SignInPage", () => {
     await user.type(screen.getByLabelText(/^contraseña$/i), "owner-password-1");
     await user.click(screen.getByRole("button", { name: /ingresar/i }));
 
-    expect(await screen.findByRole("heading", { name: /^organización$/i })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: /^hoy$/i })).toBeVisible();
     expect(await screen.findByText("Transportes Demo SAC")).toBeVisible();
-    expect(router.state.location.pathname).toBe("/organization");
+    expect(router.state.location.pathname).toBe("/today");
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({
       email: "owner@demo.test",
       password: "owner-password-1",

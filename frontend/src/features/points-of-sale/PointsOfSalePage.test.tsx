@@ -16,6 +16,7 @@ describe("PointsOfSalePage", () => {
     const { user } = renderApp("/points-of-sale");
 
     expect(await screen.findByText("Agencia Lima")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /nuevo punto de venta/i }));
     await user.type(screen.getByLabelText(/^nombre$/i), "Agencia Norte");
     await user.click(screen.getByRole("button", { name: /crear punto de venta/i }));
 

@@ -69,7 +69,7 @@ export function landingFor(role: Role): string {
     case "admin":
       return "/organizations";
     case "owner":
-      return "/organization";
+      return "/today";
     case "worker":
       return "/sales";
   }

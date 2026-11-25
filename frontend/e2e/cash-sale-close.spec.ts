@@ -40,10 +40,12 @@ test("worker sells remaining capacity then closes a cash session", async ({ page
   // The owner sets up an agency, its worker and a departure with two seats.
   await signIn(page, ownerEmail, password);
   await nav(page, /^puntos de venta$/i).click();
+  await page.getByRole("button", { name: /nuevo punto de venta/i }).click();
   await page.getByLabel(/^nombre$/i).fill("Agencia E2E");
   await page.getByRole("button", { name: /crear punto de venta/i }).click();
   await expect(page.getByRole("cell", { name: "Agencia E2E" })).toBeVisible();
   await nav(page, /^trabajadores$/i).click();
+  await page.getByRole("button", { name: /nuevo trabajador/i }).click();
   await page.getByLabel(/^correo$/i).fill(workerEmail);
   await page.getByLabel(/^contraseña$/i).fill(password);
   await page.getByLabel(/punto de venta/i).selectOption({ label: "Agencia E2E" });
@@ -54,6 +56,7 @@ test("worker sells remaining capacity then closes a cash session", async ({ page
   await page.getByRole("button", { name: /crear trabajador/i }).click();
   await expect(page.getByRole("status")).toContainText(workerEmail);
   await nav(page, /^rutas$/i).click();
+  await page.getByRole("button", { name: /nueva ruta/i }).click();
   await page.getByLabel(/^origen$/i).fill("Lima");
   await page.getByLabel(/^destino$/i).fill(destination);
   await page.getByRole("button", { name: /crear ruta/i }).click();

@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { mockApi } from "../../test/api";
 import { ORG_ID, organization, ownerPrincipal } from "../../test/fixtures";
@@ -26,7 +26,7 @@ describe("OrganizationPage", () => {
     });
     const { user } = renderApp("/organization");
 
-    expect(await screen.findByText("Transportes Demo SAC")).toBeVisible();
+    expect(await within(await screen.findByRole("main")).findByText("Transportes Demo SAC")).toBeVisible();
     expect(screen.getByText("20123456789")).toBeVisible();
     expect(screen.queryByLabelText(/razón social/i)).toBeNull();
     expect(screen.queryByLabelText(/^ruc$/i)).toBeNull();

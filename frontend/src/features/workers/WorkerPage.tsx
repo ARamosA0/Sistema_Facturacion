@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useParams } from "react-router";
 import { z } from "zod";
@@ -36,9 +37,13 @@ export function WorkerPage() {
       return refresh();
     },
   });
+  const [confirming, setConfirming] = useState(false); // taking the access away closes its sessions: ask first
   const status = useMutation({
     mutationFn: (active: boolean) => (active ? api.reactivateUser(orgId, userId) : api.deactivateUser(orgId, userId)),
-    onSuccess: refresh,
+    onSuccess: () => {
+      setConfirming(false);
+      return refresh();
+    },
   });
 
   return (
@@ -98,14 +103,26 @@ export function WorkerPage() {
           <div className="card">
             <h2>Acceso</h2>
             {status.isError && <p role="alert" className="form-error">{errorMessage(status.error)}</p>}
-            {w.status === "active" ? (
+            {w.status === "active" && confirming && (
+              <>
+                <p>¿Dar de baja a {displayName(w)}? Se cerrarán sus sesiones y no podrá ingresar.</p>
+                <button type="button" disabled={status.isPending} onClick={() => status.mutate(false)}>
+                  Confirmar baja
+                </button>{" "}
+                <button type="button" className="quiet" onClick={() => setConfirming(false)}>
+                  Cancelar
+                </button>
+              </>
+            )}
+            {w.status === "active" && !confirming && (
               <>
                 <p className="muted">Dar de baja cierra sus sesiones y le impide ingresar.</p>
-                <button type="button" className="secondary" disabled={status.isPending} onClick={() => status.mutate(false)}>
+                <button type="button" className="secondary" onClick={() => setConfirming(true)}>
                   Dar de baja
                 </button>
               </>
-            ) : (
+            )}
+            {w.status !== "active" && (
               <button type="button" disabled={status.isPending} onClick={() => status.mutate(true)}>
                 Reactivar
               </button>

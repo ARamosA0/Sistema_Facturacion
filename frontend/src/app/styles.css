@@ -188,6 +188,7 @@ a:hover {
   margin-right: var(--space-2);
 }
 .content {
+  width: 100%; /* a grid item with auto margins would shrink to its content */
   max-width: 80rem;
   margin: 0 auto;
   padding: var(--space-6) var(--space-6) var(--space-7);
@@ -209,9 +210,17 @@ a:hover {
 .page-head p {
   margin: 0;
 }
-.page-head > button {
+.page-head > button,
+.page-head > .end {
   margin-left: auto;
   align-self: center;
+}
+.figure {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  margin-left: var(--space-2);
 }
 
 /* Sign-in: one sheet on the paper. */
@@ -452,8 +461,19 @@ a.button:hover {
   font-weight: 600;
   line-height: 1.5;
 }
+.badge {
+  color: var(--ink);
+}
+.badge.muted {
+  color: var(--muted);
+}
 .topbar .badge {
   color: var(--sheet);
+}
+.org-name {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
 }
 button:disabled {
   opacity: 0.45;
@@ -804,8 +824,12 @@ td ul,
     padding: var(--space-5) var(--space-3);
     overflow-y: auto;
   }
-  .sided .brand {
+  .sided .brand,
+  .sided .org-name {
     padding: 0 var(--space-3);
+  }
+  .sided .org-name {
+    margin-top: calc(-1 * var(--space-5)); /* it names the brand's tenant: keep it under the brand */
   }
   .sided .nav-area {
     flex-direction: column;
@@ -980,6 +1004,49 @@ td ul,
   }
   .stub {
     padding: 0;
+  }
+  /* A table of cards: each row becomes a ruled card whose cells carry their column's name. */
+  table.cards,
+  table.cards tbody,
+  table.cards tr,
+  table.cards td {
+    display: block;
+  }
+  table.cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%); /* hidden from sight, still read by screen readers */
+  }
+  table.cards tr {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--rule);
+  }
+  .table-scroll table.cards td:is(:first-child, :last-child) {
+    position: static;
+    box-shadow: none;
+  }
+  table.cards td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-4);
+    padding: var(--space-1) 0;
+    border: 0;
+    white-space: normal;
+    text-align: right;
+  }
+  table.cards td:first-child {
+    font-weight: 600;
+    color: var(--ink);
+    text-align: left;
+  }
+  table.cards td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-weight: 400;
+    text-align: left;
   }
   .stub-head,
   .stub-body {

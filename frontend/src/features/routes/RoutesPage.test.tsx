@@ -20,6 +20,7 @@ describe("RoutesPage", () => {
     const { user } = renderApp("/routes");
 
     expect(await screen.findByText("Huancayo")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /nueva ruta/i }));
     await user.type(screen.getByLabelText(/^origen$/i), "Lima");
     await user.type(screen.getByLabelText(/^destino$/i), "Ica");
     await user.click(screen.getByRole("button", { name: /crear ruta/i }));
@@ -35,6 +36,7 @@ describe("RoutesPage", () => {
     });
     const { user } = renderApp("/routes");
 
+    await user.click(await screen.findByRole("button", { name: /nueva ruta/i }));
     await user.type(await screen.findByLabelText(/^origen$/i), "Lima");
     await user.type(screen.getByLabelText(/^destino$/i), " lima ");
     await user.click(screen.getByRole("button", { name: /crear ruta/i }));

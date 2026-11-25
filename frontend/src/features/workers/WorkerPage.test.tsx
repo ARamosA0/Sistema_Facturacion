@@ -47,6 +47,7 @@ describe("WorkerPage", () => {
     });
 
     await user.click(screen.getByRole("button", { name: /dar de baja/i }));
+    await user.click(screen.getByRole("button", { name: /confirmar baja/i }));
     expect(await screen.findByRole("button", { name: /reactivar/i })).toBeVisible();
     expect(screen.getByText("Inactivo")).toBeVisible();
     expect(calls.some((c) => c.method === "POST" && c.path.endsWith("/deactivate"))).toBe(true);
@@ -67,5 +68,23 @@ describe("WorkerPage", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/tiene una caja abierta/i);
     expect(screen.getByLabelText(/punto de venta/i)).toHaveValue(POS_B); // the form keeps the choice
+  });
+});
+
+describe("WorkerPage deactivation", () => {
+  it("asks before taking a worker's access away, and can step back", async () => {
+    const calls = mockApi({
+      "GET /v1/me": { status: 200, body: ownerPrincipal },
+      ...points,
+      [`GET ${base}/users/${worker.id}`]: { status: 200, body: { ...worker, has_open_cash_session: false } },
+    });
+    const { user } = renderApp(`/workers/${worker.id}`);
+
+    await user.click(await screen.findByRole("button", { name: /dar de baja/i }));
+    expect(screen.getByText(/¿dar de baja a ana quispe\?/i)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /cancelar/i }));
+
+    expect(screen.getByRole("button", { name: /dar de baja/i })).toBeVisible();
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
   });
 });

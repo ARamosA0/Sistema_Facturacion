@@ -10,6 +10,7 @@ import { PointsOfSalePage } from "../features/points-of-sale/PointsOfSalePage";
 import { BusinessDayPage } from "../features/reports/BusinessDayPage";
 import { BusinessDaysPage } from "../features/reports/BusinessDaysPage";
 import { DailyReportPage } from "../features/reports/DailyReportPage";
+import { TodayPage } from "../features/reports/TodayPage";
 import { RoutesPage } from "../features/routes/RoutesPage";
 import { NewSalePage } from "../features/sales/NewSalePage";
 import { WorkerPage } from "../features/workers/WorkerPage";
@@ -56,6 +57,7 @@ export const routes: RouteObject[] = [
           {
             element: <RequireRole roles={["owner"]} />,
             children: [
+              { path: "/today", element: <TodayPage /> },
               { path: "/organization", element: <OrganizationPage /> },
               { path: "/points-of-sale", element: <PointsOfSalePage /> },
               { path: "/points-of-sale/:posId", element: <PointOfSalePage /> },

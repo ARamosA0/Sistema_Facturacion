@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { mockApi } from "../../test/api";
 import { ORG_ID, ownerPrincipal } from "../../test/fixtures";
@@ -19,6 +19,7 @@ describe("DriversPage", () => {
     const { user } = renderApp("/drivers");
 
     expect(await screen.findByText(/aún no hay conductores/i)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /nuevo conductor/i }));
     await user.type(screen.getByLabelText(/^nombres$/i), "Juan");
     await user.type(screen.getByLabelText(/^apellidos$/i), "Pérez");
     await user.type(screen.getByLabelText(/^dni$/i), "11111111");
@@ -76,7 +77,7 @@ describe("DriversPage", () => {
     expect(await screen.findByRole("button", { name: /^activar/i })).toBeVisible();
     await user.click(screen.getByRole("button", { name: /guardar cambios/i }));
 
-    await screen.findByRole("heading", { name: /nuevo conductor/i });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(calls.filter((c) => c.method === "PATCH").map((c) => (c.body as { active: boolean }).active)).toEqual([false, false]);
   });
 });

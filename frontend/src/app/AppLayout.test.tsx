@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { mockApi } from "../test/api";
-import { ORG_ID, POS_A, posA, workerPrincipal } from "../test/fixtures";
+import { ORG_ID, POS_A, organization, ownerPrincipal, posA, workerPrincipal } from "../test/fixtures";
 import { renderApp, useTestCleanup } from "../test/render";
 
 useTestCleanup();
@@ -51,5 +51,16 @@ describe("AppLayout", () => {
     const bar = await screen.findByRole("banner");
     await within(bar).findByText(/cerrada/);
     expect(bar).toHaveTextContent(/caja cerrada/i);
+  });
+
+  it("names the owner's organization in the side bar", async () => {
+    mockApi({
+      "GET /v1/me": { status: 200, body: ownerPrincipal },
+      [`GET ${base}`]: { status: 200, body: organization },
+      [`GET ${base}/routes`]: { status: 200, body: [] },
+    });
+    renderApp("/routes");
+
+    expect(await within(await screen.findByRole("banner")).findByText("Transportes Demo SAC")).toBeVisible();
   });
 });

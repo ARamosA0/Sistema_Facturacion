@@ -35,15 +35,17 @@ test("admin onboards an organization, its owner creates a worker, the worker rea
   await signOut(page);
 
   await signIn(page, ownerEmail, password);
-  await expect(page).toHaveURL(/\/organization$/);
+  await expect(page).toHaveURL(/\/today$/);
   await expect(page.getByText(orgName)).toBeVisible();
 
   await page.getByRole("link", { name: /^puntos de venta$/i }).click();
+  await page.getByRole("button", { name: /nuevo punto de venta/i }).click();
   await page.getByLabel(/^nombre$/i).fill("Agencia E2E");
   await page.getByRole("button", { name: /crear punto de venta/i }).click();
   await expect(page.getByRole("cell", { name: "Agencia E2E" })).toBeVisible();
 
   await page.getByRole("link", { name: /^trabajadores$/i }).click();
+  await page.getByRole("button", { name: /nuevo trabajador/i }).click();
   await page.getByLabel(/^correo$/i).fill(workerEmail);
   await page.getByLabel(/^contraseña$/i).fill(password);
   await page.getByLabel(/punto de venta/i).selectOption({ label: "Agencia E2E" });

@@ -64,7 +64,7 @@ export function DeparturesPage() {
   return (
     <section className="split">
       <div>
-        <header className="page-head">
+        <div className="page-head">
           <h1>Salidas</h1>
           {count > 0 && <p className="muted">{count === 1 ? "1 salida programada" : `${count} salidas programadas`}</p>}
           <button
@@ -77,7 +77,7 @@ export function DeparturesPage() {
           >
             Nueva salida
           </button>
-        </header>
+        </div>
         {create.isSuccess && (
           <p role="status" className="form-success">
             Salida programada.

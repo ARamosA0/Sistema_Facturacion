@@ -16,6 +16,7 @@ const navigation: Record<Role, NavGroup[]> = {
     {
       label: "Operación",
       items: [
+        { to: "/today", label: "Hoy" },
         { to: "/reports/days", label: "Días operativos" },
         { to: "/reports/daily", label: "Reporte diario" },
       ],
@@ -65,6 +66,7 @@ export function AppLayout() {
           </button>
         )}
         <div className={menuOpen ? "nav-area open" : "nav-area"}>
+          {role === "owner" && <OrganizationName />}
           <nav aria-label="Principal">
             {navigation[role].map((group, i) => (
               <div key={i} className="nav-group">
@@ -121,4 +123,11 @@ function ShiftStatus() {
       )}
     </p>
   );
+}
+
+/** The owner's organization, by the name it trades under when it has one. */
+function OrganizationName() {
+  const orgId = useOrganizationId();
+  const org = useQuery({ queryKey: ["organizations", orgId], queryFn: () => api.getOrganization(orgId) });
+  return org.data ? <p className="org-name">{org.data.trade_name ?? org.data.legal_name}</p> : null;
 }
