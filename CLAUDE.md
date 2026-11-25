@@ -53,7 +53,9 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
     los simuladores de desarrollo (`INTEGRATIONS_FAKE=true` en `compose.dev.yaml`: `fakepay`, cuyo enlace de pago
     entrega el aviso firmado en `/v1/webhooks/dev/fakepay/pay`, y el emisor `fakesunat`). Nunca en producción.
     6b hecha: pantalla «Integraciones» del propietario (`/integrations`): emisión, emisores y cuentas Yape/Plin; las
-    credenciales se escriben como objeto JSON y nunca se leen de vuelta.
+    credenciales se escriben como objeto JSON y nunca se leen de vuelta. 6c/6d hechas: Vender ofrece Yape/Plin si el
+    punto puede cobrar (enlace de pago, sigue la orden hasta pagada) y el boleto sigue su comprobante; E2E
+    `digital-payment-and-cpe` (necesita el stack de desarrollo con los simuladores). Falta la suscripción (política).
   - Las migraciones del plan (000004–000007) ya están ocupadas: usar el siguiente número libre.
 - Contrato HTTP: `api/openapi/v1.yaml` — actualizarlo junto con cualquier cambio de endpoint.
 - Si un cambio altera un requisito, actualizar spec/plan en el mismo commit.

@@ -179,6 +179,26 @@ export const saleSchema = z.object({
 
 export const issuanceSchema = z.object({ issue_enabled: z.boolean() });
 
+export const paymentOrderSchema = z.object({
+  id: z.uuid(),
+  sale_id: z.uuid(),
+  provider: z.string(),
+  provider_reference: z.string(),
+  amount: z.int(),
+  currency: z.literal("PEN"),
+  status: z.enum(["pending", "paid", "paid_after_expiry"]),
+  expires_at: z.iso.datetime({ offset: true }),
+  payment_url: z.string(),
+  qr_data: z.string(),
+});
+
+export const fiscalDocumentSchema = z.object({
+  kind: z.enum(["boleta", "factura"]),
+  series: z.string(),
+  number: z.int(),
+  status: z.enum(["pending_issue", "retry_scheduled", "accepted", "rejected"]),
+});
+
 const integrationTime = z.iso.datetime({ offset: true });
 export const fiscalSettingSchema = z.object({
   point_of_sale_id: z.uuid().nullable(),
@@ -268,6 +288,7 @@ export type ManagedUser = z.infer<typeof managedUserSchema>;
 export type Route = z.infer<typeof routeSchema>;
 export type Departure = z.infer<typeof departureSchema>;
 export type CashSession = z.infer<typeof cashSessionSchema>;
+export type Sale = z.output<typeof saleSchema>;
 export type BusinessDay = z.infer<typeof businessDaySchema>;
 export type BusinessDayClose = z.infer<typeof businessDayCloseSchema>;
 export type BusinessDaySummary = z.infer<typeof businessDaySummarySchema>;

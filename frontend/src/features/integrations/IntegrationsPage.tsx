@@ -58,9 +58,13 @@ export function IntegrationsPage() {
   const [panel, setPanel] = useState<"issuer" | "account" | null>(null);
 
   const issuing = settings.data?.find((s) => s.point_of_sale_id === null)?.issue_enabled ?? false;
+  const [clicked, setClicked] = useState<boolean | null>(null); // shown at once, until the server answers
   const toggle = useMutation({
     mutationFn: (enabled: boolean) => api.setFiscalSetting(orgId, null, enabled),
-    onSuccess: () => client.invalidateQueries({ queryKey: keys.settings }),
+    onSettled: () => setClicked(null),
+    // The answer is the organization's row: put it in the list instead of waiting for a refetch.
+    onSuccess: (row) =>
+      client.setQueryData(keys.settings, (old: typeof settings.data) => [row, ...(old ?? []).filter((s) => s.point_of_sale_id !== null)]),
   });
   const pointName = new Map(points.data?.map((p) => [p.id, p.name]));
   const saved = (key: string[]) => () => {
@@ -81,9 +85,12 @@ export function IntegrationsPage() {
           <label>
             <input
               type="checkbox"
-              checked={issuing}
-              disabled={!settings.data || toggle.isPending}
-              onChange={(e) => toggle.mutate(e.target.checked)}
+              checked={clicked ?? issuing}
+              disabled={!settings.data}
+              onChange={(e) => {
+                setClicked(e.target.checked);
+                toggle.mutate(e.target.checked);
+              }}
             />{" "}
             Emitir comprobantes en las ventas
           </label>

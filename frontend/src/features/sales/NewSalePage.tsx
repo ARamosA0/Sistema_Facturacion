@@ -1,10 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { ApiError, api, errorMessage } from "../../shared/api/client";
-import type { CashSession } from "../../shared/api/schemas";
+import type { CashSession, Sale } from "../../shared/api/schemas";
 import { useOrganizationId } from "../../shared/auth/session";
 import { formatDateTime, formatDay, formatSoles, formatTime } from "../../shared/format";
 import { TextField } from "../../shared/ui/fields";
@@ -21,6 +21,7 @@ const schema = z.object({
     .regex(/^\d{1,4}$/, { error: "Ingresa la cantidad de pasajeros" })
     .transform(Number)
     .refine((n) => n >= 1, { error: "Ingresa al menos un pasajero" }),
+  payment_method: z.enum(["cash", "yape_plin"]),
   // Used only when the point issues documents (checked on submit: it depends on the server's setting).
   fiscal_kind: z.enum(["boleta", "factura"]),
   customer_document: z.string().trim(),
@@ -38,6 +39,8 @@ function missingFiscal(v: z.output<typeof schema>): [FiscalField, string] | null
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+const documentState = { pending_issue: "pendiente", retry_scheduled: "pendiente", accepted: "emitido", rejected: "rechazado" };
 
 /**
  * The worker's counter, and its landing: it opens the day and the register in
@@ -75,7 +78,14 @@ function Counter({ session }: { session: CashSession }) {
   const report = useQuery({ queryKey: reportKey, queryFn: () => api.myCashSession(orgId), refetchInterval: 5000 });
   const form = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { departure_id: "", passenger_count: "1", fiscal_kind: "boleta" as const, customer_document: "", customer_name: "" },
+    defaultValues: {
+      departure_id: "",
+      passenger_count: "1",
+      payment_method: "cash" as const,
+      fiscal_kind: "boleta" as const,
+      customer_document: "",
+      customer_name: "",
+    },
   });
   // On an error the selector stays hidden: the server enforces the setting and the sale reports it.
   const issuance = useQuery({
@@ -83,6 +93,29 @@ function Counter({ session }: { session: CashSession }) {
     queryFn: () => api.effectiveIssuance(orgId),
   });
   const issuing = issuance.data?.issue_enabled === true;
+  // Yape/Plin is offered only when the point has an account; otherwise the sale is cash.
+  const charge = useQuery({
+    queryKey: ["organizations", orgId, "passenger-payment-providers", "effective"],
+    queryFn: () => api.canCharge(orgId),
+  });
+  const canCharge = charge.data?.available === true;
+  const [ticket, setTicket] = useState<Sale | null>(null); // the last cash sale
+  const [charging, setCharging] = useState<Sale | null>(null); // a Yape/Plin sale waiting for its payment
+  const start = useMutation({ mutationFn: (saleId: string) => api.startPayment(orgId, saleId) });
+  const order = useQuery({
+    queryKey: ["organizations", orgId, "sales", charging?.id, "payment-order"],
+    queryFn: () => api.paymentOrder(orgId, charging!.id),
+    enabled: !!charging && start.isSuccess,
+    refetchInterval: (q) => (q.state.data?.status === "pending" ? 2000 : false),
+  });
+  const paid = !!charging && order.data?.status === "paid";
+  const last = paid ? charging : ticket;
+  const fiscalDoc = useQuery({
+    queryKey: ["organizations", orgId, "sales", last?.id, "fiscal-document"],
+    queryFn: () => api.fiscalDocument(orgId, last!.id),
+    enabled: !!last?.fiscal_kind,
+    refetchInterval: (q) => (q.state.data?.status === "accepted" || q.state.data?.status === "rejected" ? false : 3000),
+  });
   const picker = useRef<HTMLFieldSetElement>(null);
   // One idempotency key per intended sale: retrying the same sale after a
   // network failure reuses it, so the server never records it twice.
@@ -93,16 +126,31 @@ function Counter({ session }: { session: CashSession }) {
       const choice = issuing
         ? { kind: v.fiscal_kind, customer_document: v.customer_document, ...(v.fiscal_kind === "factura" && { customer_name: v.customer_name }) }
         : undefined;
-      const sale = JSON.stringify([session.id, v.departure_id, v.passenger_count, choice]);
+      const method = canCharge && v.payment_method === "yape_plin" ? ("yape_plin" as const) : undefined;
+      const sale = JSON.stringify([session.id, v.departure_id, v.passenger_count, choice, method]);
       if (pending.current?.sale !== sale) pending.current = { key: crypto.randomUUID(), sale };
       return api.recordSale(
         orgId,
-        { cash_session_id: session.id, departure_id: v.departure_id, passenger_count: v.passenger_count, fiscal_issue_choice: choice },
+        {
+          cash_session_id: session.id,
+          departure_id: v.departure_id,
+          passenger_count: v.passenger_count,
+          payment_method: method,
+          fiscal_issue_choice: choice,
+        },
         pending.current.key,
       );
     },
-    onSuccess: () => {
+    onSuccess: (sale) => {
       pending.current = null;
+      if (sale.status === "pending_payment") {
+        setTicket(null);
+        setCharging(sale);
+        start.mutate(sale.id);
+      } else {
+        setCharging(null);
+        setTicket(sale);
+      }
       form.reset();
       picker.current?.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus(); // the next passenger
     },
@@ -125,7 +173,7 @@ function Counter({ session }: { session: CashSession }) {
     const day = formatDay(d.departure_at);
     byDay.set(day, [...(byDay.get(day) ?? []), d]);
   }
-  const sold = sell.data && departures.data?.find((d) => d.id === sell.data.departure_id);
+  const sold = last && departures.data?.find((d) => d.id === last.departure_id);
   const totals = report.data?.totals;
 
   return (
@@ -190,6 +238,17 @@ function Counter({ session }: { session: CashSession }) {
             +
           </button>
         </div>
+        {canCharge && (
+          <fieldset className="choice">
+            <legend>Medio de pago</legend>
+            <label>
+              <input type="radio" value="cash" {...form.register("payment_method")} /> Efectivo
+            </label>
+            <label>
+              <input type="radio" value="yape_plin" {...form.register("payment_method")} /> Yape/Plin
+            </label>
+          </fieldset>
+        )}
         {issuing && (
           <fieldset className="choice">
             <legend>Comprobante</legend>
@@ -240,7 +299,33 @@ function Counter({ session }: { session: CashSession }) {
             <span>{totals ? `${plural(totals.sales_count, "venta", "ventas")} · ${formatSoles(totals.total_amount)}` : "—"}</span>
           </p>
         </aside>
-        {sell.data && (
+        {charging && !paid && (
+          <div className="stub" role="region" aria-label="Cobro Yape/Plin">
+            <div className="stub-head">
+              <h2>Cobro Yape/Plin</h2>
+            </div>
+            <div className="stub-body">
+              <p className="stub-row">
+                <span>A cobrar</span> <span>{formatSoles(charging.total_amount)}</span>
+              </p>
+              {start.isError && <p role="alert" className="form-error">{errorMessage(start.error, { conflict: "La venta ya no espera su pago." })}</p>}
+              {order.data?.status === "paid_after_expiry" ? (
+                <p role="alert" className="form-error">El pago llegó fuera de plazo: la venta no se registró y el dinero se debe devolver.</p>
+              ) : (
+                start.data && (
+                  <>
+                    <p className="muted">Esperando el pago hasta las {formatTime(start.data.expires_at)}.</p>
+                    {/* shortcut: a link, not a QR image; draw the QR when the real provider is chosen */}
+                    <a href={start.data.payment_url} target="_blank" rel="noreferrer">
+                      Abrir enlace de pago
+                    </a>
+                  </>
+                )
+              )}
+            </div>
+          </div>
+        )}
+        {last && (
           <div className="stub" role="status">
             <div className="stub-head">
               <h2>Venta registrada</h2>
@@ -251,15 +336,25 @@ function Counter({ session }: { session: CashSession }) {
                   <span>{`${sold.origin} → ${sold.destination}`}</span> <span>{formatDateTime(sold.departure_at)}</span>
                 </p>
               )}
-              {sell.data.fiscal_kind && (
+              {last.fiscal_kind && (
                 <p className="stub-row">
-                  <span>{sell.data.fiscal_kind === "boleta" ? "Boleta" : "Factura"}</span>{" "}
-                  <span>{`${sell.data.fiscal_kind === "boleta" ? "DNI" : "RUC"} ${sell.data.customer_document}`}</span>
+                  <span>{last.fiscal_kind === "boleta" ? "Boleta" : "Factura"}</span>{" "}
+                  <span>{`${last.fiscal_kind === "boleta" ? "DNI" : "RUC"} ${last.customer_document}`}</span>
+                </p>
+              )}
+              {last.fiscal_kind && (
+                <p className="stub-row">
+                  <span>Comprobante</span>{" "}
+                  <span>
+                    {fiscalDoc.data
+                      ? `${fiscalDoc.data.series}-${String(fiscalDoc.data.number).padStart(8, "0")} · ${documentState[fiscalDoc.data.status]}`
+                      : "en proceso"}
+                  </span>
                 </p>
               )}
               <p className="stub-row">
-                <span>{plural(sell.data.passenger_count, "pasajero", "pasajeros")}</span>{" "}
-                <span>{formatSoles(sell.data.total_amount)}</span>
+                <span>{plural(last.passenger_count, "pasajero", "pasajeros")}</span>{" "}
+                <span>{formatSoles(last.total_amount)}</span>
               </p>
             </div>
           </div>

@@ -343,6 +343,17 @@ git commit -m "feat: certify fiscal providers and credit notes"
 - Produces `subscription.Service.ApplyProviderEvent(ctx context.Context, event ProviderEvent) error` and organization access status `active`, `grace`, `past_due`, `suspended`.
 - Produces owner endpoints under `/v1/subscription/*`; no worker route can read or mutate them.
 
+> **Avance (2026-11-25): pantallas hechas; la suscripción espera su política.** El usuario eligió hacer primero lo que
+> no depende de terceros:
+> - Lecturas para las pantallas y simuladores de desarrollo (`INTEGRATIONS_FAKE=true`): `fakepay`, cuyo enlace de
+>   pago entrega el aviso «pagado» ya firmado, y el emisor `fakesunat`.
+> - «Integraciones» del propietario (`/integrations`): emisión, emisores de CPE y cuentas Yape/Plin.
+> - Vender: Efectivo o Yape/Plin cuando el punto puede cobrar; enlace de pago (el QR como imagen espera al proveedor
+>   real), seguimiento de la orden hasta pagada y del comprobante en el boleto.
+> - E2E `frontend/e2e/digital-payment-and-cpe.spec.ts` contra el stack de desarrollo.
+> - Pendiente: la suscripción (planes, pasarelas, gracia, reintentos y suspensión) cuando el usuario apruebe la
+>   política; historial de pagos y de comprobantes para el propietario.
+
 - [ ] **Step 1: Write failing tests for owner-only checkout, duplicate renewal and past-due restriction**
 
 ```go

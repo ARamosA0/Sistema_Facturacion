@@ -269,3 +269,61 @@ describe("Sale counter with fiscal documents", () => {
     expect(posts(calls)[0].body).not.toHaveProperty("fiscal_issue_choice");
   });
 });
+
+describe("Sale counter with Yape/Plin and documents", () => {
+  const counter = {
+    "GET /v1/me": { status: 200, body: workerPrincipal },
+    [`GET ${base}/points-of-sale/${POS_A}`]: { status: 200, body: posA },
+    [`GET ${base}/cash-sessions/current`]: { status: 200, body: session },
+    [`GET ${base}/departures/sellable`]: { status: 200, body: [departure] },
+    [`GET ${base}/reports/my-cash-session`]: { status: 200, body: report(0, 0) },
+  };
+  const pendingSale = { ...sale, payment_method: "yape_plin", status: "pending_payment", payment_expires_at: "2030-01-01T00:00:00Z" };
+  const order = (status: string) => ({
+    id: "01a20a08-55b5-7d62-ba21-f8d235028f7b", sale_id: sale.id, provider: "fakepay", provider_reference: "fake-1",
+    amount: 9000, currency: "PEN", status, expires_at: "2030-01-01T00:00:00Z",
+    payment_url: "/v1/webhooks/dev/fakepay/pay?order=1", qr_data: "/v1/webhooks/dev/fakepay/pay?order=1",
+  });
+
+  it("charges a Yape/Plin sale through its payment link and shows the ticket once paid", async () => {
+    const calls = mockApi({
+      ...counter,
+      [`GET ${base}/passenger-payment-providers/effective`]: { status: 200, body: { available: true } },
+      [`POST ${base}/sales`]: { status: 201, body: pendingSale },
+      [`POST ${base}/sales/${sale.id}/payment-order`]: { status: 201, body: order("pending") },
+      [`GET ${base}/sales/${sale.id}/payment-order`]: (_b, n) => ({ status: 200, body: order(n === 0 ? "pending" : "paid") }),
+    });
+    const { user } = renderApp("/sales");
+
+    await user.click(await screen.findByRole("radio", { name: /Lima → Huancayo/ }));
+    await user.click(screen.getByRole("radio", { name: /^yape\/plin$/i }));
+    await user.click(screen.getByRole("button", { name: /confirmar venta/i }));
+
+    const charge = await screen.findByRole("region", { name: /cobro yape\/plin/i });
+    expect(within(charge).getByRole("link", { name: /abrir enlace de pago/i })).toHaveAttribute("href", order("pending").payment_url);
+    expect(posts(calls)[0].body).toMatchObject({ payment_method: "yape_plin" });
+    expect(await screen.findByRole("status", {}, { timeout: 5000 })).toHaveTextContent(/venta registrada/i);
+    expect(screen.queryByRole("region", { name: /cobro yape\/plin/i })).toBeNull();
+  });
+
+  it("follows the sale's document on the ticket until it is issued", async () => {
+    mockApi({
+      ...counter,
+      [`GET ${base}/fiscal-settings/effective`]: { status: 200, body: { issue_enabled: true } },
+      [`POST ${base}/sales`]: { status: 201, body: { ...sale, fiscal_kind: "boleta", customer_document: "12345678" } },
+      [`GET ${base}/sales/${sale.id}/fiscal-document`]: (_b, n) =>
+        n === 0
+          ? { status: 404, body: { error: "not_found" } }
+          : { status: 200, body: { kind: "boleta", series: "B001", number: 1, status: n === 1 ? "pending_issue" : "accepted" } },
+    });
+    const { user } = renderApp("/sales");
+
+    await user.click(await screen.findByRole("radio", { name: /Lima → Huancayo/ }));
+    await user.type(screen.getByLabelText(/^dni del pasajero$/i), "12345678");
+    await user.click(screen.getByRole("button", { name: /confirmar venta/i }));
+
+    const ticket = await screen.findByRole("status");
+    await within(ticket).findByText(/B001-00000001/, {}, { timeout: 8000 });
+    await within(ticket).findByText(/emitido/i, {}, { timeout: 8000 });
+  }, 15000);
+});

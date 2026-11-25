@@ -23,6 +23,8 @@ import {
   userDetailSchema,
   userSchema,
   issuanceSchema,
+  paymentOrderSchema,
+  fiscalDocumentSchema,
   fiscalSettingSchema,
   fiscalIssuersSchema,
   paymentProvidersSchema,
@@ -137,6 +139,8 @@ export interface RecordSaleInput {
   cash_session_id: string;
   departure_id: string;
   passenger_count: number;
+  /** Cash unless "yape_plin", which leaves the sale pending its payment order. */
+  payment_method?: "cash" | "yape_plin";
   /** Required exactly when the point issues documents (see effectiveIssuance). */
   fiscal_issue_choice?: { kind: "boleta" | "factura"; customer_document: string; customer_name?: string };
 }
@@ -265,6 +269,17 @@ export const api = {
     provider: string,
     input: { point_of_sale_id: string | null; enabled: boolean; credentials?: object },
   ) => request("PUT", `/v1/organizations/${id(orgId)}/passenger-payment-providers/${encodeURIComponent(provider)}`, z.unknown(), input),
+
+  /** Whether the worker's point can charge Yape/Plin. */
+  canCharge: (orgId: string) =>
+    request("GET", `/v1/organizations/${id(orgId)}/passenger-payment-providers/effective`, z.object({ available: z.boolean() })),
+  startPayment: (orgId: string, saleId: string) =>
+    request("POST", `/v1/organizations/${id(orgId)}/sales/${id(saleId)}/payment-order`, paymentOrderSchema),
+  paymentOrder: (orgId: string, saleId: string) =>
+    request("GET", `/v1/organizations/${id(orgId)}/sales/${id(saleId)}/payment-order`, paymentOrderSchema),
+  /** A sale's document; null until the fiscal module creates it. */
+  fiscalDocument: (orgId: string, saleId: string) =>
+    nullIfNotFound(request("GET", `/v1/organizations/${id(orgId)}/sales/${id(saleId)}/fiscal-document`, fiscalDocumentSchema)),
 
   /** Whether the worker's point issues fiscal documents: its sales then need a boleta or factura choice. */
   effectiveIssuance: (orgId: string) =>
