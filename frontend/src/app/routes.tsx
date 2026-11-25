@@ -4,6 +4,7 @@ import { CashPage } from "../features/cash/CashPage";
 import { DeparturesPage } from "../features/departures/DeparturesPage";
 import { DriversPage } from "../features/drivers/DriversPage";
 import { OrganizationPage } from "../features/organization/OrganizationPage";
+import { IntegrationsPage } from "../features/integrations/IntegrationsPage";
 import { OrganizationsPage } from "../features/organization/OrganizationsPage";
 import { PointOfSalePage } from "../features/points-of-sale/PointOfSalePage";
 import { PointsOfSalePage } from "../features/points-of-sale/PointsOfSalePage";
@@ -59,6 +60,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: "/today", element: <TodayPage /> },
               { path: "/organization", element: <OrganizationPage /> },
+              { path: "/integrations", element: <IntegrationsPage /> },
               { path: "/points-of-sale", element: <PointsOfSalePage /> },
               { path: "/points-of-sale/:posId", element: <PointOfSalePage /> },
               { path: "/workers", element: <WorkersPage /> },

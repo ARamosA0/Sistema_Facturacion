@@ -35,6 +35,7 @@ const navigation: Record<Role, NavGroup[]> = {
         { to: "/points-of-sale", label: "Puntos de venta" },
         { to: "/workers", label: "Trabajadores" },
         { to: "/organization", label: "Organización" },
+        { to: "/integrations", label: "Integraciones" },
       ],
     },
   ],

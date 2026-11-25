@@ -23,6 +23,9 @@ import {
   userDetailSchema,
   userSchema,
   issuanceSchema,
+  fiscalSettingSchema,
+  fiscalIssuersSchema,
+  paymentProvidersSchema,
 } from "./schemas";
 
 /** The server answered with an error status. */
@@ -243,6 +246,25 @@ export const api = {
   /** Navigating here redirects to a short-lived signed link to the stored PDF. */
   documentDownloadUrl: (orgId: string, documentId: string) =>
     `/v1/organizations/${id(orgId)}/documents/${id(documentId)}/download`,
+
+  // Integrations (owner): credentials are sent, never read back.
+  listFiscalSettings: (orgId: string) =>
+    request("GET", `/v1/organizations/${id(orgId)}/fiscal-settings`, z.array(fiscalSettingSchema)),
+  setFiscalSetting: (orgId: string, pointOfSaleId: string | null, issueEnabled: boolean) =>
+    request("PUT", `/v1/organizations/${id(orgId)}/fiscal-settings`, fiscalSettingSchema, {
+      point_of_sale_id: pointOfSaleId,
+      issue_enabled: issueEnabled,
+    }),
+  listFiscalIssuers: (orgId: string) => request("GET", `/v1/organizations/${id(orgId)}/fiscal-issuers`, fiscalIssuersSchema),
+  configureFiscalIssuer: (orgId: string, provider: string, input: { enabled: boolean; priority: number; credentials?: object }) =>
+    request("PUT", `/v1/organizations/${id(orgId)}/fiscal-issuers/${encodeURIComponent(provider)}`, z.unknown(), input),
+  listPaymentProviders: (orgId: string) =>
+    request("GET", `/v1/organizations/${id(orgId)}/passenger-payment-providers`, paymentProvidersSchema),
+  configurePaymentProvider: (
+    orgId: string,
+    provider: string,
+    input: { point_of_sale_id: string | null; enabled: boolean; credentials?: object },
+  ) => request("PUT", `/v1/organizations/${id(orgId)}/passenger-payment-providers/${encodeURIComponent(provider)}`, z.unknown(), input),
 
   /** Whether the worker's point issues fiscal documents: its sales then need a boleta or factura choice. */
   effectiveIssuance: (orgId: string) =>

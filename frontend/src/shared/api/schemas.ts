@@ -179,6 +179,23 @@ export const saleSchema = z.object({
 
 export const issuanceSchema = z.object({ issue_enabled: z.boolean() });
 
+const integrationTime = z.iso.datetime({ offset: true });
+export const fiscalSettingSchema = z.object({
+  point_of_sale_id: z.uuid().nullable(),
+  issue_enabled: z.boolean(),
+  updated_at: integrationTime,
+});
+export const fiscalIssuersSchema = z.object({
+  available: z.array(z.string()),
+  configured: z.array(z.object({ provider: z.string(), enabled: z.boolean(), priority: z.int(), updated_at: integrationTime })),
+});
+export const paymentProvidersSchema = z.object({
+  available: z.array(z.string()),
+  configured: z.array(
+    z.object({ provider: z.string(), point_of_sale_id: z.uuid().nullable(), enabled: z.boolean(), updated_at: integrationTime }),
+  ),
+});
+
 export const cashCloseStatusSchema = z.object({
   status: z.enum(["pending", "ready"]),
   document_id: z.uuid().nullable(),
