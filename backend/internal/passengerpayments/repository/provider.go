@@ -17,6 +17,7 @@ import (
 // querier is satisfied by *pgxpool.Pool and pgx.Tx. Every query filters by organization_id.
 type querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
 
 func PointOfSaleExists(ctx context.Context, q querier, orgID, posID uuid.UUID) (bool, error) {

@@ -24,6 +24,8 @@ type Service struct {
 	pool     *pgxpool.Pool
 	env      *secrets.Envelope
 	adapters map[string]model.Adapter // by provider name; an unknown name is rejected, never replaced
+	// Sales reads and settles the sales this module charges; cmd/api sets it (salescash).
+	Sales contracts.SalePayments
 }
 
 func New(pool *pgxpool.Pool, env *secrets.Envelope, adapters map[string]model.Adapter) *Service {
@@ -99,11 +101,16 @@ func (s *Service) ProviderFor(ctx context.Context, orgID, posID uuid.UUID) (mode
 	if err != nil {
 		return nil, err
 	}
+	return s.build(ctx, orgID, provider, name)
+}
+
+// build makes the named adapter with the credentials stored under secretName.
+func (s *Service) build(ctx context.Context, orgID uuid.UUID, provider, secretName string) (model.Provider, error) {
 	adapter, ok := s.adapters[provider]
 	if !ok {
 		return nil, fmt.Errorf("passenger payment provider %q is configured but has no registered adapter", provider)
 	}
-	credentials, err := secrets.NewStore(s.pool, s.env).Get(ctx, secrets.Reference{OrganizationID: orgID, Name: name})
+	credentials, err := secrets.NewStore(s.pool, s.env).Get(ctx, secrets.Reference{OrganizationID: orgID, Name: secretName})
 	if err != nil {
 		return nil, err
 	}

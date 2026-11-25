@@ -105,7 +105,7 @@ base de datos (se corren con `-tags=integration`).
 | `transport` | rutas, salidas, reservas de cupos, conductores | programar una salida, asignar conductores |
 | `salescash` | días operativos, cajas, ventas, movimientos de caja | abrir caja, vender, cierre X, cierre Z |
 | `reporting` | proyecciones para reportes y documentos de cierre | reporte diario, cajas del día, PDF de X y Z |
-| `passengerpayments` | la cuenta de comercio con que cobra cada punto (la suya o la de la organización) | configurar credenciales, elegir el adaptador de un punto |
+| `passengerpayments` | la cuenta de comercio con que cobra cada punto (la suya o la de la organización), las órdenes de cobro y los avisos de los proveedores | configurar credenciales, crear la orden Yape/Plin de una venta, verificar el aviso (`/v1/webhooks/...`, sin sesión); `fake/` simula un proveedor |
 | `fiscal` | los emisores de CPE de la organización y su orden | configurar credenciales y prioridad, listar los emisores a intentar |
 
 `identity` también monta las rutas de los demás bajo `/v1/organizations/{orgID}`, después de comprobar la sesión

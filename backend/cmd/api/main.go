@@ -94,12 +94,15 @@ func main() {
 	}
 	// No provider adapters yet: each is registered once its provider is selected
 	// and certified (docs/adr). Until then configuring one answers 422 on "provider".
+	payments := paymentsservice.New(pool, env, nil)
+	payments.Sales = salescashservice.New(pool, transportservice.New(pool))
+	paymentsHTTP := paymentshandler.New(payments)
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr,
-		Handler: newAPI(pool, store,
-			paymentshandler.New(paymentsservice.New(pool, env, nil)).Routes,
+		Handler: withWebhooks(newAPI(pool, store,
+			paymentsHTTP.Routes,
 			fiscalhandler.New(fiscalservice.New(pool, env, nil)).Routes,
-		),
+		), paymentsHTTP.Webhooks),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -134,6 +137,20 @@ func newAPI(pool *pgxpool.Pool, store reportingservice.Storage, more ...func(chi
 		salescashhandler.New(salescashSvc).Routes,
 		reportinghandler.New(reportingservice.New(pool), reportingservice.NewDocuments(pool, store)).Routes,
 	}, more...)...).Routes)
+}
+
+// withWebhooks serves the providers' callbacks under /v1/webhooks, outside the
+// session-protected API: each module verifies its callbacks itself.
+func withWebhooks(api http.Handler, mounts ...func(chi.Router)) http.Handler {
+	r := chi.NewRouter()
+	r.Use(middleware.RequestID, middleware.Recoverer)
+	r.Route("/v1/webhooks", func(r chi.Router) {
+		for mount := range slices.Values(mounts) {
+			mount(r)
+		}
+	})
+	r.Mount("/", api)
+	return r
 }
 
 // newRouter builds the HTTP router; each v1 function mounts a module's routes.

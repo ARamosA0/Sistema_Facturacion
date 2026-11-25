@@ -29,6 +29,15 @@ type fakeAdapter struct{ name, key string }
 
 func (f fakeAdapter) Name() string { return f.name }
 
+// These tests only configure credentials: they never charge.
+func (fakeAdapter) CreateOrder(context.Context, paymentsmodel.CreateOrderInput) (paymentsmodel.Checkout, error) {
+	return paymentsmodel.Checkout{}, errors.New("not used")
+}
+
+func (fakeAdapter) VerifyWebhook(context.Context, http.Header, []byte) (paymentsmodel.ProviderEvent, error) {
+	return paymentsmodel.ProviderEvent{}, errors.New("not used")
+}
+
 func build(name string, raw json.RawMessage) (fakeAdapter, error) {
 	var c struct {
 		APIKey string `json:"api_key"`

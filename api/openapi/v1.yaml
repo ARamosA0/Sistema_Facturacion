@@ -519,6 +519,47 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "422":
           description: "`validation_failed` en `provider` (sin adaptador registrado), `priority` o `credentials`"
+  /organizations/{orgID}/sales/{saleID}/payment-order:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { name: saleID, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: >
+        Crea la orden de cobro Yape/Plin de una venta `pending_payment`, con la cuenta de comercio de su punto de venta
+        (la propia o la de la organización), o devuelve la que ya tiene (sin cuerpo; solo un trabajador de ese punto).
+        La orden vence con el plazo de la venta.
+      responses:
+        "200":
+          description: La venta ya tenía su orden
+          content: { application/json: { schema: { $ref: "#/components/schemas/PaymentOrder" } } }
+        "201":
+          description: Orden creada; el pasajero paga con `payment_url` o `qr_data`
+          content: { application/json: { schema: { $ref: "#/components/schemas/PaymentOrder" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: La venta no existe, es en efectivo o es de otro punto de venta }
+        "409":
+          description: >
+            `no_payment_provider` (el punto no tiene cuenta habilitada), `payment_window_closed` (venció el plazo) o
+            `conflict` (la venta ya no está pendiente)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /webhooks/passenger-payments/{provider}/{orderID}:
+    parameters:
+      - { name: provider, in: path, required: true, schema: { type: string } }
+      - { name: orderID, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: >
+        Aviso del proveedor sobre una orden (sin sesión). Se verifica con las credenciales de la cuenta que creó la
+        orden; cada evento verificado se guarda una vez como evidencia. Solo un pago con la referencia, el importe y la
+        moneda de la orden confirma la venta, una sola vez. Un pago fuera de plazo deja la orden `paid_after_expiry`
+        (auditada) para devolver el dinero, y no confirma la venta.
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, description: Formato propio del proveedor } } }
+      responses:
+        "200": { description: Recibido (aplicado o guardado como rechazado) }
+        "401": { description: "`unverified`: firma o formato no verificables; no se guarda nada" }
+        "404": { description: La orden no existe o es de otro proveedor }
   /organizations/{orgID}/departures/{departureID}/drivers:
     parameters:
       - { $ref: "#/components/parameters/orgID" }
@@ -910,6 +951,20 @@ components:
         capacity: { type: integer }
         sold_count: { type: integer, description: "cupos vendidos; disponibles = capacity - sold_count" }
         status: { type: string, enum: [scheduled, cancelled] }
+    PaymentOrder:
+      type: object
+      required: [id, sale_id, provider, provider_reference, amount, currency, status, expires_at, payment_url, qr_data]
+      properties:
+        id: { type: string, format: uuid }
+        sale_id: { type: string, format: uuid }
+        provider: { type: string }
+        provider_reference: { type: string }
+        amount: { type: integer, description: céntimos }
+        currency: { type: string, enum: [PEN] }
+        status: { type: string, enum: [pending, paid, paid_after_expiry], description: "paid_after_expiry: hay que devolver el dinero" }
+        expires_at: { type: string, format: date-time }
+        payment_url: { type: string }
+        qr_data: { type: string }
     PassengerPaymentProvider:
       type: object
       description: Una cuenta de comercio configurada; nunca sus credenciales

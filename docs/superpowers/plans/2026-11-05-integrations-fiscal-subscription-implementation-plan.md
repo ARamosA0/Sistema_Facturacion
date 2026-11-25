@@ -137,10 +137,18 @@ git commit -m "feat: add encrypted integration credentials and provider registri
 > es `contracts.ErrPaymentWindowClosed`, aunque el vencimiento aún no haya corrido) y publica `sale_confirmed` con su
 > medio de pago. El worker corre `ExpirePendingSales` cada 30 s: vence las impagas y libera sus cupos. Una caja con
 > un cobro en curso no cierra (409 `payments_pending`). Los reportes y el frontend aceptan `yape_plin`.
-> Pendiente: 2b (orden de pago, adaptador simulado y aviso firmado del proveedor) y 2c (el monto Yape/Plin aparte
-> en el cierre X y su PDF).
+>
+> **Avance — 2b (orden y aviso del proveedor), hecho:** `POST .../sales/{saleID}/payment-order` crea la orden con la
+> cuenta del punto (una por venta; repetir devuelve la misma) y `POST /v1/webhooks/passenger-payments/{provider}/{orderID}`
+> recibe el aviso sin sesión (migración 000021). El aviso se verifica con las credenciales de la cuenta que creó la
+> orden: uno falso responde 401 y no se guarda; cada evento verificado se guarda una vez como evidencia; solo un pago
+> con la referencia, el importe y la moneda de la orden confirma la venta (vía `contracts.SalePayments`, que implementa
+> `salescash`), una sola vez. Un pago fuera de plazo deja la orden `paid_after_expiry`, auditada, para devolver el
+> dinero. El adaptador simulado `passengerpayments/fake` firma con HMAC-SHA256; la API todavía no registra ninguno.
+> No hecho: `GetStatus` (conciliación de estados dudosos), que llega con el primer proveedor real.
+> Pendiente: 2c (el monto Yape/Plin aparte en el cierre X y su PDF).
 
-- [ ] **Step 1: Write failing tests for valid, duplicate, forged and amount-mismatched webhooks**
+- [x] **Step 1: Write failing tests for valid, duplicate, forged and amount-mismatched webhooks**
 
 ```go
 func TestValidWebhookConfirmsExactlyOnePendingDigitalSale(t *testing.T) { /* sale/payment confirmed */ }
@@ -148,7 +156,7 @@ func TestForgedOrMismatchedWebhookDoesNotConfirmSale(t *testing.T) { /* state st
 func TestDuplicateWebhookIsIdempotent(t *testing.T) { /* one movement/event */ }
 ```
 
-- [ ] **Step 2: Run payment tests**
+- [x] **Step 2: Run payment tests**
 
 Run: `cd backend && go test -tags=integration ./internal/passengerpayments -run 'Test(Valid|Forged|Duplicate)'`  
 Expected: FAIL because orders/webhook processing do not exist.

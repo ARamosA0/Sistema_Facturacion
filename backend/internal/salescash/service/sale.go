@@ -211,3 +211,23 @@ func (s *Service) ExpirePendingSales(ctx context.Context) (int, error) {
 	})
 	return n, err
 }
+
+// PendingSale reads a Yape/Plin sale for the module that charges it (contracts.SalePayments).
+func (s *Service) PendingSale(ctx context.Context, orgID, saleID uuid.UUID) (contracts.PendingSale, error) {
+	var out contracts.PendingSale
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		sale, err := repository.LockSale(ctx, tx, orgID, saleID)
+		if err != nil {
+			return err
+		}
+		if sale.PaymentMethod == model.PaymentMethodCash {
+			return contracts.ErrNotFound
+		}
+		out = contracts.PendingSale{
+			ID: sale.ID, PointOfSaleID: sale.PointOfSaleID, TotalAmount: sale.TotalAmount, Currency: sale.Currency,
+			Status: sale.Status, PaymentExpiresAt: *sale.PaymentExpiresAt,
+		}
+		return nil
+	})
+	return out, err
+}
