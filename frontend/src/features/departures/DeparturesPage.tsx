@@ -89,7 +89,7 @@ export function DeparturesPage() {
         {routes.data?.length === 0 && <p className="muted">Primero crea una ruta.</p>}
         {count > 0 && (
           <div className="table-scroll">
-            <table>
+            <table className="cards">
               <thead>
                 <tr>
                   <th scope="col">Ruta</th>
@@ -105,11 +105,19 @@ export function DeparturesPage() {
                 {departures.data!.map((d) => (
                   <tr key={d.id} className={d.id === create.data?.id ? "fresh" : undefined}>
                     <td>{routeName.get(d.route_id) ?? "—"}</td>
-                    <td>{formatDateTime(d.departure_at)}</td>
-                    <td className="num">{formatSoles(d.fare_amount)}</td>
-                    <td className="num">{d.capacity}</td>
-                    <td className="num">{d.sold_count}</td>
-                    <td className="num">{d.capacity - d.sold_count}</td>
+                    <td data-label="Salida">{formatDateTime(d.departure_at)}</td>
+                    <td className="num" data-label="Tarifa">
+                      {formatSoles(d.fare_amount)}
+                    </td>
+                    <td className="num" data-label="Capacidad">
+                      {d.capacity}
+                    </td>
+                    <td className="num" data-label="Vendidos">
+                      {d.sold_count}
+                    </td>
+                    <td className="num" data-label="Disponibles">
+                      {d.capacity - d.sold_count}
+                    </td>
                     <td>
                       <button
                         type="button"

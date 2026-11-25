@@ -103,3 +103,17 @@ describe("DailyReportPage", () => {
     );
   });
 });
+
+describe("owner's daily report figures", () => {
+  it("leads the organization's day with what it sold", async () => {
+    mockApi({
+      "GET /v1/me": { status: 200, body: ownerPrincipal },
+      [`GET /v1/organizations/${ORG_ID}/points-of-sale`]: { status: 200, body: [posA, posB] },
+      ...days,
+      [`GET ${reportPath}`]: { status: 200, body: report([row(POS_A, "Huancayo", 2, 9000), row(POS_B, "Ica", 1, 3000)]) },
+    });
+    renderApp("/reports/daily");
+
+    expect((await screen.findByText("Total vendido")).nextElementSibling).toHaveTextContent("S/ 120.00");
+  });
+});

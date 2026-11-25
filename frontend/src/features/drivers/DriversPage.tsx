@@ -84,7 +84,7 @@ export function DriversPage() {
         {drivers.data?.length === 0 && <p className="muted">Aún no hay conductores.</p>}
         {!!drivers.data?.length && (
           <div className="table-scroll">
-          <table>
+          <table className="cards">
             <thead>
               <tr>
                 <th scope="col">Nombre</th>
@@ -100,11 +100,11 @@ export function DriversPage() {
               {drivers.data.map((d) => (
                 <tr key={d.id}>
                   <td>{`${d.first_name} ${d.last_name}`}</td>
-                  <td>{d.dni}</td>
-                  <td>{`${d.license_number} · ${d.license_category}`}</td>
-                  <td>{d.license_expires_on}</td>
-                  <td>{d.phone}</td>
-                  <td>{statusLabel(d.active ? "active" : "inactive")}</td>
+                  <td data-label="DNI">{d.dni}</td>
+                  <td data-label="Licencia">{`${d.license_number} · ${d.license_category}`}</td>
+                  <td data-label="Vence">{d.license_expires_on}</td>
+                  <td data-label="Teléfono">{d.phone}</td>
+                  <td data-label="Estado">{statusLabel(d.active ? "active" : "inactive")}</td>
                   <td>
                     <button type="button" className="secondary" aria-expanded={editing?.id === d.id} onClick={() => open(d)}>
                       Editar

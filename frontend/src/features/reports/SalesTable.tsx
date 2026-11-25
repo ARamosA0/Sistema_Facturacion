@@ -47,7 +47,7 @@ export function SalesTable({ rows: all, pointName, empty }: { rows: DailySalesRo
         <p className="muted">{empty}</p>
       ) : (
         <div className="table-scroll">
-        <table>
+        <table className="cards">
           <thead>
             <tr>
               {pointName && <th scope="col">Punto de venta</th>}
@@ -63,12 +63,18 @@ export function SalesTable({ rows: all, pointName, empty }: { rows: DailySalesRo
             {rows.map((r) => (
               <tr key={`${r.point_of_sale_id}/${r.departure_id}/${r.payment_method}`}>
                 {pointName && <td>{pointName.get(r.point_of_sale_id) ?? r.point_of_sale_id}</td>}
-                <td>{routeLabel(r)}</td>
-                <td>{departureLabel(r)}</td>
-                <td>{r.payment_method === "cash" ? "Efectivo" : r.payment_method}</td>
-                <td className="num">{r.sales_count}</td>
-                <td className="num">{r.passenger_count}</td>
-                <td className="num">{formatSoles(r.total_amount)}</td>
+                <td data-label={pointName ? "Ruta" : undefined}>{routeLabel(r)}</td>
+                <td data-label="Salida">{departureLabel(r)}</td>
+                <td data-label="Medio de pago">{r.payment_method === "cash" ? "Efectivo" : r.payment_method}</td>
+                <td className="num" data-label="Ventas">
+                  {r.sales_count}
+                </td>
+                <td className="num" data-label="Pasajeros">
+                  {r.passenger_count}
+                </td>
+                <td className="num" data-label="Total">
+                  {formatSoles(r.total_amount)}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -77,9 +83,15 @@ export function SalesTable({ rows: all, pointName, empty }: { rows: DailySalesRo
               <th scope="row" colSpan={pointName ? 4 : 3}>
                 Totales
               </th>
-              <td className="num">{totals.sales}</td>
-              <td className="num">{totals.passengers}</td>
-              <td className="num">{formatSoles(totals.amount)}</td>
+              <td className="num" data-label="Ventas">
+                {totals.sales}
+              </td>
+              <td className="num" data-label="Pasajeros">
+                {totals.passengers}
+              </td>
+              <td className="num" data-label="Total">
+                {formatSoles(totals.amount)}
+              </td>
             </tr>
           </tfoot>
         </table>

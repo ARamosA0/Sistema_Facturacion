@@ -14,6 +14,8 @@ export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" });
 }
 
+export const formatDate = (iso: string) => new Date(iso).toLocaleDateString("es-PE", { dateStyle: "medium" });
+
 export const formatTime = (iso: string) => new Date(iso).toLocaleTimeString("es-PE", { timeStyle: "short" });
 
 /** "martes, 15 de enero": the heading over one day's departures. */

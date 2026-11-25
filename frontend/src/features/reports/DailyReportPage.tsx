@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router";
 import { api, errorMessage } from "../../shared/api/client";
 import type { BusinessDaySummary } from "../../shared/api/schemas";
 import { useOrganizationId, usePrincipal } from "../../shared/auth/session";
-import { formatDateTime } from "../../shared/format";
+import { formatDateTime, formatSoles } from "../../shared/format";
 import { SelectField } from "../../shared/ui/fields";
 import { MyCashSessionReport } from "./MyCashSessionReport";
 import { SalesTable } from "./SalesTable";
@@ -78,6 +78,18 @@ function OrganizationDailyReport() {
       {days.data?.length === 0 && <p className="muted">Todavía no hay días operativos.</p>}
       {days.isError && <p role="alert" className="form-error">{errorMessage(days.error)}</p>}
       {report.isError && <p role="alert" className="form-error">{errorMessage(report.error)}</p>}
+      {report.data && (
+        <dl className="details totals">
+          <div className="lead">
+            <dt>Total vendido</dt>
+            <dd>{formatSoles(report.data.totals.total_amount)}</dd>
+          </div>
+          <div className="lead">
+            <dt>Ventas</dt>
+            <dd>{`${report.data.totals.sales_count} (${report.data.totals.passenger_count} pasajeros)`}</dd>
+          </div>
+        </dl>
+      )}
       {/* key: another day may lack the chosen route or departure */}
       {report.data && <SalesTable key={selected} rows={report.data.rows} pointName={pointName} empty="No hay ventas para este día." />}
     </section>

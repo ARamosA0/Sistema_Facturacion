@@ -210,6 +210,26 @@ a:hover {
 .page-head p {
   margin: 0;
 }
+/* The way back above a detail page's title. */
+.crumb {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: 0.875rem;
+}
+.crumb::after {
+  content: " /"; /* outside the link, so it is not part of the link's name */
+  color: var(--muted);
+}
+.crumb + .page-head {
+  margin-top: 0;
+}
+.page-head > .badge {
+  align-self: center;
+}
+.page-head .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
 .page-head > button,
 .page-head > .end {
   margin-left: auto;
@@ -519,6 +539,20 @@ thead th {
 tbody tr:hover,
 tbody tr.fresh {
   background: var(--tint); /* fresh: the row just created */
+}
+/* A date heading the days under it. */
+tr.group th {
+  padding-top: var(--space-5);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink);
+  border-bottom: 2px solid var(--ink);
+}
+tr.group th::first-letter {
+  text-transform: uppercase;
+}
+tbody tr.group:hover {
+  background: none;
 }
 tfoot th,
 tfoot td {
@@ -981,22 +1015,12 @@ td ul,
     grid-column: 1 / -1; /* a date needs the whole row; the two figures share the last one */
   }
   .table-scroll th:first-child:not(:last-child),
-  .table-scroll td:first-child:not(:last-child),
-  .table-scroll.pin-last th:last-child,
-  .table-scroll.pin-last td:last-child {
-    position: sticky;
-    background: var(--sheet);
-    z-index: 1;
-  }
-  .table-scroll th:first-child:not(:last-child),
   .table-scroll td:first-child:not(:last-child) {
+    position: sticky;
     left: 0;
+    z-index: 1;
+    background: var(--sheet);
     box-shadow: inset -1px 0 0 var(--rule); /* collapsed borders do not travel with sticky cells */
-  }
-  .table-scroll.pin-last th:last-child,
-  .table-scroll.pin-last td:last-child {
-    right: 0;
-    box-shadow: inset 1px 0 0 var(--rule);
   }
   .card,
   .stub {
@@ -1023,9 +1047,40 @@ td ul,
     padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--rule);
   }
-  .table-scroll table.cards td:is(:first-child, :last-child) {
+  .table-scroll table.cards :is(td, th):first-child {
     position: static;
     box-shadow: none;
+  }
+  table.cards tfoot,
+  table.cards tr.group th,
+  table.cards tfoot th {
+    display: block;
+  }
+  table.cards tr.group {
+    padding: var(--space-4) var(--space-4) var(--space-1);
+    border-bottom: 2px solid var(--ink);
+  }
+  table.cards tr.group th {
+    padding: 0;
+    border: 0; /* the row draws the rule */
+  }
+  table.cards tfoot tr {
+    border-bottom: 0;
+  }
+  table.cards tfoot th {
+    padding: 0 0 var(--space-1);
+    border: 0;
+  }
+  /* A register's card: its red turn numeral beside the cashier's name. */
+  table.cards td.turn {
+    float: left;
+    margin-right: var(--space-3);
+    color: var(--red);
+  }
+  table.cards td.who {
+    font-weight: 600;
+    color: var(--ink);
+    text-align: left;
   }
   table.cards td {
     display: flex;

@@ -7,8 +7,9 @@ import { z } from "zod";
 import { api, errorMessage } from "../../shared/api/client";
 import type { CashSessionSummary } from "../../shared/api/schemas";
 import { useOrganizationId, usePrincipal, useReportsPath } from "../../shared/auth/session";
-import { formatDateTime, formatDifference, formatSoles, solesInput } from "../../shared/format";
+import { formatDate, formatDateTime, formatDifference, formatSoles, solesInput } from "../../shared/format";
 import { TextField } from "../../shared/ui/fields";
+import { Panel } from "../../shared/ui/Panel";
 import { displayName } from "../workers/ProfileFields";
 
 const money = (cents: number | null) => (cents === null ? "—" : formatSoles(cents));
@@ -40,118 +41,132 @@ export function BusinessDayPage() {
   const userName = new Map(users.data?.map((u) => [u.id, displayName(u)]));
   const cashier = (r: CashSessionSummary) => userName.get(r.opened_by) ?? r.opened_by;
   const d = detail.data;
+  const point = d && (points.data?.find((p) => p.id === d.day.point_of_sale_id)?.name ?? d.day.point_of_sale_id);
 
   return (
-    <section>
-      <h1>Día operativo</h1>
-      <p>
-        <Link to={`${reports}/days`}>Volver a días operativos</Link>
-      </p>
-      {detail.isPending && <p className="muted">Cargando…</p>}
-      {detail.isError && <p role="alert" className="form-error">{errorMessage(detail.error)}</p>}
-      {d && (
-        <>
-          <dl className="details totals">
-            <div>
-              <dt>Punto de venta</dt>
-              <dd>{points.data?.find((p) => p.id === d.day.point_of_sale_id)?.name ?? d.day.point_of_sale_id}</dd>
-            </div>
-            <div>
-              <dt>Apertura</dt>
-              <dd>{formatDateTime(d.day.opened_at)}</dd>
-            </div>
-            <div>
-              <dt>Cierre Z</dt>
-              <dd>{d.day.closed_at ? formatDateTime(d.day.closed_at) : "Abierto"}</dd>
-            </div>
-            <div className="lead">
-              <dt>Total vendido</dt>
-              <dd>{formatSoles(d.totals.total_amount)}</dd>
-            </div>
-            <div className="lead">
-              <dt>Ventas</dt>
-              <dd>
-                {d.totals.sales_count} ({d.totals.passenger_count} pasajeros)
-              </dd>
-            </div>
-          </dl>
-          <p>
-            <Link to={`${reports}/daily?day=${d.day.id}`}>Ventas del día por ruta y salida</Link>
-            {d.z_document_id && (
-              <>
-                {" · "}
-                <a href={api.documentDownloadUrl(orgId, d.z_document_id)}>PDF del Z</a>
-              </>
-            )}
-          </p>
-          {closedName && (
-            <p role="status" className="form-success">
-              Caja de {closedName} cerrada. Sus montos aparecen aquí en unos segundos.
+    <section className="split">
+      <div>
+        <p className="crumb">
+          <Link to={`${reports}/days`}>Días operativos</Link>
+        </p>
+        <div className="page-head">
+          <h1>{d ? `${point} · ${formatDate(d.day.opened_at)}` : "Día operativo"}</h1>
+          {d && <span className="badge">{d.day.status === "open" ? "Abierto" : "Cerrado"}</span>}
+          {d && (
+            <p className="end actions">
+              <Link className="button" to={`${reports}/daily?day=${d.day.id}`}>
+                Ventas del día por ruta y salida
+              </Link>
+              {d.z_document_id && (
+                <a className="button" href={api.documentDownloadUrl(orgId, d.z_document_id)}>
+                  PDF del Z
+                </a>
+              )}
             </p>
           )}
-          <h2>Cajas</h2>
-          {d.cash_sessions.length === 0 && <p className="muted">Aún no se abrió ninguna caja este día.</p>}
-          {d.cash_sessions.length > 0 && (
-            <div className="table-scroll pin-last">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Turno</th>
-                  <th scope="col">Cajero</th>
-                  <th scope="col">Apertura</th>
-                  <th scope="col">Cierre</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col" className="num">Ventas</th>
-                  <th scope="col" className="num">Total</th>
-                  <th scope="col" className="num">Esperado</th>
-                  <th scope="col" className="num">Declarado</th>
-                  <th scope="col" className="num">Diferencia</th>
-                  <th scope="col">Cierre X</th>
-                </tr>
-              </thead>
-              <tbody>
-                {d.cash_sessions.map((r, i) => (
-                  <tr key={r.id}>
-                    <td className="turn">{i + 1}</td>
-                    <td>{cashier(r)}</td>
-                    <td>{formatDateTime(r.opened_at)}</td>
-                    <td>{r.closed_at ? formatDateTime(r.closed_at) : "—"}</td>
-                    <td>{state(r)}</td>
-                    <td className="num">{r.sales_count}</td>
-                    <td className="num">{formatSoles(r.total_amount)}</td>
-                    <td className="num">{money(r.expected_amount)}</td>
-                    <td className="num">{money(r.declared_amount)}</td>
-                    <td className={(r.difference_amount ?? 0) < 0 ? "num short" : "num"}>
-                      {r.difference_amount === null ? "—" : formatDifference(r.difference_amount)}
-                    </td>
-                    <td>
-                      {r.document_id && <a href={api.documentDownloadUrl(orgId, r.document_id)}>PDF del X</a>}
-                      {canClose && r.status === "open" && (
-                        <button type="button" onClick={() => setClosing(r)}>
-                          Cerrar caja
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            </div>
-          )}
-          {closing && (
-            <CloseRegisterForm
-              key={closing.id}
-              register={closing}
-              cashier={cashier(closing)}
-              onClosed={() => {
-                setClosedName(cashier(closing));
-                setClosing(null);
-                return client.invalidateQueries({ queryKey: key });
-              }}
-              onCancel={() => setClosing(null)}
-            />
-          )}
-        </>
+        </div>
+        {detail.isPending && <p className="muted">Cargando…</p>}
+        {detail.isError && <p role="alert" className="form-error">{errorMessage(detail.error)}</p>}
+        {d && (
+          <>
+            <dl className="details totals">
+              <div>
+                <dt>Apertura</dt>
+                <dd>{formatDateTime(d.day.opened_at)}</dd>
+              </div>
+              <div>
+                <dt>Cierre Z</dt>
+                <dd>{d.day.closed_at ? formatDateTime(d.day.closed_at) : "Abierto"}</dd>
+              </div>
+              <div className="lead">
+                <dt>Total vendido</dt>
+                <dd>{formatSoles(d.totals.total_amount)}</dd>
+              </div>
+              <div className="lead">
+                <dt>Ventas</dt>
+                <dd>
+                  {d.totals.sales_count} ({d.totals.passenger_count} pasajeros)
+                </dd>
+              </div>
+            </dl>
+            {closedName && (
+              <p role="status" className="form-success">
+                Caja de {closedName} cerrada. Sus montos aparecen aquí en unos segundos.
+              </p>
+            )}
+            <h2>Cajas</h2>
+            {d.cash_sessions.length === 0 && <p className="muted">Aún no se abrió ninguna caja este día.</p>}
+            {d.cash_sessions.length > 0 && (
+              <div className="table-scroll">
+                <table className="cards">
+                  <thead>
+                    <tr>
+                      <th scope="col">Turno</th>
+                      <th scope="col">Cajero</th>
+                      <th scope="col">Apertura</th>
+                      <th scope="col">Cierre</th>
+                      <th scope="col">Estado</th>
+                      <th scope="col" className="num">Ventas</th>
+                      <th scope="col" className="num">Total</th>
+                      <th scope="col" className="num">Esperado</th>
+                      <th scope="col" className="num">Declarado</th>
+                      <th scope="col" className="num">Diferencia</th>
+                      <th scope="col">Cierre X</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {d.cash_sessions.map((r, i) => (
+                      <tr key={r.id}>
+                        <td className="turn">{i + 1}</td>
+                        <td className="who">{cashier(r)}</td>
+                        <td data-label="Apertura">{formatDateTime(r.opened_at)}</td>
+                        <td data-label="Cierre">{r.closed_at ? formatDateTime(r.closed_at) : "—"}</td>
+                        <td data-label="Estado">{state(r)}</td>
+                        <td className="num" data-label="Ventas">
+                          {r.sales_count}
+                        </td>
+                        <td className="num" data-label="Total">
+                          {formatSoles(r.total_amount)}
+                        </td>
+                        <td className="num" data-label="Esperado">
+                          {money(r.expected_amount)}
+                        </td>
+                        <td className="num" data-label="Declarado">
+                          {money(r.declared_amount)}
+                        </td>
+                        <td className={(r.difference_amount ?? 0) < 0 ? "num short" : "num"} data-label="Diferencia">
+                          {r.difference_amount === null ? "—" : formatDifference(r.difference_amount)}
+                        </td>
+                        <td>
+                          {r.document_id && <a href={api.documentDownloadUrl(orgId, r.document_id)}>PDF del X</a>}
+                          {canClose && r.status === "open" && (
+                            <button type="button" aria-expanded={closing?.id === r.id} onClick={() => setClosing(r)}>
+                              Cerrar caja
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {closing && (
+        <Panel key={closing.id} label={`Cerrar la caja de ${cashier(closing)}`} onClose={() => setClosing(null)}>
+          <CloseRegisterForm
+            register={closing}
+            cashier={cashier(closing)}
+            onClosed={() => {
+              setClosedName(cashier(closing));
+              setClosing(null);
+              return client.invalidateQueries({ queryKey: key });
+            }}
+          />
+        </Panel>
       )}
     </section>
   );
@@ -163,7 +178,7 @@ const closeSchema = z.object({
 });
 
 /** The X close of a register left open, with the cash counted and the owner's password. */
-function CloseRegisterForm(props: { register: CashSessionSummary; cashier: string; onClosed: () => void; onCancel: () => void }) {
+function CloseRegisterForm(props: { register: CashSessionSummary; cashier: string; onClosed: () => void }) {
   const orgId = useOrganizationId();
   const form = useForm({ resolver: zodResolver(closeSchema), defaultValues: { amount: "", password: "" } });
   const close = useMutation({
@@ -175,7 +190,6 @@ function CloseRegisterForm(props: { register: CashSessionSummary; cashier: strin
   return (
     <form
       noValidate
-      className="card"
       aria-label={`Cerrar la caja de ${props.cashier}`}
       onSubmit={form.handleSubmit((v) => close.mutate(v))}
     >
@@ -192,9 +206,6 @@ function CloseRegisterForm(props: { register: CashSessionSummary; cashier: strin
       {close.isError && <p role="alert" className="form-error">{errorMessage(close.error)}</p>}
       <button type="submit" disabled={close.isPending}>
         Cerrar caja
-      </button>{" "}
-      <button type="button" className="secondary" onClick={props.onCancel}>
-        Cancelar
       </button>
     </form>
   );

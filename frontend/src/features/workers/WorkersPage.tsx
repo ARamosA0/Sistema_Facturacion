@@ -81,7 +81,7 @@ export function WorkersPage() {
         {workers?.length === 0 && !noPoints && <p className="muted">Aún no hay trabajadores.</p>}
         {!!workers?.length && (
           <div className="table-scroll">
-            <table>
+            <table className="cards">
               <thead>
                 <tr>
                   <th scope="col">Nombre</th>
@@ -96,9 +96,9 @@ export function WorkersPage() {
                     <td>
                       <Link to={`/workers/${u.id}`}>{displayName(u)}</Link>
                     </td>
-                    <td>{(u.point_of_sale_id && pointName.get(u.point_of_sale_id)) ?? "—"}</td>
-                    <td>{u.email}</td>
-                    <td>{statusLabel(u.status)}</td>
+                    <td data-label="Punto de venta">{(u.point_of_sale_id && pointName.get(u.point_of_sale_id)) ?? "—"}</td>
+                    <td data-label="Correo">{u.email}</td>
+                    <td data-label="Estado">{statusLabel(u.status)}</td>
                   </tr>
                 ))}
               </tbody>

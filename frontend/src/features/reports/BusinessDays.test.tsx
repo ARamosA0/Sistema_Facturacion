@@ -135,3 +135,26 @@ describe("business days of the organization", () => {
     expect(await screen.findByText(/cerrada por el propietario/i)).toBeVisible();
   });
 });
+
+describe("business days, phase 4 of wave 1.7", () => {
+  it("groups the days under their date and shows only their times", async () => {
+    const later = { ...day, id: "01a20b10-0000-7000-8000-000000000002", opened_at: "2026-11-24T17:00:00Z", total_amount: 0 };
+    mockApi({ ...lookups, [`GET ${base}/reports/business-days`]: { status: 200, body: [later, { ...day, opened_at: "2026-11-23T17:00:00Z" }] } });
+    renderApp("/reports/days");
+
+    expect(await screen.findByRole("row", { name: /24 de noviembre/i })).toBeVisible();
+    expect(screen.getByRole("row", { name: /23 de noviembre/i })).toBeVisible();
+    const [first] = screen.getAllByRole("row", { name: /agencia lima/i });
+    expect(first).not.toHaveTextContent("2026"); // the date heads the group; the row keeps the time
+  });
+
+  it("titles the day by its point and date, and closes a register in the side panel", async () => {
+    mockApi({ ...lookups, [`GET ${base}/reports/business-days/${DAY_ID}`]: { status: 200, body: detail([closedX, openX]) } });
+    const { user } = renderApp(`/reports/days/${DAY_ID}`);
+
+    expect(await screen.findByRole("heading", { level: 1, name: /agencia lima · 23 nov/i })).toBeVisible();
+    await user.click(within(await screen.findByRole("row", { name: /luis rojas/i })).getByRole("button", { name: /cerrar caja/i }));
+    const panel = screen.getByRole("dialog", { name: /cerrar la caja de luis rojas/i });
+    expect(within(panel).getByLabelText(/efectivo contado/i)).toHaveFocus();
+  });
+});

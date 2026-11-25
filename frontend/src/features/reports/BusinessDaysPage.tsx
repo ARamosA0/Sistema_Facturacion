@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Link } from "react-router";
 import { api, errorMessage } from "../../shared/api/client";
 import { useOrganizationId } from "../../shared/auth/session";
-import { formatDateTime, formatSoles } from "../../shared/format";
+import { formatDateTime, formatDay, formatSoles, formatTime } from "../../shared/format";
 import { SelectField } from "../../shared/ui/fields";
 
 /** Owner: the organization's business days, newest first, of every point of sale or one. */
@@ -35,7 +35,7 @@ export function BusinessDaysPage() {
       {days.data?.length === 0 && <p className="muted">Todavía no hay días operativos.</p>}
       {!!days.data?.length && (
         <div className="table-scroll">
-        <table>
+        <table className="cards">
           <thead>
             <tr>
               <th scope="col">Punto de venta</th>
@@ -47,18 +47,38 @@ export function BusinessDaysPage() {
             </tr>
           </thead>
           <tbody>
-            {days.data.map((d) => (
-              <tr key={d.id}>
-                <td>{pointName.get(d.point_of_sale_id) ?? d.point_of_sale_id}</td>
-                <td>{formatDateTime(d.opened_at)}</td>
-                <td>{d.closed_at ? formatDateTime(d.closed_at) : "—"}</td>
-                <td>{d.status === "open" ? "Abierto" : "Cerrado"}</td>
-                <td className="num">{formatSoles(d.total_amount)}</td>
-                <td>
-                  <Link to={d.id}>Ver día</Link>
-                </td>
-              </tr>
-            ))}
+            {days.data.map((d, i) => {
+              // Days come newest first: a new date heads its group, and rows keep only the times.
+              const date = formatDay(d.opened_at);
+              const closedSameDay = d.closed_at && formatDay(d.closed_at) === date;
+              return (
+                <Fragment key={d.id}>
+                  {(i === 0 || formatDay(days.data[i - 1].opened_at) !== date) && (
+                    <tr className="group">
+                      <th scope="colgroup" colSpan={6}>
+                        {date}
+                      </th>
+                    </tr>
+                  )}
+                  <tr>
+                    <td>{pointName.get(d.point_of_sale_id) ?? d.point_of_sale_id}</td>
+                    <td data-label="Apertura">{formatTime(d.opened_at)}</td>
+                    <td data-label="Cierre Z">
+                      {!d.closed_at ? "—" : closedSameDay ? formatTime(d.closed_at) : formatDateTime(d.closed_at)}
+                    </td>
+                    <td data-label="Estado">
+                      <span className="badge">{d.status === "open" ? "Abierto" : "Cerrado"}</span>
+                    </td>
+                    <td className="num" data-label="Total vendido">
+                      {formatSoles(d.total_amount)}
+                    </td>
+                    <td>
+                      <Link to={d.id}>Ver día</Link>
+                    </td>
+                  </tr>
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
         </div>
