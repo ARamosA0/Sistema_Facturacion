@@ -34,6 +34,9 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
 - Ola 1.6 completa: rediseño visual «Talonario» con la skill impeccable. `PRODUCT.md` (contexto del producto) y
   `DESIGN.md` (sistema visual, con `.impeccable/design.json`) mandan sobre el aspecto; el contrato de dirección está en
   `.impeccable/surfaces/frontend-src.md`.
+- Ola 1.7 completa (`2026-11-24-ux-restructure-plan.md`): reestructuración de la experiencia con los estilos de la 1.6.
+  El trabajador vende desde `/sales` y abre ahí el día y la caja; el propietario entra a `/today` (Hoy); el
+  propietario y el admin tienen barra lateral; altas y ediciones se abren en un panel junto a su lista.
 - Siguiente: Ola 2 — `docs/superpowers/plans/2026-11-05-integrations-fiscal-subscription-implementation-plan.md`.
 - Contrato HTTP: `api/openapi/v1.yaml` — actualizarlo junto con cualquier cambio de endpoint.
 - Si un cambio altera un requisito, actualizar spec/plan en el mismo commit.
@@ -126,6 +129,10 @@ Vitest + Testing Library (jsdom); Playwright para E2E (`e2e/`, excluido de Vites
 - Aspecto: `DESIGN.md`. Una tinta azul sobre papel, rojo solo para turnos, faltantes, la letra X/Z y errores; una
   sola familia (Archivo, autoalojada en `src/app/fonts` con su licencia OFL); todo plano y sin modo oscuro. Los
   estilos viven en `src/app/styles.css` (tokens en `:root`); no agregar colores, sombras ni fuentes fuera de él.
+- Patrones de página (`DESIGN.md`): encabezado `.page-head` (título, contexto y acción principal); altas y
+  ediciones en `shared/ui/Panel.tsx` (se abre con un botón del encabezado, así que una prueba que llena un alta
+  lo pulsa antes); tablas de datos con `className="cards"` y `data-label` en cada celda salvo la primera, para
+  leerse como fichas en el celular.
 - Toda llamada pasa por `shared/api/client.ts` (`api.*`), que valida cada respuesta con los esquemas Zod de
   `shared/api/schemas.ts` (espejo de `api/openapi/v1.yaml`) y lanza `ApiError` / `ContractError`.
 - La organización sale de la sesión (`useOrganizationId()`), nunca de un formulario.

@@ -235,9 +235,11 @@ de cada subtítulo de sección.
 
 Tarjetas y talones tienen un ancho máximo de 36rem; las tablas ocupan todo el ancho de la columna. Desde 64rem:
 
-- La pantalla de caja se parte en dos columnas (36rem y 30rem, con 1rem de separación vertical y 2rem entre
-  columnas): los formularios a la izquierda y los talones de los cierres a la derecha; los párrafos sueltos
-  cruzan ambas.
+- Caja y Vender se parten en dos columnas (36rem y 30rem, con 1rem de separación vertical y 2rem entre
+  columnas): los formularios a la izquierda y, a la derecha, los talones de los cierres o la columna lateral
+  (`.side`: «Mi caja» arriba, fija, y el boleto de la última venta debajo); los párrafos sueltos cruzan ambas.
+- Una lista con su panel abierto se parte en la lista (el resto) y el panel (22rem, fijo al desplazar), con 1.5rem
+  entre ambos.
 - Los formularios largos (ficha de la organización, conductores) ponen los campos en dos columnas de hasta 48rem
   en total, con 1.5rem entre ellas; títulos y mensajes ocupan la fila entera y el botón queda alineado a la
   izquierda en su celda.
@@ -248,14 +250,18 @@ banda de totales es una fila que se envuelve, con 1rem de separación vertical y
 encima de su valor. Bajo 48rem pasa a una rejilla de dos columnas iguales con 1rem de separación: cada par de
 dónde y cuándo ocupa la fila entera, para que una fecha no se parta, y las dos cifras comparten la última fila.
 
-Bajo 48rem la barra superior se envuelve: marca y "Cerrar sesión" arriba, la navegación en su propia fila que se
-desplaza de lado y centra el enlace activo.
+Cada página abre con su encabezado (`.page-head`): el título, una línea de contexto en texto apagado (un conteo, la
+fecha, el punto de venta) y, a la derecha, la acción principal o las acciones de la página. Una página de detalle
+lleva encima una miga de pan (`.crumb`, 0.875rem) hacia su lista.
+
+El marco depende del rol (ver Navigation): el trabajador conserva la barra de tinta superior; el propietario y el
+admin tienen una barra lateral de tinta de 15rem desde 64rem, y un botón «Menú» debajo de ese ancho.
 
 ### Named Rules
 **The Scroll, Don't Break Rule.** Una tabla ancha se desplaza en horizontal dentro de su contenedor; ninguna celda
-parte una fecha o un monto. Bajo 48rem la primera columna queda fija a la izquierda cuando la tabla tiene más de
-una columna, y la última a la derecha cuando lleva la acción de la fila; un filete de 1px en su borde interior separa la columna fija de lo que pasa
-por debajo y es la señal de que la tabla se desplaza.
+parte una fecha o un monto. Bajo 48rem las tablas de datos (`table.cards`) se leen como fichas: cada fila es una
+ficha y cada celda lleva el nombre de su columna. Una tabla sin fichas mantiene fija su primera columna, con un
+filete de 1px en su borde interior como señal de que se desplaza.
 
 ## Elevation & Depth
 
@@ -297,8 +303,10 @@ Impresos en la tinta, firmes y sin adorno.
 - **Hover / Focus:** el fondo y el borde pasan a tinta profunda (transición de 150ms, ease-out); al presionar baja
   1px. El foco es un contorno de tinta de 2px separado 2px. Deshabilitado: opacidad 0.45 y cursor no permitido.
 - **Secondary:** el contorno del primario; hoja blanca, texto y borde de tinta, hover en velo de tinta.
-- **On ink:** dentro de la barra superior, "Cerrar sesión" es transparente con texto blanco y borde de tinta clara;
-  hover en tinta profunda.
+- **Quiet:** transparente y sin borde, en 500: lo que no debe competir con la acción de la página («Cerrar sesión»,
+  «Cerrar» de un panel, «Cancelar»). Sobre la tinta va en tinta clara y el hover pasa a tinta profunda.
+- **Link as button:** un enlace que lleva al paso siguiente («Ir a vender», «Ventas y cierres») toma la forma del
+  secundario (`a.button`).
 - **In table:** dentro de una celda baja a 2.25rem de alto con 0.25rem por 0.75rem de relleno.
 
 ### Cards / Containers
@@ -319,11 +327,17 @@ Impresos en la tinta, firmes y sin adorno.
   del formulario van en rojo y las confirmaciones en tinta, en 600.
 
 ### Navigation
-- **Style:** una barra de tinta de al menos 4rem de alto, a todo el ancho, con la marca en blanco a la izquierda,
-  los enlaces de navegación en una fila y "Cerrar sesión" a la derecha. Enlaces en 500, en tinta clara; hover en
-  blanco; el activo en blanco con un subrayado blanco de 2px. El foco dentro de la barra es un contorno blanco.
-- **Mobile:** bajo 48rem la navegación pasa a su propia fila, se desplaza de lado sin barra visible y centra el
-  enlace activo al cambiar de pantalla.
+Un solo `<nav aria-label="Principal">` por rol; cambia de forma, no de enlaces.
+- **Trabajador:** la barra de tinta superior (4rem) con la marca, tres pestañas en el orden del turno (Vender, Caja,
+  Reporte diario), su punto de venta y el estado de su caja («Caja [abierta] desde 8:00 a. m.», con el estado como
+  rótulo) y «Cerrar sesión» discreto. Enlaces en 500, en tinta clara; el activo en blanco con un subrayado de 2px.
+  Bajo 48rem las pestañas bajan a una barra fija al pie, al alcance del pulgar, y el estado ocupa su propia línea.
+- **Propietario y admin:** una barra lateral de tinta de 15rem, fija al alto de la ventana: la marca, el nombre de
+  la organización (el comercial, si hay) en tinta clara, los enlaces agrupados bajo rótulos en versalitas
+  (Operación, Servicio, Empresa; 0.75rem, 700) y «Cerrar sesión» al pie. El activo lleva fondo de tinta profunda y
+  un filete blanco de 3px a la izquierda. Bajo 64rem la barra vuelve arriba con un botón «Menú» que despliega la
+  misma navegación.
+- El foco dentro de la tinta es un contorno blanco.
 
 ### Tables
 - **Style:** tabla sobre hoja blanca a todo el ancho, celdas con 0.75rem de relleno (1rem en la primera columna),
@@ -331,10 +345,51 @@ Impresos en la tinta, firmes y sin adorno.
   filete de tinta de 2px; el pie de totales en 700 bajo otro filete de tinta de 2px.
 - **Cifras:** montos y conteos a la derecha, con cifras tabulares, sin salto de línea. El numeral de turno va en rojo
   y en 700; una diferencia negativa, en rojo.
-- **Mobile:** desplazamiento horizontal con barra fina de tinta sobre filete. En una tabla de más de una columna,
-  la primera queda fija a la izquierda con un filete de 1px a su derecha; una tabla de una sola columna no se fija
-  ni lleva filete. Cuando la fila termina en una acción, la última columna queda fija a la derecha con un filete de
-  1px a su izquierda. Las celdas fijas llevan el blanco de la hoja.
+- **Grupos y filas nuevas:** una fila de fecha (`tr.group`, 0.8125rem, 700, en tinta sobre su filete de 2px)
+  encabeza los días de esa fecha, que conservan solo las horas; la fila recién creada lleva el velo de tinta.
+- **Mobile:** las tablas de datos (`table.cards`) se apilan en fichas sobre la hoja: la primera celda es el título
+  de la ficha (600, en tinta) y cada otra celda pone el nombre de su columna (`data-label`, en texto apagado) a la
+  izquierda y el valor a la derecha; el encabezado queda oculto a la vista pero no a los lectores de pantalla. En la
+  ficha de una caja, el numeral rojo del turno va junto al cajero. Una tabla sin fichas se desplaza en horizontal
+  con su primera columna fija y un filete de 1px a su derecha.
+
+### Page Head, Crumb and Section Head
+- **Page head:** título (1.75rem), contexto en texto apagado y, a la derecha, la acción principal (un botón) o las
+  acciones de la página (enlaces con forma de botón). Una cifra del encabezado («Total del día») va en tinta
+  (1.5rem, 700).
+- **Crumb:** el enlace a la lista, seguido de « /» fuera del enlace.
+- **Section head:** el subtítulo de una sección con la única acción que la amplía («Nuevo propietario») a su
+  derecha.
+
+### Panel
+Las altas y ediciones se abren al lado de la lista que cambian, nunca debajo de ella.
+- **Shape:** hoja blanca con borde de tinta de 1.5px y esquinas de 2px, relleno de 1.5rem; «Cerrar» (quiet) arriba
+  a la derecha. Un formulario que entra al panel pierde su propia hoja.
+- **Behavior:** `<dialog open>` no modal, nombrado por su título. Al abrirse el foco va al primer campo; Esc o
+  «Cerrar» lo cierran y el foco vuelve al botón que lo abrió. Al guardar se cierra, el aviso queda bajo el
+  encabezado y la fila nueva se resalta.
+- **Layout:** desde 64rem, una columna de 22rem fija al desplazar junto a la lista; bajo 48rem ocupa la pantalla y la
+  lista vuelve al cerrarlo.
+- **Motion:** entra en 150ms (opacidad y 0.5rem de desplazamiento); sin movimiento con `prefers-reduced-motion`.
+
+### Badge
+Un estado impreso como rótulo plano: borde de 1px del color del texto, esquinas de 2px, 0.8125rem en 600, en tinta
+(«Abierto», «Cerrado», «abierta») o en texto apagado («Sin abrir»). Nunca en rojo.
+
+### Departure Picker and Passenger Stepper
+La pantalla Vender, la más repetida del mostrador.
+- **Picker:** un grupo de radios en filas regladas, bajo el rótulo de su día (0.8125rem, 700, en tinta, sobre un
+  filete de 2px). Cada fila de 3rem de alto: el radio en tinta, la hora en 700 y en tinta, la ruta, la tarifa y los
+  cupos («12 disponibles») en texto apagado. Hover y selección en velo de tinta; la elegida suma un filete de tinta
+  de 3px a la izquierda. Una salida agotada queda deshabilitada en texto apagado. Si el selector mide menos de
+  30rem (consulta de contenedor) cada fila se apila: hora y tarifa arriba, ruta y cupos debajo.
+- **Stepper:** «−» y «+» (secundarios de 2.75rem) a los lados del campo «Pasajeros», centrado en 1.25rem; «−» se
+  deshabilita en 1 y «+» al agotar los cupos.
+- **Total:** «Total a cobrar en efectivo» sobre un filete de tinta de 2px, con la cifra en tinta (1.5rem, 700), y
+  «Confirmar venta» a todo el ancho. Sin caja abierta la pantalla no muestra la venta: ofrece abrir el día o la
+  caja en el mismo lugar.
+- **Ticket:** la venta registrada aparece como talón sin letra (la letra roja es solo de X y Z), con la ruta, la
+  salida, los pasajeros y el total.
 
 ### Stub (talón de cierre)
 El componente firma: el resumen de un cierre X o Z, como el talón que se desprende del talonario.
@@ -373,11 +428,14 @@ El componente firma: el resumen de un cierre X o Z, como el talón que se despre
   foco.
 - **Do** usa el texto apagado para estados vacíos, cargas y notas, nunca para un dato.
 - **Do** desactiva el desprendimiento del talón con `prefers-reduced-motion: reduce`.
+- **Do** abre las altas y ediciones en el panel junto a la lista, con la acción en el encabezado de la página.
+- **Do** ofrece lo que falta (abrir el día, abrir la caja) en lugar de mostrar deshabilitada una acción que el
+  servidor rechazaría.
 
 ### Don't:
 - **Don't** agregues sombras, degradados ni brillos: el pedido del dueño del producto es colores planos.
-- **Don't** armes una barra lateral gris con tarjetas blancas sombreadas; la navegación vive en la barra de tinta
-  superior.
+- **Don't** armes una barra lateral gris con tarjetas blancas sombreadas: la barra lateral del propietario y del
+  admin es de tinta, y el trabajador conserva la barra superior.
 - **Don't** uses el rojo para énfasis, insignias de estado, decoración ni para un sobrante.
 - **Don't** introduzcas una segunda familia tipográfica ni una monoespaciada.
 - **Don't** redondees más de 2px ni uses formas de píldora o círculo.

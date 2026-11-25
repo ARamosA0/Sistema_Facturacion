@@ -363,3 +363,28 @@ radios para las salidas, portada «Hoy» y Ola 1.7. Cada edición de una prueba 
   actualiza en unos segundos» solo si el v0 lo vuelve confuso.
 - **Las ediciones de pruebas dependen de la aprobación.** Si el usuario no las aprueba, se aplica la opción A de
   la decisión 1 y se conserva el `select` de la decisión 2.
+
+## 10. Resultado (2026-11-25)
+
+Completa en seis fases, una por commit (`8b4c825`, `b279ff4`, `93ab7da`, `74ade78`, `0bbbfb9` y el cierre). Al
+cierre pasan 73 pruebas unitarias, el build y las 3 E2E, y el detector de impeccable no encuentra problemas en los
+archivos cambiados. El usuario aprobó 31 ediciones de pruebas existentes (8, 17 y 6), registradas en cada commit;
+ninguna quita ni debilita una aserción.
+
+Diferencias con lo planeado:
+
+- **Hecho además:** las fichas del celular llegaron también a «Hoy», Organizaciones y la página de cada
+  organización; la barra del propietario nombra su organización; se corrigió el doble punto tras «p. m.» en el
+  reporte del trabajador; la lista de trabajadores no enlaza la ficha cuando la lee el admin.
+- **No hecho:**
+  - Organización con «Datos legales» y «Ficha» lado a lado: la ficha ya usa dos columnas y entra bien apilada.
+  - El conteo de trabajadores por punto de venta: pedía otra consulta y no lo pedía ningún problema del
+    diagnóstico.
+  - Un botón extra en los estados vacíos: el del encabezado queda justo encima.
+  - Los cuatro filtros del reporte del propietario en una fila: viven en dos componentes; quedan en dos filas
+    compactas.
+  - La confirmación al desactivar un conductor: se revierte con un clic. Sí la pide «Dar de baja» a un trabajador,
+    que cierra sus sesiones.
+  - Roles explícitos en las fichas del celular: Safari puede perder la semántica de tabla al cambiar su `display`.
+  - La identidad del usuario en la barra: la sesión no trae el correo; se muestran el punto de venta (trabajador)
+    y la organización (propietario).

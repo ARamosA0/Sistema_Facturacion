@@ -226,8 +226,8 @@
     "shadows": [
       {
         "name": "sticky-edge",
-        "value": "inset -1px 0 0 var(--rule) (primera columna, en tablas de más de una); inset 1px 0 0 var(--rule) (última, con pin-last)",
-        "purpose": "Filete de 1px sin desenfoque en el borde interior de las columnas fijas bajo 48rem: los bordes colapsados no viajan con una celda fija, y es la señal de que la tabla se desplaza. No es una elevación."
+        "value": "inset -1px 0 0 var(--rule) (primera columna de una tabla sin fichas)",
+        "purpose": "Filete de 1px sin desenfoque en el borde interior de la primera columna fija bajo 48rem, en las tablas que no se leen como fichas: los bordes colapsados no viajan con una celda fija, y es la señal de que la tabla se desplaza. No es una elevación."
       }
     ],
     "borders": [
@@ -339,8 +339,8 @@
       "name": "Top Bar",
       "kind": "nav",
       "refersTo": "topbar",
-      "description": "La barra de tinta con la marca, la navegación por rol y el cierre de sesión.",
-      "html": "<header class=\"ds-topbar\"><span class=\"ds-brand\">TransPort ERP</span><nav aria-label=\"Principal\"><a href=\"#\">Ventas</a><a href=\"#\" class=\"ds-active\">Caja</a><a href=\"#\">Vender</a><a href=\"#\">Reporte diario</a></nav><button class=\"ds-btn-on-ink\">Cerrar sesión</button></header>",
+      "description": "La barra de tinta del trabajador: marca, sus tres pestañas en el orden del turno, su punto de venta y el estado de su caja, y el cierre de sesión discreto. El propietario y el admin tienen la misma navegación como barra lateral de tinta.",
+      "html": "<header class=\"ds-topbar\"><span class=\"ds-brand\">TransPort ERP</span><nav aria-label=\"Principal\"><a href=\"#\">Vender</a><a href=\"#\" class=\"ds-active\">Caja</a><a href=\"#\">Reporte diario</a></nav><button class=\"ds-btn-on-ink\">Cerrar sesión</button></header>",
       "css": ".ds-topbar { font-family: \"Archivo\", sans-serif; display: flex; align-items: center; gap: 2rem; min-height: 4rem; padding: 0 2rem; background: var(--ink, #1f3a93); color: var(--sheet, #ffffff); } .ds-brand { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; } .ds-topbar nav { display: flex; gap: 1.5rem; flex: 1; } .ds-topbar nav a { color: var(--ink-soft, #c7d1f0); font-weight: 500; text-decoration: none; white-space: nowrap; padding: 0.5rem 0; border-bottom: 2px solid transparent; } .ds-topbar nav a:hover { color: var(--sheet, #ffffff); } .ds-topbar nav a.ds-active { color: var(--sheet, #ffffff); border-bottom-color: var(--sheet, #ffffff); } .ds-topbar :focus-visible { outline: 2px solid var(--sheet, #ffffff); outline-offset: 2px; } .ds-btn-on-ink { font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0.5rem 1.5rem; border-radius: var(--radius, 2px); border: 1px solid var(--ink-soft, #c7d1f0); background: transparent; color: var(--sheet, #ffffff); cursor: pointer; transition: background-color 150ms ease-out; } .ds-btn-on-ink:hover { background: var(--ink-deep, #172c70); }"
     },
     {
@@ -363,9 +363,9 @@
       "name": "Ruled Table",
       "kind": "custom",
       "refersTo": "table-head",
-      "description": "Tabla sobre hoja con filete de tinta bajo el encabezado y sobre los totales, cifras tabulares a la derecha y turno en rojo; bajo 48rem fija la primera columna si hay más de una (y la última con pin-last) con un filete interior de 1px.",
-      "html": "<div class=\"ds-table-scroll ds-pin-last\"><table class=\"ds-table\"><thead><tr><th scope=\"col\">Turno</th><th scope=\"col\">Cajero</th><th scope=\"col\" class=\"ds-num\">Total</th><th scope=\"col\" class=\"ds-num\">Diferencia</th></tr></thead><tbody><tr><td class=\"ds-turn\">1</td><td>Ana Quispe</td><td class=\"ds-num\">S/ 50.00</td><td class=\"ds-num ds-short\">-S/ 5.00 (faltante)</td></tr><tr><td class=\"ds-turn\">2</td><td>Luis Mamani</td><td class=\"ds-num\">S/ 120.00</td><td class=\"ds-num\">S/ 0.00</td></tr></tbody><tfoot><tr><th scope=\"row\" colspan=\"2\">Totales</th><td class=\"ds-num\">S/ 170.00</td><td class=\"ds-num\">-S/ 5.00</td></tr></tfoot></table></div>",
-      "css": ".ds-table-scroll { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--ink, #1f3a93) var(--rule, #d9dfee); } .ds-table { font-family: \"Archivo\", sans-serif; border-collapse: collapse; width: 100%; background: var(--sheet, #ffffff); color: var(--text, #1b1b1b); font-variant-numeric: tabular-nums; } .ds-table th, .ds-table td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--rule, #d9dfee); white-space: nowrap; } .ds-table th:first-child, .ds-table td:first-child { padding-left: 1rem; } .ds-table thead th { color: var(--ink, #1f3a93); font-size: 0.8125rem; font-weight: 700; border-bottom: 2px solid var(--ink, #1f3a93); } .ds-table tbody tr:hover { background: var(--tint, #eef1f8); } .ds-table tfoot th, .ds-table tfoot td { font-weight: 700; border-top: 2px solid var(--ink, #1f3a93); border-bottom: 0; } .ds-table .ds-num { text-align: right; } .ds-turn { color: var(--red, #c8102e); font-weight: 700; } .ds-short { color: var(--red, #c8102e); } @media (max-width: 48rem) { .ds-table-scroll { padding-bottom: 0.5rem; } .ds-table th:first-child:not(:last-child), .ds-table td:first-child:not(:last-child), .ds-pin-last .ds-table th:last-child, .ds-pin-last .ds-table td:last-child { position: sticky; background: var(--sheet, #ffffff); z-index: 1; } .ds-table th:first-child:not(:last-child), .ds-table td:first-child:not(:last-child) { left: 0; box-shadow: inset -1px 0 0 var(--rule, #d9dfee); } .ds-pin-last .ds-table th:last-child, .ds-pin-last .ds-table td:last-child { right: 0; box-shadow: inset 1px 0 0 var(--rule, #d9dfee); } }"
+      "description": "Tabla sobre hoja con filete de tinta bajo el encabezado y sobre los totales, cifras tabulares a la derecha y turno en rojo; bajo 48rem una tabla de datos se lee como fichas, cada celda con el nombre de su columna.",
+      "html": "<div class=\"ds-table-scroll\"><table class=\"ds-table ds-cards\"><thead><tr><th scope=\"col\">Turno</th><th scope=\"col\">Cajero</th><th scope=\"col\" class=\"ds-num\">Total</th><th scope=\"col\" class=\"ds-num\">Diferencia</th></tr></thead><tbody><tr><td class=\"ds-turn\">1</td><td>Ana Quispe</td><td class=\"ds-num\" data-label=\"Total\">S/ 50.00</td><td class=\"ds-num ds-short\" data-label=\"Diferencia\">-S/ 5.00 (faltante)</td></tr><tr><td class=\"ds-turn\">2</td><td>Luis Mamani</td><td class=\"ds-num\" data-label=\"Total\">S/ 120.00</td><td class=\"ds-num\" data-label=\"Diferencia\">S/ 0.00</td></tr></tbody><tfoot><tr><th scope=\"row\" colspan=\"2\">Totales</th><td class=\"ds-num\">S/ 170.00</td><td class=\"ds-num\">-S/ 5.00</td></tr></tfoot></table></div>",
+      "css": ".ds-table-scroll { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--ink, #1f3a93) var(--rule, #d9dfee); } .ds-table { font-family: \"Archivo\", sans-serif; border-collapse: collapse; width: 100%; background: var(--sheet, #ffffff); color: var(--text, #1b1b1b); font-variant-numeric: tabular-nums; } .ds-table th, .ds-table td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--rule, #d9dfee); white-space: nowrap; } .ds-table th:first-child, .ds-table td:first-child { padding-left: 1rem; } .ds-table thead th { color: var(--ink, #1f3a93); font-size: 0.8125rem; font-weight: 700; border-bottom: 2px solid var(--ink, #1f3a93); } .ds-table tbody tr:hover { background: var(--tint, #eef1f8); } .ds-table tfoot th, .ds-table tfoot td { font-weight: 700; border-top: 2px solid var(--ink, #1f3a93); border-bottom: 0; } .ds-table .ds-num { text-align: right; } .ds-turn { color: var(--red, #c8102e); font-weight: 700; } .ds-short { color: var(--red, #c8102e); } @media (max-width: 48rem) { .ds-cards, .ds-cards tbody, .ds-cards tr, .ds-cards td, .ds-cards tfoot, .ds-cards tfoot th { display: block; } .ds-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .ds-cards tr { padding: 0.75rem 1rem; border-bottom: 1px solid var(--rule, #d9dfee); } .ds-cards td { display: flex; justify-content: space-between; gap: 1rem; padding: 0.25rem 0; border: 0; white-space: normal; text-align: right; } .ds-cards td:first-child { font-weight: 600; color: var(--ink, #1f3a93); text-align: left; } .ds-cards td[data-label]::before { content: attr(data-label); color: var(--muted, #5e6577); font-weight: 400; } }"
     },
     {
       "name": "Totals Band",
@@ -381,11 +381,11 @@
     "overview": "Cada venta y cada cierre de caja es un talón del talonario que la agencia tiene en el mostrador. La interfaz se imprime como ese talonario: un papel cálido de fondo, hojas blancas encima y una sola tinta azul para todo lo que es estructura o acción (la barra superior, los títulos, los filetes que abren y cierran los datos, los enlaces y los botones). El rojo aparece contado, como el numeral impreso de un talón: el turno, la letra del cierre, el faltante y el error.\n\nLa densidad es la de un libro de caja: tablas anchas con filetes, cifras tabulares alineadas a la derecha, pares etiqueta y valor, y mucho aire entre secciones (3rem sobre cada subtítulo). Todo es plano; la profundidad es hoja sobre papel con un filete fino. El único gesto de movimiento es el talón del cierre, que se desprende desde su perforación al aparecer.\n\nEl dueño del producto pidió interfaces minimalistas, colores planos y un solo tipo de letra; el usuario eligió la dirección «Talonario», que rechaza la plantilla de panel SaaS de barra lateral gris con tarjetas blancas sombreadas. Solo hay tema claro.",
     "keyCharacteristics": [
       "Una tinta azul sobre papel; el rojo solo como señal contada.",
-      "a sola familia (Archivo, autoalojada) para todo, con cifras tabulares en todo dato comparable.",
-      "ano por completo: sin sombras ni degradados; hojas con filete de 1px sobre el papel.",
-      "letes de tinta de 2px que abren y cierran bloques de datos, como la cabecera de un talonario.",
-      "talón de cierre (X, Z) como componente firma, con borde de tinta, perforación punteada y letra roja.",
-      "quinas casi rectas (2px) en todo."
+      "Una sola familia (Archivo, autoalojada) para todo, con cifras tabulares en todo dato comparable.",
+      "Plano por completo: sin sombras ni degradados; hojas con filete de 1px sobre el papel.",
+      "Filetes de tinta de 2px que abren y cierran bloques de datos, como la cabecera de un talonario.",
+      "El talón de cierre (X, Z) como componente firma, con borde de tinta, perforación punteada y letra roja.",
+      "Esquinas casi rectas (2px) en todo."
     ],
     "rules": [
       {
@@ -410,7 +410,7 @@
       },
       {
         "name": "The Scroll, Don't Break Rule",
-        "body": "Una tabla ancha se desplaza en horizontal dentro de su contenedor; ninguna celda parte una fecha o un monto. Bajo 48rem la primera columna queda fija a la izquierda cuando la tabla tiene más de una columna, y la última a la derecha cuando lleva la acción de la fila; un filete de 1px en su borde interior separa la columna fija de lo que pasa por debajo y es la señal de que la tabla se desplaza.",
+        "body": "Una tabla ancha se desplaza en horizontal dentro de su contenedor; ninguna celda parte una fecha o un monto. Bajo 48rem las tablas de datos se leen como fichas: cada fila es una ficha y cada celda lleva el nombre de su columna. Una tabla sin fichas mantiene fija su primera columna, con un filete de 1px en su borde interior como señal de que se desplaza.",
         "section": "layout"
       },
       {
@@ -435,7 +435,7 @@
     ],
     "donts": [
       "Don't agregues sombras, degradados ni brillos: el pedido del dueño del producto es colores planos.",
-      "Don't armes una barra lateral gris con tarjetas blancas sombreadas; la navegación vive en la barra de tinta superior.",
+      "Don't armes una barra lateral gris con tarjetas blancas sombreadas: la barra lateral del propietario y del admin es de tinta, y el trabajador conserva la barra superior.",
       "Don't uses el rojo para énfasis, insignias de estado, decoración ni para un sobrante.",
       "Don't introduzcas una segunda familia tipográfica ni una monoespaciada.",
       "Don't redondees más de 2px ni uses formas de píldora o círculo.",
