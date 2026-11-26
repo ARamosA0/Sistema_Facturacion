@@ -94,3 +94,21 @@ func TestZClosePDFShiftDifferenceFitsThePageWidth(t *testing.T) {
 		}
 	}
 }
+
+func TestZClosePDFShowsYapePlinApartFromTheCash(t *testing.T) {
+	opened, _ := time.Parse(time.RFC3339, "2026-11-23T13:00:00Z")
+	z := zClose(opened)
+	z.Shifts[1].DigitalSalesAmount = 9000
+	doc, err := ZClosePDF(z, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Ventas en efectivo: S/ 135.00", "Ventas Yape/Plin \\(no son efectivo\\): S/ 90.00", "Efectivo esperado: S/ 185.00"} {
+		if !bytes.Contains(doc, []byte(want)) {
+			t.Errorf("the Z PDF lacks %q", want)
+		}
+	}
+	if n := bytes.Count(doc, []byte("(  Yape/Plin \\(no son efectivo\\) S/ 90.00) Tj")); n != 1 {
+		t.Fatalf("%d shift lines with Yape/Plin; want one, for the shift that charged it", n)
+	}
+}

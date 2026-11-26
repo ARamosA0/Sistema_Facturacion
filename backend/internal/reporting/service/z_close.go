@@ -49,11 +49,16 @@ func ZClosePDF(z contracts.BusinessDayClosed, rows []model.DailySalesRow) ([]byt
 		"Cierre: " + peru(z.ClosedAt) + " (hora de Perú) por " + z.ClosedBy.String(),
 		"",
 	}
+	var digital int64
 	for i, x := range z.Shifts {
 		lines = append(lines,
 			fmt.Sprintf("Turno %d: %s, %s a %s", i+1, x.OpenedBy, peru(x.OpenedAt), peru(x.ClosedAt)),
 			fmt.Sprintf("  Inicial %s · Ventas %s · Esperado %s", soles(x.OpeningAmount), soles(x.CashSalesAmount), soles(x.ExpectedAmount)),
 			fmt.Sprintf("  Declarado %s · Diferencia %s", soles(x.DeclaredAmount), difference(x.DifferenceAmount)))
+		if x.DigitalSalesAmount > 0 {
+			lines = append(lines, "  Yape/Plin (no son efectivo) "+soles(x.DigitalSalesAmount))
+		}
+		digital += x.DigitalSalesAmount
 	}
 	var byDeparture int64
 	for _, r := range rows {
@@ -62,6 +67,7 @@ func ZClosePDF(z contracts.BusinessDayClosed, rows []model.DailySalesRow) ([]byt
 	lines = append(lines, "",
 		fmt.Sprintf("Ventas del día: %d (%d pasajeros)", z.SalesCount, z.PassengerCount),
 		"Ventas en efectivo: "+soles(z.CashSalesAmount),
+		"Ventas Yape/Plin (no son efectivo): "+soles(digital),
 		"Efectivo esperado: "+soles(z.ExpectedAmount),
 		"Efectivo declarado: "+soles(z.DeclaredAmount),
 		"Diferencia: "+difference(z.DifferenceAmount),
