@@ -234,6 +234,40 @@ export const paymentProvidersSchema = z.object({
   ),
 });
 
+// The platform subscription (céntimos per month); max_points_of_sale null: no limit.
+export const subscriptionPlanSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  price_amount: z.int(),
+  currency: z.literal("PEN"),
+  max_points_of_sale: z.int().nullable(),
+  active: z.boolean(),
+  created_at: timestamp,
+});
+export const subscriptionSchema = z.object({
+  status: z.enum(["trial", "active", "grace", "suspended"]),
+  paid_through: timestamp,
+  grace_ends_at: timestamp,
+  plan: subscriptionPlanSchema.nullable(),
+  has_payment_method: z.boolean(),
+  next_charge_at: timestamp.nullable(),
+  plans: z.array(subscriptionPlanSchema),
+  invoices: z.array(
+    z.object({
+      id: z.uuid(),
+      plan_name: z.string(),
+      amount: z.int(),
+      currency: z.literal("PEN"),
+      status: z.enum(["open", "paid"]),
+      attempts: z.int(),
+      period_start: timestamp.nullable(),
+      period_end: timestamp.nullable(),
+      paid_at: timestamp.nullable(),
+      created_at: timestamp,
+    }),
+  ),
+});
+
 export const cashCloseStatusSchema = z.object({
   status: z.enum(["pending", "ready"]),
   document_id: z.uuid().nullable(),
@@ -314,3 +348,4 @@ export type BusinessDayTotal = z.infer<typeof businessDayTotalSchema>;
 export type DailySalesRow = z.output<typeof dailySalesReportSchema>["rows"][number];
 export type CashSessionSummary = z.infer<typeof cashSessionSummarySchema>;
 export type Driver = z.infer<typeof driverSchema>;
+export type SubscriptionPlan = z.infer<typeof subscriptionPlanSchema>;

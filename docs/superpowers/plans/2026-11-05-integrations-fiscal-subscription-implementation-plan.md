@@ -354,8 +354,10 @@ git commit -m "feat: certify fiscal providers and credit notes"
 > - «Cobros y comprobantes» del propietario (`/history`): los comprobantes y los cobros Yape/Plin de un día en Perú
 >   (`GET .../fiscal-documents?date=` y `GET .../passenger-payment-orders?date=`, solo owner; índices en 000025), con
 >   el rechazo y su motivo, el pago fuera de plazo a devolver y la orden vencida sin pago.
-> - Pendiente: la suscripción (planes, pasarelas, gracia, reintentos y suspensión) cuando el usuario apruebe la
->   política.
+> - **Suscripción hecha (2026-11-26)** con la política de abajo: `internal/subscription` (migración 000026), planes
+>   del admin (`/plans`), «Suscripción» del propietario (`/subscription`: estado, plan, medio de pago vía el checkout del
+>   gateway, facturas) y su aviso en todas sus páginas en gracia o suspendida; el worker cobra las renovaciones; E2E
+>   `frontend/e2e/subscription.spec.ts`. Sin gateway real: `fakebill` solo en desarrollo.
 
 > **Política aprobada por el usuario (2026-11-26)** — manda sobre los pasos de abajo:
 > - **Planes con límite de puntos de venta**: el admin define cada plan (nombre, precio mensual, máximo de puntos o sin
@@ -375,28 +377,28 @@ git commit -m "feat: certify fiscal providers and credit notes"
 > - Sin gateway real todavía (como la tarea 5): el simulado `fakebill` solo con `INTEGRATIONS_FAKE=true`. **Puerta de
 >   salida a producción**: sin gateway real, toda organización quedaría suspendida al terminar su prueba.
 
-- [ ] **Step 1: Write failing tests for owner-only checkout, duplicate renewal and past-due restriction**
+- [x] **Step 1: Write failing tests for owner-only checkout, duplicate renewal and past-due restriction**
 
 ```go
 func TestDuplicateRenewalWebhookIsAppliedOnce(t *testing.T) { /* one invoice/event */ }
 func TestWorkerCannotManageOrganizationSubscription(t *testing.T) { /* want 403 */ }
 ```
 
-- [ ] **Step 2: Run subscription and frontend tests**
+- [x] **Step 2: Run subscription and frontend tests**
 
 Run: `cd backend && go test ./internal/subscription && cd ../frontend && pnpm test --run src/features/subscription`  
 Expected: FAIL because plans, gateway and pages do not exist.
 
-- [ ] **Step 3: Implement plan catalog, tokenized mandate and access policy**
+- [x] **Step 3: Implement plan catalog, tokenized mandate and access policy**
 
 Platform operators manage plans; owners choose only the methods available from selected recurring-capable gateways. Store provider customer/mandate references, renewal evidence and invoices—not card data. Implement the approved grace/retry/suspension policy in one pure transition function and test every state. Build owner pages for merchant credential status, payment history, CPE provider order/document history and subscription invoices; build worker sale checkout showing QR/link, payment pending/confirmed and CPE status.
 
-- [ ] **Step 4: Verify end-to-end simulated integrations**
+- [x] **Step 4: Verify end-to-end simulated integrations**
 
 Run: `cd backend && go test -tags=integration ./internal/subscription/... ./internal/passengerpayments/... ./internal/fiscal/... && cd ../frontend && pnpm test --run && pnpm exec playwright test e2e/digital-payment-and-cpe.spec.ts`  
 Expected: PASS; worker cannot see subscription screens, and a payment/CPE retry is idempotent.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/internal/subscription backend/internal/jobs backend/migrations frontend/src/features frontend/e2e

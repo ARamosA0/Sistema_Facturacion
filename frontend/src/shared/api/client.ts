@@ -26,6 +26,8 @@ import {
   paymentOrderSchema,
   fiscalDocumentSchema,
   fiscalDocumentRowSchema,
+  subscriptionPlanSchema,
+  subscriptionSchema,
   paymentOrderRowSchema,
   fiscalSettingSchema,
   fiscalIssuersSchema,
@@ -283,6 +285,19 @@ export const api = {
   fiscalDocument: (orgId: string, saleId: string) =>
     nullIfNotFound(request("GET", `/v1/organizations/${id(orgId)}/sales/${id(saleId)}/fiscal-document`, fiscalDocumentSchema)),
 
+  /** The platform's plan catalog (admin). */
+  listPlans: () => request("GET", "/v1/subscription-plans", z.array(subscriptionPlanSchema)),
+  createPlan: (input: { name: string; price_amount: number; max_points_of_sale: number | null }) =>
+    request("POST", "/v1/subscription-plans", subscriptionPlanSchema, input),
+  setPlanActive: (planId: string, active: boolean) =>
+    request("PATCH", `/v1/subscription-plans/${id(planId)}`, subscriptionPlanSchema, { active }),
+  /** The organization's subscription, the plans it may choose and its invoices (owner). */
+  subscription: (orgId: string) => request("GET", `/v1/organizations/${id(orgId)}/subscription`, subscriptionSchema),
+  choosePlan: (orgId: string, planId: string) =>
+    request("PUT", `/v1/organizations/${id(orgId)}/subscription/plan`, subscriptionSchema, { plan_id: planId }),
+  startSubscriptionCheckout: (orgId: string) =>
+    request("POST", `/v1/organizations/${id(orgId)}/subscription/checkout`, z.object({ checkout_url: z.string() })),
+
   /** The owner's history of a day in Peru (YYYY-MM-DD), newest first. */
   listFiscalDocuments: (orgId: string, date: string) =>
     request("GET", `/v1/organizations/${id(orgId)}/fiscal-documents?date=${encodeURIComponent(date)}`, z.array(fiscalDocumentRowSchema)),
@@ -353,6 +368,12 @@ export function errorMessage(err: unknown, overrides: Record<string, string> = {
         return "La salida ya partió o no está programada.";
       case "dni_taken":
         return "Ya existe un usuario con ese DNI en la organización.";
+      case "subscription_suspended":
+        return "La suscripción de la organización está suspendida: solo se puede consultar hasta que el propietario la pague.";
+      case "plan_limit":
+        return "El plan de la organización no permite más puntos de venta.";
+      case "no_gateway":
+        return "La plataforma aún no puede registrar medios de pago. Inténtalo más tarde.";
       default:
         return "Ocurrió un error inesperado. Inténtalo de nuevo.";
     }

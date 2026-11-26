@@ -1,17 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { NavLink, Outlet } from "react-router";
+import { Link, NavLink, Outlet } from "react-router";
 import { useCurrentCashSession } from "../features/cash/currentSession";
 import { api, errorMessage } from "../shared/api/client";
 import type { Role } from "../shared/api/schemas";
 import { useOrganizationId, usePrincipal, useSignOut } from "../shared/auth/session";
-import { formatTime } from "../shared/format";
+import { formatDate, formatTime } from "../shared/format";
 
 type NavGroup = { label?: string; items: { to: string; label: string }[] };
 
 // The worker's tabs follow its shift; the owner's links group by what they look after.
 const navigation: Record<Role, NavGroup[]> = {
-  admin: [{ items: [{ to: "/organizations", label: "Organizaciones" }] }],
+  admin: [
+    {
+      items: [
+        { to: "/organizations", label: "Organizaciones" },
+        { to: "/plans", label: "Planes" },
+      ],
+    },
+  ],
   owner: [
     {
       label: "Operación",
@@ -37,6 +44,7 @@ const navigation: Record<Role, NavGroup[]> = {
         { to: "/workers", label: "Trabajadores" },
         { to: "/organization", label: "Organización" },
         { to: "/integrations", label: "Integraciones" },
+        { to: "/subscription", label: "Suscripción" },
       ],
     },
   ],
@@ -93,6 +101,7 @@ export function AppLayout() {
         </p>
       )}
       <main className="content">
+        {role === "owner" && <SubscriptionNotice />}
         <Outlet />
       </main>
     </div>
@@ -132,4 +141,19 @@ function OrganizationName() {
   const orgId = useOrganizationId();
   const org = useQuery({ queryKey: ["organizations", orgId], queryFn: () => api.getOrganization(orgId) });
   return org.data ? <p className="org-name">{org.data.trade_name ?? org.data.legal_name}</p> : null;
+}
+
+/** The owner hears on every page when its subscription needs paying. */
+function SubscriptionNotice() {
+  const orgId = useOrganizationId();
+  const sub = useQuery({ queryKey: ["organizations", orgId, "subscription"], queryFn: () => api.subscription(orgId) });
+  if (sub.data?.status !== "grace" && sub.data?.status !== "suspended") return null;
+  return (
+    <p role="alert" className="form-error">
+      {sub.data.status === "grace"
+        ? `No pudimos cobrar la renovación de la suscripción. Todo sigue funcionando hasta el ${formatDate(sub.data.grace_ends_at)}: revisa tu medio de pago. `
+        : "La suscripción está suspendida: solo puedes consultar y cerrar lo abierto hasta pagarla. "}
+      <Link to="/subscription">{sub.data.status === "grace" ? "Ver suscripción" : "Pagar la suscripción"}</Link>
+    </p>
+  );
 }

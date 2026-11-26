@@ -5,6 +5,8 @@ import { DeparturesPage } from "../features/departures/DeparturesPage";
 import { DriversPage } from "../features/drivers/DriversPage";
 import { OrganizationPage } from "../features/organization/OrganizationPage";
 import { HistoryPage } from "../features/history/HistoryPage";
+import { PlansPage } from "../features/plans/PlansPage";
+import { SubscriptionPage } from "../features/subscription/SubscriptionPage";
 import { IntegrationsPage } from "../features/integrations/IntegrationsPage";
 import { OrganizationsPage } from "../features/organization/OrganizationsPage";
 import { PointOfSalePage } from "../features/points-of-sale/PointOfSalePage";
@@ -36,6 +38,7 @@ export const routes: RouteObject[] = [
             element: <RequireRole roles={["admin"]} />,
             children: [
               { path: "/organizations", element: <OrganizationsPage /> },
+              { path: "/plans", element: <PlansPage /> },
               {
                 // The owner's pages, acting on the organization in the route.
                 path: "/organizations/:orgId",
@@ -63,6 +66,7 @@ export const routes: RouteObject[] = [
               { path: "/organization", element: <OrganizationPage /> },
               { path: "/integrations", element: <IntegrationsPage /> },
               { path: "/history", element: <HistoryPage /> },
+              { path: "/subscription", element: <SubscriptionPage /> },
               { path: "/points-of-sale", element: <PointsOfSalePage /> },
               { path: "/points-of-sale/:posId", element: <PointOfSalePage /> },
               { path: "/workers", element: <WorkersPage /> },
