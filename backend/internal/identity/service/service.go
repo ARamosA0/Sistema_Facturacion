@@ -18,6 +18,9 @@ type Service struct {
 	// CashRegisters answers whether a worker has an open register; cmd/api
 	// wires salescash here. Unset, those questions fail.
 	CashRegisters contracts.CashRegisters
+	// Subscriptions limits the points of sale to the organization's plan;
+	// cmd/api wires the subscription module here. Unset, there is no limit.
+	Subscriptions contracts.Subscriptions
 }
 
 func New(pool *pgxpool.Pool) *Service { return &Service{pool: pool} }

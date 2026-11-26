@@ -20,6 +20,9 @@ import (
 	"github.com/ARamosA0/Sistema_Facturacion/backend/internal/platform/storage"
 	reportingservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/reporting/service"
 	salescashservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/salescash/service"
+	subscriptionfake "github.com/ARamosA0/Sistema_Facturacion/backend/internal/subscription/fake"
+	subscriptionmodel "github.com/ARamosA0/Sistema_Facturacion/backend/internal/subscription/model"
+	subscriptionservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/subscription/service"
 	transportservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/transport/service"
 )
 
@@ -63,10 +66,13 @@ func main() {
 	// No real issuer adapters yet (see cmd/api): documents wait, retried, until one
 	// is certified. Development may run the simulated issuer.
 	issuers := map[string]fiscalmodel.Adapter{}
+	var gateway subscriptionmodel.Gateway // no real subscription gateway yet: renewals wait for one
 	if os.Getenv("INTEGRATIONS_FAKE") == "true" {
-		logger.Warn("simulated fiscal issuer enabled: development only")
+		logger.Warn("simulated fiscal issuer and subscription gateway enabled: development only")
 		issuers["fakesunat"] = fiscalfake.New
+		gateway = subscriptionfake.New()
 	}
+	subscriptions := subscriptionservice.New(pool, gateway)
 	fiscal := fiscalservice.New(pool, env, issuers)
 	fiscal.Files = store
 
@@ -114,6 +120,10 @@ func main() {
 			// Fiscal documents whose turn came (first issue or a scheduled retry).
 			if _, err := fiscal.IssueDue(ctx); err != nil && ctx.Err() == nil {
 				logger.Error("issuing fiscal documents failed", "error", err)
+			}
+			// Subscription renewals and their retries whose day came.
+			if _, err := subscriptions.ChargeDue(ctx); err != nil && ctx.Err() == nil {
+				logger.Error("charging subscriptions failed", "error", err)
 			}
 		}
 	}

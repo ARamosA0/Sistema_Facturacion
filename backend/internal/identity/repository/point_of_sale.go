@@ -37,3 +37,13 @@ func ListPointsOfSale(ctx context.Context, q querier, orgID uuid.UUID) ([]model.
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[model.PointOfSale])
 }
+
+// LockAndCountPointsOfSale locks the organization's row and counts its points of sale.
+func LockAndCountPointsOfSale(ctx context.Context, q querier, orgID uuid.UUID) (int, error) {
+	if _, err := q.Exec(ctx, `SELECT 1 FROM organizations WHERE id = $1 FOR UPDATE`, orgID); err != nil {
+		return 0, err
+	}
+	var n int
+	err := q.QueryRow(ctx, `SELECT count(*) FROM points_of_sale WHERE organization_id = $1`, orgID).Scan(&n)
+	return n, err
+}

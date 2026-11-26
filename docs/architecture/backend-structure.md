@@ -20,6 +20,7 @@ backend/
 │   ├── reporting/       módulo: reportes y PDF de cierres
 │   ├── passengerpayments/  módulo: cuentas de comercio Yape/Plin (Ola 2)
 │   ├── fiscal/          módulo: emisores de CPE y su orden (Ola 2)
+│   ├── subscription/    módulo: planes de la plataforma y suscripción de cada organización (Ola 2)
 │   └── boundaries_test.go   verifica que ningún módulo importe a otro
 ├── migrations/          cambios de la base de datos, numerados
 ├── Dockerfile
@@ -107,6 +108,7 @@ base de datos (se corren con `-tags=integration`).
 | `reporting` | proyecciones para reportes y documentos de cierre | reporte diario, cajas del día, PDF de X y Z |
 | `passengerpayments` | la cuenta de comercio con que cobra cada punto (la suya o la de la organización), las órdenes de cobro y los avisos de los proveedores | configurar credenciales, crear la orden Yape/Plin de una venta, verificar el aviso (`/v1/webhooks/...`, sin sesión); `fake/` simula un proveedor |
 | `fiscal` | los emisores de CPE de la organización y su orden, las series y los comprobantes | configurar emisores; crear el comprobante de una venta (al recibir `sale_confirmed`) y emitirlo con respaldo entre emisores |
+| `subscription` | el catálogo de planes, la suscripción de cada organización (prueba, mandato del gateway, periodo pagado) y sus facturas | el admin crea y retira planes; el propietario elige plan y registra su medio de pago; el worker cobra las renovaciones; responde a `identity` si la organización está suspendida y su límite de puntos (`contracts.Subscriptions`); `fake/` simula el gateway |
 
 `identity` también monta las rutas de los demás bajo `/v1/organizations/{orgID}`, después de comprobar la sesión
 y el acceso a la organización. `reporting` no lee tablas de otros módulos: arma sus tablas con los eventos que

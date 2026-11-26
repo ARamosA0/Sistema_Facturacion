@@ -35,6 +35,10 @@ import (
 	reportingservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/reporting/service"
 	salescashhandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/salescash/handler"
 	salescashservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/salescash/service"
+	subscriptionfake "github.com/ARamosA0/Sistema_Facturacion/backend/internal/subscription/fake"
+	subscriptionhandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/subscription/handler"
+	subscriptionmodel "github.com/ARamosA0/Sistema_Facturacion/backend/internal/subscription/model"
+	subscriptionservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/subscription/service"
 	transporthandler "github.com/ARamosA0/Sistema_Facturacion/backend/internal/transport/handler"
 	transportservice "github.com/ARamosA0/Sistema_Facturacion/backend/internal/transport/service"
 )
@@ -99,21 +103,24 @@ func main() {
 	// No real provider adapters yet: each is registered once its provider is
 	// selected and certified (docs/adr). Development may run the simulated ones.
 	paymentAdapters, issuerAdapters := map[string]paymentsmodel.Adapter{}, map[string]fiscalmodel.Adapter{}
+	var gateway subscriptionmodel.Gateway // no real subscription gateway yet: none in production
 	simulated := os.Getenv("INTEGRATIONS_FAKE") == "true"
 	if simulated {
-		logger.Warn("simulated payment and fiscal providers enabled: development only")
+		logger.Warn("simulated payment, fiscal and subscription providers enabled: development only")
 		paymentAdapters["fakepay"], issuerAdapters["fakesunat"] = paymentsfake.New, fiscalfake.New
+		gateway = subscriptionfake.New()
 	}
+	subs := subscriptionservice.New(pool, gateway)
 	payments := paymentsservice.New(pool, env, paymentAdapters)
 	payments.Sales = salescashservice.New(pool, transportservice.New(pool))
 	paymentsHTTP := paymentshandler.New(payments)
-	webhooks := []func(chi.Router){paymentsHTTP.Webhooks}
+	webhooks := []func(chi.Router){paymentsHTTP.Webhooks, subscriptionhandler.New(subs).Webhooks}
 	if simulated {
-		webhooks = append(webhooks, paymentsfake.DevRoutes(payments.HandleWebhook))
+		webhooks = append(webhooks, paymentsfake.DevRoutes(payments.HandleWebhook), subscriptionfake.DevRoutes(subs.HandleWebhook))
 	}
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr,
-		Handler: withWebhooks(newAPI(pool, store,
+		Handler: withWebhooks(newAPIWith(pool, store, subs,
 			paymentsHTTP.Routes,
 			fiscalhandler.New(fiscalservice.New(pool, env, issuerAdapters)).Routes,
 		), webhooks...),
@@ -142,15 +149,25 @@ func main() {
 // routes under /organizations/{orgID}, behind its session and tenant checks;
 // more adds the routes of modules built outside (the integrations, which need the master key).
 func newAPI(pool *pgxpool.Pool, store reportingservice.Storage, more ...func(chi.Router)) http.Handler {
+	return newAPIWith(pool, store, subscriptionservice.New(pool, nil), more...)
+}
+
+// newAPIWith is newAPI with the subscription built outside, with its gateway.
+func newAPIWith(pool *pgxpool.Pool, store reportingservice.Storage, subs *subscriptionservice.Service, more ...func(chi.Router)) http.Handler {
 	transportSvc := transportservice.New(pool)
 	salescashSvc := salescashservice.New(pool, transportSvc)
 	identitySvc := identityservice.New(pool)
 	identitySvc.CashRegisters = salescashSvc
-	return newRouter(identityhandler.New(identitySvc, append([]func(chi.Router){
+	identitySvc.Subscriptions = subs
+	subsHTTP := subscriptionhandler.New(subs)
+	identityHTTP := identityhandler.New(identitySvc, append([]func(chi.Router){
 		transporthandler.New(transportSvc).Routes,
 		salescashhandler.New(salescashSvc).Routes,
 		reportinghandler.New(reportingservice.New(pool), reportingservice.NewDocuments(pool, store)).Routes,
-	}, more...)...).Routes)
+		subsHTTP.Routes,
+	}, more...)...)
+	identityHTTP.PlatformRoutes = []func(chi.Router){subsHTTP.PlatformRoutes}
+	return newRouter(identityHTTP.Routes)
 }
 
 // withWebhooks serves the providers' callbacks under /v1/webhooks, outside the

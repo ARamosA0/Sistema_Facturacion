@@ -357,6 +357,24 @@ git commit -m "feat: certify fiscal providers and credit notes"
 > - Pendiente: la suscripción (planes, pasarelas, gracia, reintentos y suspensión) cuando el usuario apruebe la
 >   política.
 
+> **Política aprobada por el usuario (2026-11-26)** — manda sobre los pasos de abajo:
+> - **Planes con límite de puntos de venta**: el admin define cada plan (nombre, precio mensual, máximo de puntos o sin
+>   límite) y puede retirarlo; un plan no se edita: otro precio es otro plan.
+> - **Sin plan**: toda organización empieza con **14 días de prueba** completa (las existentes, desde la migración).
+>   Si la prueba termina sin plan y sin medio de pago, queda suspendida sin gracia.
+> - **Renovación**: se cobra el medio de pago guardado (mandato del gateway) al vencer el periodo pagado. Si se rechaza,
+>   **7 días de gracia** con todo funcionando y aviso al propietario; **reintentos los días 1, 3 y 5**.
+> - **Suspendida («solo leer y pagar»)**: ninguna escritura salvo cerrar cajas y días abiertos y lo de la suscripción
+>   (elegir plan, registrar medio de pago). Al cobrar, reactiva al instante con un mes desde el pago; si se paga en la
+>   gracia, el mes cuenta desde el fin del periodo anterior. El admin no queda restringido.
+> - **Cambio de plan**: su precio rige desde la próxima renovación, sin prorrateo; su límite de puntos rige al instante
+>   y no se puede elegir un plan con menos puntos de los que ya tiene la organización.
+> - Estados: `trial`, `active`, `grace`, `suspended` (se deja `past_due`: la política no tiene un tramo restringido
+>   antes de suspender). Se derivan en una función pura de hechos guardados (fin del periodo pagado, prueba o no,
+>   mandato), no de transiciones guardadas.
+> - Sin gateway real todavía (como la tarea 5): el simulado `fakebill` solo con `INTEGRATIONS_FAKE=true`. **Puerta de
+>   salida a producción**: sin gateway real, toda organización quedaría suspendida al terminar su prueba.
+
 - [ ] **Step 1: Write failing tests for owner-only checkout, duplicate renewal and past-due restriction**
 
 ```go

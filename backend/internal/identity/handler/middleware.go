@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"regexp"
 	"slices"
 
 	"github.com/go-chi/chi/v5"
@@ -65,6 +66,9 @@ func (h *Handler) organizationAccess(next http.Handler) http.Handler {
 			httpx.WriteError(w, http.StatusNotFound, "not_found")
 			return
 		}
+		if !h.mayWrite(w, r, p, orgID) {
+			return
+		}
 		if p.Role == model.RoleAdmin && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
 			if err := h.svc.RecordAdminAccess(r.Context(), p, orgID, r.Method, r.URL.Path); err != nil {
 				h.fail(w, r, err)
@@ -73,6 +77,28 @@ func (h *Handler) organizationAccess(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// whileSuspended are the writes a suspended organization keeps: closing the
+// registers and days it has open, and paying its subscription.
+var whileSuspended = regexp.MustCompile(`^/v1/organizations/[^/]+/((cash-sessions|business-days)/[^/]+/close|subscription(/.*)?)$`)
+
+// mayWrite answers 402 to a write of a suspended organization, which may only
+// read, close what is open and pay. The platform admin is not restricted.
+func (h *Handler) mayWrite(w http.ResponseWriter, r *http.Request, p contracts.Principal, orgID uuid.UUID) bool {
+	if h.svc.Subscriptions == nil || p.Role == model.RoleAdmin || r.Method == http.MethodGet || r.Method == http.MethodHead ||
+		whileSuspended.MatchString(r.URL.Path) {
+		return true
+	}
+	suspended, err := h.svc.Subscriptions.Suspended(r.Context(), orgID)
+	if err != nil {
+		h.fail(w, r, err)
+		return false
+	}
+	if suspended {
+		httpx.Fail(w, r, contracts.ErrSubscriptionSuspended)
+	}
+	return !suspended
 }
 
 // orgParam is only called after organizationAccess validated the parameter.

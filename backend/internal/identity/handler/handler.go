@@ -11,6 +11,9 @@ import (
 type Handler struct {
 	svc       *service.Service
 	orgRoutes []func(chi.Router)
+	// PlatformRoutes are other modules' routes under /v1 behind the session
+	// (the admin's subscription plans); each authorizes in its service.
+	PlatformRoutes []func(chi.Router)
 }
 
 // New builds the identity handler. orgRoutes are other modules' routes, mounted
@@ -32,6 +35,9 @@ func (h *Handler) Routes(r chi.Router) {
 			r.Get("/me", h.me)
 			r.With(Require(model.RoleAdmin)).Get("/organizations", h.listOrganizations)
 			r.With(Require(model.RoleAdmin)).Post("/organizations", h.createOrganization)
+			for _, mount := range h.PlatformRoutes {
+				mount(r)
+			}
 
 			r.Route("/organizations/{orgID}", func(r chi.Router) {
 				r.Use(h.organizationAccess)

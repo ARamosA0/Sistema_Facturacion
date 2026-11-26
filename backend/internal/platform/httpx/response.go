@@ -41,6 +41,10 @@ func Fail(w http.ResponseWriter, r *http.Request, err error) {
 		WriteError(w, http.StatusConflict, "insufficient_capacity")
 	case errors.Is(err, contracts.ErrDepartureNotSellable):
 		WriteError(w, http.StatusConflict, "departure_not_sellable")
+	case errors.Is(err, contracts.ErrPlanLimit):
+		WriteError(w, http.StatusConflict, "plan_limit")
+	case errors.Is(err, contracts.ErrSubscriptionSuspended):
+		WriteError(w, http.StatusPaymentRequired, "subscription_suspended")
 	default:
 		slog.ErrorContext(r.Context(), "request failed", "error", err, "request_id", middleware.GetReqID(r.Context()))
 		WriteError(w, http.StatusInternalServerError, "internal_error")

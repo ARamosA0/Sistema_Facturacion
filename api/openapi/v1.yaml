@@ -9,6 +9,10 @@ info:
     `Content-Type: application/json` (415). Los recursos de una organización ajena
     responden 404 para no revelar su existencia. Toda acción del rol `admin` sobre
     una organización queda auditada.
+    Con la suscripción suspendida, toda escritura bajo `/organizations/{orgID}` de un
+    owner o worker responde **402 `subscription_suspended`**, salvo cerrar cajas
+    (`/cash-sessions/{id}/close`) y días (`/business-days/{id}/close`) y lo de
+    `/subscription`. El admin no queda restringido.
 servers:
   - url: /v1
 security:
@@ -693,6 +697,87 @@ paths:
         "200": { description: Recibido (aplicado o guardado como rechazado) }
         "401": { description: "`unverified`: firma o formato no verificables; no se guarda nada" }
         "404": { description: La orden no existe o es de otro proveedor }
+  /subscription-plans:
+    get:
+      summary: Catálogo de planes, también los retirados (admin)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/SubscriptionPlan" } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Crea un plan (admin). Un plan no se edita; otro precio es otro plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, price_amount]
+              properties:
+                name: { type: string }
+                price_amount: { type: integer, description: céntimos al mes, mayor que 0 }
+                max_points_of_sale: { type: [integer, "null"], description: "máximo de puntos de venta; null: sin límite" }
+      responses:
+        "201": { description: Creado, content: { application/json: { schema: { $ref: "#/components/schemas/SubscriptionPlan" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "`conflict`: ya hay un plan con ese nombre" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /subscription-plans/{planID}:
+    parameters:
+      - { name: planID, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      summary: Retira un plan de lo que los propietarios pueden elegir, o lo devuelve (admin); quien ya lo tiene lo conserva
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [active], properties: { active: { type: boolean } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/SubscriptionPlan" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizations/{orgID}/subscription:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    get:
+      summary: La suscripción de la organización, los planes que puede elegir y sus facturas (owner o admin)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Subscription" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizations/{orgID}/subscription/plan:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    put:
+      summary: >
+        Elige el plan que cobra la próxima renovación (owner), sin prorrateo. Su límite de puntos de venta rige al
+        instante. Con medio de pago y el periodo ya vencido, el cobro se agenda en el acto.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [plan_id], properties: { plan_id: { type: string, format: uuid } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Subscription" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "`plan_limit`: la organización ya tiene más puntos de venta que los del plan" }
+        "422": { description: "`validation_failed` en `plan_id` (no existe o está retirado)" }
+  /organizations/{orgID}/subscription/checkout:
+    parameters: [{ $ref: "#/components/parameters/orgID" }]
+    post:
+      summary: Abre la página del gateway donde el propietario registra el medio de pago de las renovaciones (owner)
+      responses:
+        "201": { description: Creado, content: { application/json: { schema: { type: object, properties: { checkout_url: { type: string } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "503": { description: "`no_gateway`: la plataforma aún no tiene gateway de suscripción" }
+  /webhooks/subscription/{gateway}:
+    parameters:
+      - { name: gateway, in: path, required: true, schema: { type: string } }
+    post:
+      summary: >
+        Aviso del gateway de suscripción (sin sesión): el medio de pago guardado de un checkout. Se verifica con la
+        firma del gateway; cada evento verificado se guarda una vez y una repetición no cambia nada.
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, description: Formato propio del gateway } } }
+      responses:
+        "200": { description: Recibido }
+        "401": { description: "`unverified`: firma o formato no verificables; no se guarda nada" }
+        "404": { description: Gateway no configurado o checkout inexistente }
   /organizations/{orgID}/departures/{departureID}/drivers:
     parameters:
       - { $ref: "#/components/parameters/orgID" }
@@ -1111,6 +1196,49 @@ components:
         expires_at: { type: string, format: date-time }
         payment_url: { type: string }
         qr_data: { type: string }
+    SubscriptionPlan:
+      type: object
+      required: [id, name, price_amount, currency, max_points_of_sale, active, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        price_amount: { type: integer, description: céntimos al mes }
+        currency: { type: string, enum: [PEN] }
+        max_points_of_sale: { type: [integer, "null"], description: "null: sin límite" }
+        active: { type: boolean, description: "false: retirado, ya no se puede elegir" }
+        created_at: { type: string, format: date-time }
+    Subscription:
+      type: object
+      required: [status, paid_through, grace_ends_at, plan, has_payment_method, next_charge_at, plans, invoices]
+      properties:
+        status:
+          type: string
+          enum: [trial, active, grace, suspended]
+          description: >
+            trial: 14 días desde que se creó la organización; active: mes pagado; grace: la renovación se rechazó y todo
+            funciona hasta grace_ends_at (reintentos los días 1, 3 y 5); suspended: solo leer, cerrar lo abierto y pagar
+        paid_through: { type: string, format: date-time, description: fin de la prueba o del mes pagado }
+        grace_ends_at: { type: string, format: date-time }
+        plan: { oneOf: [{ $ref: "#/components/schemas/SubscriptionPlan" }, { type: "null" }] }
+        has_payment_method: { type: boolean }
+        next_charge_at: { type: [string, "null"], format: date-time }
+        plans: { type: array, items: { $ref: "#/components/schemas/SubscriptionPlan" }, description: los que puede elegir }
+        invoices:
+          type: array
+          items:
+            type: object
+            required: [id, plan_name, amount, currency, status, attempts, period_start, period_end, paid_at, created_at]
+            properties:
+              id: { type: string, format: uuid }
+              plan_name: { type: string }
+              amount: { type: integer, description: céntimos }
+              currency: { type: string, enum: [PEN] }
+              status: { type: string, enum: [open, paid], description: "open: en cobro" }
+              attempts: { type: integer, description: cobros rechazados }
+              period_start: { type: [string, "null"], format: date-time }
+              period_end: { type: [string, "null"], format: date-time }
+              paid_at: { type: [string, "null"], format: date-time }
+              created_at: { type: string, format: date-time }
     PaymentOrderRow:
       type: object
       description: Una orden de cobro como la lista el historial del propietario

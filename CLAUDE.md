@@ -56,7 +56,11 @@ Backend Go (monolito modular), frontend React, PostgreSQL; todo en Docker para d
     credenciales se escriben como objeto JSON y nunca se leen de vuelta. 6c/6d hechas: Vender ofrece Yape/Plin si el
     punto puede cobrar (enlace de pago, sigue la orden hasta pagada) y el boleto sigue su comprobante; E2E
     `digital-payment-and-cpe` (necesita el stack de desarrollo con los simuladores). Historial del propietario
-    «Cobros y comprobantes» (`/history`, por día en Perú; migración 000025). Falta la suscripción (política).
+    «Cobros y comprobantes» (`/history`, por día en Perú; migración 000025). Suscripción (política del usuario en el
+    plan; `internal/subscription`, migración 000026): prueba de 14 días (trigger al crear la organización), planes con
+    límite de puntos que crea el admin (`/v1/subscription-plans`), mandato del gateway y renovación mensual que cobra
+    el worker (7 días de gracia, reintentos días 1, 3 y 5). Suspendida, `identity` responde 402 a toda escritura salvo
+    cerrar cajas y días y `/subscription`; el estado se deriva en `model.Access`. Gateway simulado `fakebill`.
   - Las migraciones del plan (000004–000007) ya están ocupadas: usar el siguiente número libre.
 - Contrato HTTP: `api/openapi/v1.yaml` — actualizarlo junto con cualquier cambio de endpoint.
 - Si un cambio altera un requisito, actualizar spec/plan en el mismo commit.
