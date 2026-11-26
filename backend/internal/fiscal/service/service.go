@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -136,4 +137,16 @@ func (s *Service) DocumentOfSale(ctx context.Context, p contracts.Principal, org
 		pos = &p.PointOfSaleID.UUID
 	}
 	return repository.DocumentOfSale(ctx, s.pool, orgID, saleID, pos)
+}
+
+// Documents is the owner's history: the documents issued on day (YYYY-MM-DD, Peru), newest first.
+func (s *Service) Documents(ctx context.Context, p contracts.Principal, orgID uuid.UUID, day string) ([]repository.DocumentRow, error) {
+	if err := p.AuthorizeOrganization(orgID, contracts.RoleOwner); err != nil {
+		return nil, err
+	}
+	from, err := time.ParseInLocation(time.DateOnly, day, time.FixedZone("America/Lima", -5*60*60))
+	if err != nil {
+		return nil, contracts.ValidationError{Field: "date"}
+	}
+	return repository.ListDocuments(ctx, s.pool, orgID, from, from.AddDate(0, 0, 1))
 }

@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -74,4 +75,31 @@ func RecordCallback(ctx context.Context, q querier, provider, eventID string, or
 		INSERT INTO passenger_payment_webhooks (provider, event_id, order_id, outcome, body)
 		VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`, provider, eventID, orderID, outcome, body)
 	return err
+}
+
+// OrderRow is an order as the owner's history lists it.
+type OrderRow struct {
+	ID                uuid.UUID  `json:"id"`
+	SaleID            uuid.UUID  `json:"sale_id"`
+	PointOfSaleID     uuid.UUID  `json:"point_of_sale_id"`
+	Provider          string     `json:"provider"`
+	ProviderReference string     `json:"provider_reference"`
+	Amount            int64      `json:"amount"`
+	Currency          string     `json:"currency"`
+	Status            string     `json:"status"`
+	CreatedAt         time.Time  `json:"created_at"`
+	ExpiresAt         time.Time  `json:"expires_at"`
+	PaidAt            *time.Time `json:"paid_at"`
+}
+
+// ListOrders lists the organization's orders created in [from, to), newest first.
+func ListOrders(ctx context.Context, q querier, orgID uuid.UUID, from, to time.Time) ([]OrderRow, error) {
+	rows, err := q.Query(ctx, `SELECT id, sale_id, point_of_sale_id, provider, provider_reference, amount, currency, status,
+			created_at, expires_at, paid_at
+		FROM passenger_payment_orders WHERE organization_id = $1 AND created_at >= $2 AND created_at < $3
+		ORDER BY created_at DESC`, orgID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[OrderRow])
 }

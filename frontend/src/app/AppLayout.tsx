@@ -19,6 +19,7 @@ const navigation: Record<Role, NavGroup[]> = {
         { to: "/today", label: "Hoy" },
         { to: "/reports/days", label: "Días operativos" },
         { to: "/reports/daily", label: "Reporte diario" },
+        { to: "/history", label: "Cobros y comprobantes" },
       ],
     },
     {

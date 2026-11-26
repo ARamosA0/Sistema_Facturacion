@@ -25,6 +25,8 @@ import {
   issuanceSchema,
   paymentOrderSchema,
   fiscalDocumentSchema,
+  fiscalDocumentRowSchema,
+  paymentOrderRowSchema,
   fiscalSettingSchema,
   fiscalIssuersSchema,
   paymentProvidersSchema,
@@ -280,6 +282,12 @@ export const api = {
   /** A sale's document; null until the fiscal module creates it. */
   fiscalDocument: (orgId: string, saleId: string) =>
     nullIfNotFound(request("GET", `/v1/organizations/${id(orgId)}/sales/${id(saleId)}/fiscal-document`, fiscalDocumentSchema)),
+
+  /** The owner's history of a day in Peru (YYYY-MM-DD), newest first. */
+  listFiscalDocuments: (orgId: string, date: string) =>
+    request("GET", `/v1/organizations/${id(orgId)}/fiscal-documents?date=${encodeURIComponent(date)}`, z.array(fiscalDocumentRowSchema)),
+  listPaymentOrders: (orgId: string, date: string) =>
+    request("GET", `/v1/organizations/${id(orgId)}/passenger-payment-orders?date=${encodeURIComponent(date)}`, z.array(paymentOrderRowSchema)),
 
   /** Whether the worker's point issues fiscal documents: its sales then need a boleta or factura choice. */
   effectiveIssuance: (orgId: string) =>

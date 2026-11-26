@@ -26,6 +26,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Put("/fiscal-issuers/{provider}", h.configure)
 	r.Get("/fiscal-issuers", h.list)
 	r.Get("/sales/{saleID}/fiscal-document", h.documentOfSale)
+	r.Get("/fiscal-documents", h.documents)
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
@@ -68,4 +69,15 @@ func (h *Handler) configure(w http.ResponseWriter, r *http.Request) {
 	p, _ := contracts.PrincipalFrom(r.Context())
 	cfg, err := h.svc.Configure(r.Context(), p, orgID, chi.URLParam(r, "provider"), model.ConfigureInput(body))
 	httpx.Respond(w, r, http.StatusOK, cfg, err)
+}
+
+func (h *Handler) documents(w http.ResponseWriter, r *http.Request) {
+	orgID, err := uuid.Parse(chi.URLParam(r, "orgID"))
+	if err != nil {
+		httpx.WriteError(w, http.StatusNotFound, "not_found")
+		return
+	}
+	p, _ := contracts.PrincipalFrom(r.Context())
+	list, err := h.svc.Documents(r.Context(), p, orgID, r.URL.Query().Get("date"))
+	httpx.Respond(w, r, http.StatusOK, list, err)
 }

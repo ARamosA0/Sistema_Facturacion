@@ -168,3 +168,15 @@ func (s *Service) OrderOfSale(ctx context.Context, p contracts.Principal, orgID,
 	o, err := repository.OrderOfPointSale(ctx, s.pool, orgID, p.PointOfSaleID.UUID, saleID)
 	return o.Order, err
 }
+
+// Orders is the owner's history: the Yape/Plin orders created on day (YYYY-MM-DD, Peru), newest first.
+func (s *Service) Orders(ctx context.Context, p contracts.Principal, orgID uuid.UUID, day string) ([]repository.OrderRow, error) {
+	if err := p.AuthorizeOrganization(orgID, contracts.RoleOwner); err != nil {
+		return nil, err
+	}
+	from, err := time.ParseInLocation(time.DateOnly, day, time.FixedZone("America/Lima", -5*60*60))
+	if err != nil {
+		return nil, contracts.ValidationError{Field: "date"}
+	}
+	return repository.ListOrders(ctx, s.pool, orgID, from, from.AddDate(0, 0, 1))
+}

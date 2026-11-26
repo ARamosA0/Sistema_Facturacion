@@ -199,6 +199,24 @@ export const fiscalDocumentSchema = z.object({
   status: z.enum(["pending_issue", "retry_scheduled", "accepted", "rejected"]),
 });
 
+// The owner's history of a day: every document and every Yape/Plin order (céntimos).
+export const fiscalDocumentRowSchema = fiscalDocumentSchema.extend({
+  id: z.uuid(),
+  sale_id: z.uuid(),
+  point_of_sale_id: z.uuid(),
+  customer_document: z.string(),
+  customer_name: z.string().nullable(),
+  total_amount: z.int(),
+  issued_at: timestamp,
+  rejection_reason: z.string().nullable(),
+});
+export const paymentOrderRowSchema = paymentOrderSchema.omit({ payment_url: true, qr_data: true, expires_at: true }).extend({
+  point_of_sale_id: z.uuid(),
+  created_at: timestamp,
+  expires_at: timestamp,
+  paid_at: timestamp.nullable(),
+});
+
 const integrationTime = z.iso.datetime({ offset: true });
 export const fiscalSettingSchema = z.object({
   point_of_sale_id: z.uuid().nullable(),

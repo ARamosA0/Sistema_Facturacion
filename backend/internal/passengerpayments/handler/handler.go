@@ -30,6 +30,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/sales/{saleID}/payment-order", h.orderOfSale)
 	r.Get("/passenger-payment-providers", h.list)
 	r.Get("/passenger-payment-providers/effective", h.canCharge)
+	r.Get("/passenger-payment-orders", h.orders)
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
@@ -147,4 +148,15 @@ func (h *Handler) configure(w http.ResponseWriter, r *http.Request) {
 	p, _ := contracts.PrincipalFrom(r.Context())
 	cfg, err := h.svc.Configure(r.Context(), p, orgID, chi.URLParam(r, "provider"), model.ConfigureInput(body))
 	httpx.Respond(w, r, http.StatusOK, cfg, err)
+}
+
+func (h *Handler) orders(w http.ResponseWriter, r *http.Request) {
+	orgID, err := uuid.Parse(chi.URLParam(r, "orgID"))
+	if err != nil {
+		httpx.WriteError(w, http.StatusNotFound, "not_found")
+		return
+	}
+	p, _ := contracts.PrincipalFrom(r.Context())
+	list, err := h.svc.Orders(r.Context(), p, orgID, r.URL.Query().Get("date"))
+	httpx.Respond(w, r, http.StatusOK, list, err)
 }

@@ -141,3 +141,32 @@ func DocumentOfSale(ctx context.Context, q querier, orgID, saleID uuid.UUID, pos
 	}
 	return d, err
 }
+
+// DocumentRow is a document as the owner's history lists it.
+type DocumentRow struct {
+	ID               uuid.UUID `json:"id"`
+	SaleID           uuid.UUID `json:"sale_id"`
+	PointOfSaleID    uuid.UUID `json:"point_of_sale_id"`
+	Kind             string    `json:"kind"`
+	Series           string    `json:"series"`
+	Number           int64     `json:"number"`
+	CustomerDocument string    `json:"customer_document"`
+	CustomerName     *string   `json:"customer_name"`
+	TotalAmount      int64     `json:"total_amount"`
+	Currency         string    `json:"currency"`
+	IssuedAt         time.Time `json:"issued_at"`
+	Status           string    `json:"status"`
+	RejectionReason  *string   `json:"rejection_reason"`
+}
+
+// ListDocuments lists the organization's documents issued in [from, to), newest first.
+func ListDocuments(ctx context.Context, q querier, orgID uuid.UUID, from, to time.Time) ([]DocumentRow, error) {
+	rows, err := q.Query(ctx, `SELECT id, sale_id, point_of_sale_id, kind, series, number, customer_document, customer_name,
+			total_amount, currency, issued_at, status, rejection_reason
+		FROM fiscal_documents WHERE organization_id = $1 AND issued_at >= $2 AND issued_at < $3
+		ORDER BY issued_at DESC, series, number DESC`, orgID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[DocumentRow])
+}

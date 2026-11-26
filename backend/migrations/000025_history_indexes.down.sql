@@ -1,0 +1,2 @@
+DROP INDEX passenger_payment_orders_by_day;
+DROP INDEX fiscal_documents_by_day;

@@ -593,6 +593,28 @@ paths:
                   available: { type: array, items: { type: string } }
                   configured: { type: array, items: { $ref: "#/components/schemas/FiscalIssuer" } }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /organizations/{orgID}/fiscal-documents:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { $ref: "#/components/parameters/historyDate" }
+    get:
+      summary: Historial de comprobantes de un día en Perú, del más reciente al más antiguo (owner)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/FiscalDocumentRow" } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { description: "`validation_failed` en `date`" }
+  /organizations/{orgID}/passenger-payment-orders:
+    parameters:
+      - { $ref: "#/components/parameters/orgID" }
+      - { $ref: "#/components/parameters/historyDate" }
+    get:
+      summary: Historial de cobros Yape/Plin de un día en Perú, del más reciente al más antiguo (owner)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/PaymentOrderRow" } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { description: "`validation_failed` en `date`" }
   /organizations/{orgID}/sales/{saleID}/fiscal-document:
     parameters:
       - { $ref: "#/components/parameters/orgID" }
@@ -996,6 +1018,7 @@ components:
     session: { type: apiKey, in: cookie, name: sf_session }
   parameters:
     orgID: { name: orgID, in: path, required: true, schema: { type: string, format: uuid } }
+    historyDate: { name: date, in: query, required: true, description: "día en Perú (America/Lima), YYYY-MM-DD", schema: { type: string, format: date } }
   schemas:
     Role: { type: string, enum: [admin, owner, worker] }
     Principal:
@@ -1088,6 +1111,40 @@ components:
         expires_at: { type: string, format: date-time }
         payment_url: { type: string }
         qr_data: { type: string }
+    PaymentOrderRow:
+      type: object
+      description: Una orden de cobro como la lista el historial del propietario
+      required: [id, sale_id, point_of_sale_id, provider, provider_reference, amount, currency, status, created_at, expires_at, paid_at]
+      properties:
+        id: { type: string, format: uuid }
+        sale_id: { type: string, format: uuid }
+        point_of_sale_id: { type: string, format: uuid }
+        provider: { type: string }
+        provider_reference: { type: string }
+        amount: { type: integer, description: céntimos }
+        currency: { type: string, enum: [PEN] }
+        status: { type: string, enum: [pending, paid, paid_after_expiry], description: "pending con expires_at pasado: venció sin pago" }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        paid_at: { type: string, format: date-time, nullable: true }
+    FiscalDocumentRow:
+      type: object
+      description: Un comprobante como lo lista el historial del propietario
+      required: [id, sale_id, point_of_sale_id, kind, series, number, customer_document, customer_name, total_amount, currency, issued_at, status, rejection_reason]
+      properties:
+        id: { type: string, format: uuid }
+        sale_id: { type: string, format: uuid }
+        point_of_sale_id: { type: string, format: uuid }
+        kind: { type: string, enum: [boleta, factura] }
+        series: { type: string }
+        number: { type: integer }
+        customer_document: { type: string, description: DNI (boleta) o RUC (factura) }
+        customer_name: { type: string, nullable: true, description: razón social de la factura }
+        total_amount: { type: integer, description: céntimos }
+        currency: { type: string, enum: [PEN] }
+        issued_at: { type: string, format: date-time }
+        status: { type: string, enum: [pending_issue, retry_scheduled, accepted, rejected] }
+        rejection_reason: { type: string, nullable: true }
     PassengerPaymentProvider:
       type: object
       description: Una cuenta de comercio configurada; nunca sus credenciales

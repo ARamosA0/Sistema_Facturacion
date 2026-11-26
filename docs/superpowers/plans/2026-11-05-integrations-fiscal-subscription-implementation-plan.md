@@ -351,8 +351,11 @@ git commit -m "feat: certify fiscal providers and credit notes"
 > - Vender: Efectivo o Yape/Plin cuando el punto puede cobrar; enlace de pago (el QR como imagen espera al proveedor
 >   real), seguimiento de la orden hasta pagada y del comprobante en el boleto.
 > - E2E `frontend/e2e/digital-payment-and-cpe.spec.ts` contra el stack de desarrollo.
+> - «Cobros y comprobantes» del propietario (`/history`): los comprobantes y los cobros Yape/Plin de un día en Perú
+>   (`GET .../fiscal-documents?date=` y `GET .../passenger-payment-orders?date=`, solo owner; índices en 000025), con
+>   el rechazo y su motivo, el pago fuera de plazo a devolver y la orden vencida sin pago.
 > - Pendiente: la suscripción (planes, pasarelas, gracia, reintentos y suspensión) cuando el usuario apruebe la
->   política; historial de pagos y de comprobantes para el propietario.
+>   política.
 
 - [ ] **Step 1: Write failing tests for owner-only checkout, duplicate renewal and past-due restriction**
 
